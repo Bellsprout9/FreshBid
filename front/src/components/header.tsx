@@ -1,0 +1,60 @@
+import React from 'react';
+import { useState } from 'react';
+
+export default function Header() {
+    const [activeMenu, setActiveMenu] = useState('home');
+    // const []
+
+    // 세부 페이지 링크 정하면 바꾸기
+    const menuItems = [
+        { id: 'home', label: '홈', href: '/' },
+        { id: 'live-auction', label: '실시간 경매 조회', href: '/' },
+        { id: 'category-auction', label: '카테고리별 경매 조회', href: '/' },
+        { id: 'price-chart', label: '낙찰가차트', href: '/' },
+    ];
+
+    return (
+        <header className="bg-white shadow-md border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-16">
+                {/* 로고 */}
+                <div className="flex items-center">
+                    <h1 className="text-2xl font-bold text-green-600">FreshBid</h1>
+                </div>
+            
+                {/* 네비게이션 메뉴 */}
+                <nav className="hidden md:flex space-x-8">
+                    {menuItems.map((item) => (
+                        <a
+                            key={item.id}
+                            href={item.href}
+                            className={`px-4 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                            activeMenu === item.id
+                                ? 'bg-green-500 text-white'
+                                : 'text-gray-700 hover:text-green-600 hover:bg-green-50'
+                            }`}
+                            onClick={() => setActiveMenu(item.id)}
+                        >
+                            {item.label}
+                        </a>
+                        ))
+                    }
+                </nav>
+                
+                {/* 사용자 메뉴 */}
+                <div className="flex items-center space-x-4">
+                    <button className="text-gray-700 hover:text-green-600" title="알림">
+                        <i className="ri-user-line w-5 h-5"></i>
+                    </button>
+                    <button className="text-gray-700 px-4 py-2 rounded-lg hover:text-green-600 hover:bg-green-50 font-medium transition duration-200">
+                    로그인
+                    </button>
+                    <button className="text-gray-700 px-4 py-2 rounded-lg hover:text-green-600 hover:bg-green-50 font-medium transition duration-200">
+                    회원가입
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+  );
+}
