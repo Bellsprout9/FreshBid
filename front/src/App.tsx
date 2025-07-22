@@ -1,20 +1,14 @@
-import Layout from './components/Layout';
-import Home from './pages/Home';
+import AppRouter from './routes';
+import Header from './components/header';
+import Footer from './components/footer';
 
-function App() {
+
+export default function App() {
   return (
-    <Layout>
-      <Home />
-    </Layout>
+    <>
+      <Header />
+      <AppRouter />
+      <Footer />
+    </>
   );
 }
-export default App;
-
-
-// import AppRouter from './routes';
-
-// function App() {
-//   return <AppRouter />;
-// }
-
-// 
