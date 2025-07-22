@@ -8,9 +8,9 @@ export default function Header() {
     // 세부 페이지 링크 정하면 바꾸기
     const menuItems = [
         { id: 'home', label: '홈', href: '/' },
-        { id: 'live-auction', label: '실시간 경매 조회', href: '/' },
-        { id: 'category-auction', label: '카테고리별 경매 조회', href: '/' },
-        { id: 'price-chart', label: '낙찰가차트', href: '/' },
+        { id: 'live-auction', label: '실시간 경매 조회', href: '/live' },
+        { id: 'category-auction', label: '카테고리별 경매 조회', href: '/category' },
+        { id: 'price-chart', label: '낙찰가차트', href: '/chart' },
     ];
 
     return (

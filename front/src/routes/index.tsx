@@ -1,8 +1,44 @@
-export default function Home() {
-  return (
-    <div className="p-8 text-center">
-      <h1 className="text-2xl font-bold text-gray-800">홈 화면입니다</h1>
-      <p className="text-gray-600 mt-2">여기는 경매 플랫폼의 메인 페이지입니다.</p>
-    </div>
-  );
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import Home from './pages/Home'
+import Live from './pages/Auction/Live'
+import Category from './pages/Auction/Category'
+import Chart from './pages/Chart'
+import Login from './pages/Accounts/Login'
+import Register from './pages/Accounts/Register'
+import Mypage from './pages/Accounts/Mypage'
+
+
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <Home />
+  },
+  {
+    path: '/live',
+    element: <Live />
+  },
+  {
+    path: '/category',
+    element: <Category />
+  },
+  {
+    path: '/chart',
+    element: <Chart />
+  },
+  {
+    path: '/login',
+    element: <Login />
+  },
+  {
+    path: '/register',
+    element: <Register />
+  },
+  {
+    path: '/mypage',
+    element: <Mypage />
+  },
+])
+
+export default function Router() {
+  return <RouterProvider router={router} />
 }
