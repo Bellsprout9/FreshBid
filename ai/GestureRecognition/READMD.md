@@ -2,10 +2,11 @@
 
 ### env setting
 
-```
+```bash
 conda create -n yolo_env python=3.9
+# conda env list
 conda activate yolo_env
-
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
 pip install -r requirement.txt
 python main.py
 ```
@@ -14,8 +15,8 @@ python main.py
 
 1단계: 데이터 수집
 
-```
-python data_collection.py
+```bash
+python 1_data_collection.py
 ```
 
 - 웹캠을 통해 경매 손동작 데이터를 수집합니다
@@ -24,8 +25,8 @@ python data_collection.py
 
 2단계: 데이터 라벨링
 
-```
-python data_labeling.py
+```bash
+python 2_labeling.py
 ```
 
 - MediaPipe를 이용한 자동 라벨링 또는 수동 라벨링 선택
@@ -34,8 +35,8 @@ python data_labeling.py
 
 3단계: 모델 훈련
 
-```
-python model_training.py
+```bash
+python 3_train.py
 ```
 
 - YOLOv8 모델 훈련 실행
@@ -44,8 +45,8 @@ python model_training.py
 
 4단계: 모델 평가
 
-```
-python model_testing.py
+```bash
+python 4_test.py
 ```
 
 - F1 Score 기반 성능 평가
@@ -54,8 +55,8 @@ python model_testing.py
 
 5단계: 실시간 추론
 
-```
-python inference_demo.py
+```bash
+python 5_inference_demo.py
 ```
 
 - 웹캠 실시간 손동작 인식
