@@ -4,7 +4,7 @@ import yaml
 import time
 import mediapipe as mp
 import numpy as np
-import random # 색상 생성을 위해 추가
+import random
 from ultralytics import YOLO
 from pathlib import Path
 
@@ -12,7 +12,7 @@ from pathlib import Path
 # --- 설정 (여기서 파라미터를 직접 수정하세요) ---
 MODEL_PATH = "./results/train_set/weights/best.pt"
 DATA_YAML_PATH = "./dataset/yolo_auction_dataset/dataset.yaml"
-CONF_THRESHOLD = 0.5 
+CONF_THRESHOLD = 0.6
 WEBCAM_ID = 0
 # =================================================================
 
@@ -35,7 +35,6 @@ class FinalInferenceWithColors:
         self.model = YOLO(self.model_path)
         self.class_names = self._load_class_names()
         
-        # --- ✨ 핵심 수정: 클래스별 색상 맵 생성 ---
         self.color_map = self._create_color_map()
         print(f"클래스별 색상 맵 생성 완료.")
         
@@ -57,10 +56,9 @@ class FinalInferenceWithColors:
 
     def _create_color_map(self):
         """클래스 수만큼 랜덤 색상을 생성하여 딕셔너리로 반환합니다."""
-        random.seed(42) # 항상 동일한 색상 세트를 생성하기 위해 시드 고정
+        random.seed(42) 
         colors = {}
         for class_id in range(len(self.class_names)):
-            # BGR 형식의 랜덤 색상 생성
             colors[class_id] = (random.randint(50, 255), random.randint(50, 255), random.randint(50, 255))
         return colors
 
@@ -113,7 +111,6 @@ class FinalInferenceWithColors:
                 class_id = int(box.cls[0])
                 class_name = self.class_names.get(class_id, "UNKNOWN")
                 
-                # --- ✨ 핵심 수정: 클래스 ID에 맞는 색상 가져오기 ---
                 color = self.color_map.get(class_id, (0, 255, 0)) # 기본값은 녹색
                 
                 # 가져온 색상으로 바운딩 박스와 라벨 그리기
@@ -184,7 +181,7 @@ def main():
             conf_threshold=CONF_THRESHOLD
         )
     except Exception as e:
-        print(f"스크립트 실행 중 오류가 발생했습니다: {e}", exc_info=True)
+        print(f"스크립트 실행 중 오류가 발생했습니다: {e}")
 
 if __name__ == "__main__":
     main()

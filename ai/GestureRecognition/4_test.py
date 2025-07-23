@@ -13,7 +13,7 @@ from pathlib import Path
 MODEL_PATH = "./results/train_set/weights/best.pt"
 
 # 2. 데이터셋 설정(dataset.yaml) 파일 경로
-DATA_YAML_PATH = "./dataset/testset.yaml"
+DATA_YAML_PATH = "./dataset/yolo_auction_dataset/dataset.yaml"
 
 # 3. 평가할 데이터 분할 ('train', 'val', 'test' 중 선택)
 EVALUATION_SPLIT = "test"
@@ -77,14 +77,12 @@ class AuctionHandEvaluator:
         for key, value in summary.items():
             print(f"{key:<15}: {value}")
             
-        # --- 오류 수정 지점 ---
-        # .ap50과 .maps를 메서드가 아닌 속성으로 접근 (괄호 제거)
         report_data = []
         precisions = metrics.box.p
         recalls = metrics.box.r
-        map50s = metrics.box.ap50   # .ap50() -> .ap50
-        map_all = metrics.box.maps  # .maps() -> .maps
-        
+        map50s = metrics.box.ap50   
+        map_all = metrics.box.maps  
+
         for i, name in self.class_names.items():
             report_data.append({
                 'Class': name,
@@ -95,7 +93,6 @@ class AuctionHandEvaluator:
             })
         
         df = pd.DataFrame(report_data)
-        # --- 수정 완료 ---
         
         pd.set_option('display.max_rows', None)
         pd.set_option('display.width', 120)

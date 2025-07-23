@@ -27,7 +27,6 @@ class AuctionHandTrainer:
         self.data_yaml_path = self.dataset_path / "dataset.yaml"
         self.project_dir = Path("./results")
         
-        # GPU 사용 가능 여부 확인
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
         print(f"사용 디바이스: {self.device.upper()}")
 
@@ -215,16 +214,9 @@ def main():
         
         # trainer.hyperparameter_tuning()
 
-        # 1. 모델 훈련
         trainer.train(epochs=epoch)
-        
-        # 2. 모델 검증
         trainer.validate()
-        
-        # 3. ONNX로 내보내기
         trainer.export_model()
-        
-        # 4. 훈련 결과 시각화
         trainer.plot_training_results()
             
         print("모든 프로세스가 성공적으로 완료되었습니다.")
