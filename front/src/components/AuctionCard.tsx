@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom'
+import CountDownButton from './CountDownButton';
 
 type AuctionCardProps = {
   auctionId: number;
@@ -14,7 +15,7 @@ type AuctionCardProps = {
   imageUrl: string;
   farmName: string;
   farmId: number;
-  status: 'scheduled' | 'active' | 'ending' | 'closed';
+  status: 'scheduled' | 'active' | 'closed'
 };
 
 export default function AuctionCard({
@@ -115,9 +116,11 @@ export default function AuctionCard({
           </div>
 
           {/* 경매 시작 버튼 */}
-          <div className="bg-green-500 text-white text-center py-1 rounded-full text-sm font-medium hover:bg-green-600 transition-colors mt-3">
-            경매 시작 00:00:15
-          </div>
+          <CountDownButton
+            auctionDate={auctionDate}
+            status={status}
+            auctionId={auctionId}
+          />
         </div>
       </div>
     </Link>

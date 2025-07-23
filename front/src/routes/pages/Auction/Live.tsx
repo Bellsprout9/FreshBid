@@ -31,7 +31,7 @@ export default function Live() {
           currentPrice={18000}
           bidCount={5}
           endTime="2025-07-23T13:00:00"
-          auctionDate="2025-07-22 11:00"
+          auctionDate="2025-07-25 11:00"
           deliveryDate="2025-07-25"
           category="채소"
           imageUrl="https://via.placeholder.com/150"
