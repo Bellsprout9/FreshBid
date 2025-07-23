@@ -1,8 +1,11 @@
-import { useParams } from "react-router-dom";
-import ProductCard from "../../../components/productCard";
+import { useParams } from "react-router-dom"
+import { Link } from 'react-router-dom'
+import ProductCard from "../../../components/ProductCard"
+import CountDownButton from "../../../components/CountDownButton"
 
 
 export default function AuctionDetail() {
+
 
   const products = [
     {
@@ -28,15 +31,30 @@ export default function AuctionDetail() {
   const { id } = useParams<{ id: string }>();
 
   // 추후 실제 데이터를 받아오는 구조로 대체
-  const auction = {
+  type AuctionStatus = "scheduled" | "active" | "closed";
+
+  const auction: {
+    auctionId: number;
+    imageUrl: string;
+    farmName: string;
+    title: string;
+    description: string;
+    auctionDate: string;
+    deliveryDate: string;
+    likeCount: number;
+    status: AuctionStatus;  // ← 여기를 명확하게
+  } = {
+    auctionId: 1,
     imageUrl: "https://via.placeholder.com/300",
     farmName: "싸피 농장",
     title: "경매 이름: 사과랑 배 팝니다",
     description: "농장 설명 집에 가고 싶어요",
-    auctionDate: "2025.7.25 5:00:00",
+    auctionDate: "2025-07-30 15:00:00",
     deliveryDate: "2025.7.30",
     likeCount: 20,
+    status: "active",
   };
+
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
@@ -93,9 +111,11 @@ export default function AuctionDetail() {
               <span className="text-sm text-gray-600">{auction.likeCount}</span>
             </div>
 
-            <button className="bg-orange-500 text-white font-medium text-sm px-4 py-1.5 rounded-full hover:bg-orange-600 transition">
-              경매 시작 00:00:15
-            </button>
+            <CountDownButton
+              auctionDate={auction.auctionDate}
+              status={auction.status}
+              auctionId={auction.auctionId}
+            />
           </div>
         </div>
       </div>
