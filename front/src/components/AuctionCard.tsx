@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom'
 
 type AuctionCardProps = {
   auctionId: number;
@@ -60,63 +61,66 @@ export default function AuctionCard({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer overflow-hidden w-full max-w-xs mx-auto">
-      {/* 상단 이미지 */}
-      <div className="w-full h-40 bg-gray-100">
-        <img
-          src={imageUrl || '/default.jpg'}
-          onError={(e) => {
-            e.currentTarget.src = '/default.jpg';
-          }}
-          alt={title}
-          className="w-full h-full object-cover object-top"
-        />
-      </div>
+    <Link to={`/auction/detail/${auctionId}`}>
+      <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer overflow-hidden w-full max-w-xs mx-auto">
+        {/* 상단 이미지 */}
+        <div className="w-full h-40 bg-gray-100">
+          <img
+            src={imageUrl}
+            onError={(e) => {
+              e.currentTarget.src = '/default.jpg';
+            }}
+            alt={title}
+            className="w-full h-full object-cover object-top"
+          />
+        </div>
 
-      {/* 본문 */}
-      <div className="p-4 space-y-2">
-        {/* 상태 + 농가 */}
-        <div className="flex justify-between items-start">
-          <div className="flex items-center space-x-1">
-            <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${getStatusColor(status)}`}>
-              {getStatusText(status)}
-            </span>
-            <span
-              onClick={(e) => {
-                e.preventDefault();
-                window.open(`/seller/${farmId}`, '_blank');
-              }}
-              className="px-2 py-0.5 text-xs font-medium bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors cursor-pointer"
-            >
-              {farmName}
-            </span>
-          </div>
-            <div className="flex items-center space-x-1 leading-none">
-            <i className="ri-heart-line text-gray-400 w-4 h-4 hover:text-red-500 cursor-pointer"></i>
-            <span className="text-xs text-gray-400">{bidCount}</span>
+        {/* 본문 */}
+        <div className="p-4 space-y-2">
+          {/* 상태 + 농가 */}
+          <div className="flex justify-between items-start">
+            <div className="flex items-center space-x-1">
+              <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${getStatusColor(status)}`}>
+                {getStatusText(status)}
+              </span>
+              <span
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.open(`/seller/${farmId}`, '_blank');
+                }}
+                className="px-2 py-0.5 text-xs font-medium bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors cursor-pointer"
+              >
+                {farmName}
+              </span>
             </div>
-        </div>
-
-        {/* 제목 */}
-        <h3 className="font-semibold text-sm text-gray-900 line-clamp-1">{title}</h3>
-
-        {/* 날짜 정보 */}
-        <div className="text-xs text-gray-600 space-y-0.5">
-          <div className="flex justify-between">
-            <span>경매 일시</span>
-            <span className="text-gray-900 font-medium">{auctionDate}</span>
+            <div className="flex items-center space-x-1 leading-none">
+              <i className="ri-heart-line text-gray-400 w-4 h-4 hover:text-red-500 cursor-pointer"></i>
+              <span className="text-xs text-gray-400">{bidCount}</span>
+            </div>
           </div>
-          <div className="flex justify-between">
-            <span>배송 출발일</span>
-            <span className="text-gray-900 font-medium">{deliveryDate}</span>
-          </div>
-        </div>
 
-        {/* 경매 시작 하드코딩 버튼 */}
-        <div className="bg-green-500 text-white text-center py-1 rounded-full text-sm font-medium hover:bg-green-600 transition-colors mt-3">
-        경매 시작 00:00:15
+          {/* 제목 */}
+          <h3 className="font-semibold text-sm text-gray-900 line-clamp-1">{title}</h3>
+
+          {/* 날짜 정보 */}
+          <div className="text-xs text-gray-600 space-y-0.5">
+            <div className="flex justify-between">
+              <span>경매 일시</span>
+              <span className="text-gray-900 font-medium">{auctionDate}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>배송 출발일</span>
+              <span className="text-gray-900 font-medium">{deliveryDate}</span>
+            </div>
+          </div>
+
+          {/* 경매 시작 버튼 */}
+          <div className="bg-green-500 text-white text-center py-1 rounded-full text-sm font-medium hover:bg-green-600 transition-colors mt-3">
+            경매 시작 00:00:15
+          </div>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
+
