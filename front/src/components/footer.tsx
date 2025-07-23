@@ -7,10 +7,10 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* 회사 정보 */}
           <div>
-            <h3 className="text-lg font-bold mb-4">AuctionHub</h3>
+            <h3 className="text-lg font-bold mb-4">FreshBid</h3>
             <p className="text-gray-400 mb-4">
-              신뢰할 수 있는 온라인 경매 플랫폼으로<br />
-              안전하고 투명한 거래를 제공합니다.
+              신뢰할 수 있는 농산물 경매 플랫폼<br />
+              쉽고 빠른 거래를 제공합니다.
             </p>
             <div className="flex space-x-4">
               <a href="#" className="text-gray-400 hover:text-white transition duration-200" aria-label="Twitter">
@@ -21,11 +21,6 @@ const Footer = () => {
               <a href="#" className="text-gray-400 hover:text-white transition duration-200" aria-label="Facebook">
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                </svg>
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white transition duration-200" aria-label="Instagram">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 6.62 5.367 11.987 11.988 11.987 6.62 0 11.987-5.367 11.987-11.987C24.004 5.367 18.637.001 12.017.001zM8.449 16.988c-1.297 0-2.448-.596-3.205-1.533l1.081-1.081c.48.6 1.225.981 2.124.981 1.431 0 2.597-1.166 2.597-2.597s-1.166-2.597-2.597-2.597c-.899 0-1.645.381-2.124.981L4.244 9.061c.757-.937 1.908-1.533 3.205-1.533 2.248 0 4.07 1.822 4.07 4.07s-1.822 4.07-4.07 4.07z"/>
                 </svg>
               </a>
             </div>

@@ -19,7 +19,7 @@ export default function Header() {
             <div className="flex justify-between items-center h-16">
                 {/* 로고 */}
                 <div className="flex items-center">
-                    <h1 className="text-2xl font-bold text-green-600">FreshBid</h1>
+                    <a href="/" className="text-2xl font-bold text-green-600">FreshBid</a>
                 </div>
             
                 {/* 네비게이션 메뉴 */}
@@ -43,15 +43,15 @@ export default function Header() {
                 
                 {/* 사용자 메뉴 */}
                 <div className="flex items-center space-x-4">
-                    <button className="text-gray-700 hover:text-green-600" title="알림">
+                    <a href="/mypage" className="text-gray-700 hover:text-green-600">
                         <i className="ri-user-line w-5 h-5"></i>
-                    </button>
-                    <button className="text-gray-700 px-4 py-2 rounded-lg hover:text-green-600 hover:bg-green-50 font-medium transition duration-200">
+                    </a>
+                    <a href="/login" className="text-gray-700 px-4 py-2 rounded-lg hover:text-green-600 hover:bg-green-50 font-medium transition duration-200">
                     로그인
-                    </button>
-                    <button className="text-gray-700 px-4 py-2 rounded-lg hover:text-green-600 hover:bg-green-50 font-medium transition duration-200">
+                    </a>
+                    <a href="/register" className="text-gray-700 px-4 py-2 rounded-lg hover:text-green-600 hover:bg-green-50 font-medium transition duration-200">
                     회원가입
-                    </button>
+                    </a>
                 </div>
             </div>
         </div>
