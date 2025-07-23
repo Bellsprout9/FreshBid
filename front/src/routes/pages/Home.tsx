@@ -1,39 +1,32 @@
 import React from 'react';
-import Slider from 'react-slick';
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
+import Carousel from '../../components/Carousel';
 
 export default function Home() {
   return (
-    <div className="space-y-12">
+    
+    <div className="px-auto space-y-12">
       {/* 히어로 섹션 */}
-      <section className="relative mx-auto">
-        <div className="h-96 overflow-hidden">
-          <div className="flex transition">
-            <img src='img/01.jpg' className='h-96'></img>
-            <img src='img/02.jpg' className='h-96'></img>
-            <img src='img/03.jpg' className='h-96'></img>
-            <img src='img/04.jpg' className='h-96'></img>
-
-            <h1 className="text-4xl md:text-6xl font-bold mb-6">
+      <section className='relative'>
+          <Carousel></Carousel>
+          <div className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2'>
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 text-white">
               특별한 상품을 발견하세요
             </h1>
-            <p className="text-xl md:text-2xl mb-8 text-blue-100">
-              신뢰할 수 있는 온라인 경매 플랫폼에서 원하는 상품을 경매로 만나보세요
+            <p className="text-xl xl:text-2xl mb-8 text-green-100">
+              신뢰할 수 있는 온라인 경매 플랫폼에서 원하는 상품을 만나보세요
             </p>
-            <div className="space-x-4">
-              <button className="bg-white text-blue-600 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-gray-100 transition duration-200">
+            <div className="flex justify-center gap-4">
+              <button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
                 경매 시작하기
               </button>
-              <button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-blue-600 transition duration-200">
+              <button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
                 상품 둘러보기
               </button>
             </div>
           </div>
-        </div>
       </section>
 
-      {/* 실시간 인기 경매 */}
+       {/* 실시간 인기 경매 */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-gray-900 mb-4">🔥 실시간 인기 경매</h2>
