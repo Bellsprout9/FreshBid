@@ -1,12 +1,53 @@
 package FreshBid.back.entity;
 
+import FreshBid.back.dto.live.LiveRequestDto;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "live")
+@Getter
+@Setter
+@NoArgsConstructor
 public class Live {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "title", nullable = false, length = 100)
+    private String title;
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDateTime startDate;
+
+    @Column(name = "end_date", nullable = false)
+    private LocalDateTime endDate;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted = false;
+
+    @OneToMany(mappedBy = "live", fetch = FetchType.LAZY)
+    private List<Auction> auctions = new ArrayList<>();
+
+    public void addAuction(Auction auction) {
+        this.auctions.add(auction);
+        auction.setLive(this);
+    }
+
+    public static Live of(LiveRequestDto liveRequestDto) {
+        Live live = new Live();
+
+        live.title = liveRequestDto.getTitle();
+        live.startDate = liveRequestDto.getStartDate();
+        live.endDate = liveRequestDto.getEndDate();
+
+        return live;
+    }
 }

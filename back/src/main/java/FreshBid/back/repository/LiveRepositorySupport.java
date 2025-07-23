@@ -5,9 +5,10 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-
 import static FreshBid.back.entity.QLive.live;
+import static FreshBid.back.entity.QAuction.auction;
+// TODO: Product 개발 완료 후 주석 해제
+// import static FreshBid.back.entity.QProduct.product;
 
 /**
  * QueryDSL 사용
@@ -24,8 +25,13 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         this.queryFactory = queryFactory;
     }
 
-    //모든 live 조회하는 임시 함수
-    public List<Live> findAll(){
-        return queryFactory.selectFrom(live).fetchAll().fetch();
-    }
+    // TODO: Product 개발 완료 후 주석 해제
+    // Join Fetch를 사용하여 Live와 연관된 Auction, Product를 한 번에 조회
+//    public Live findByIdWithAuctionsAndProducts(Long liveId) {
+//        return queryFactory.selectFrom(live)
+//                .leftJoin(live.auctions, auction).fetchJoin()
+//                .leftJoin(auction.product, product).fetchJoin()
+//                .where(live.id.eq(liveId))
+//                .fetchOne();
+//    }
 }
