@@ -1,12 +1,20 @@
 import React from 'react';
+import Slider from 'react-slick';
+import "slick-carousel/slick/slick.css";
+import "slick-carousel/slick/slick-theme.css";
 
-const Home = () => {
+export default function Home() {
   return (
     <div className="space-y-12">
       {/* 히어로 섹션 */}
-      <section className="bg-gradient-to-r from-blue-600 to-purple-700 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <div className="text-center">
+      <section className="relative mx-auto">
+        <div className="h-96 overflow-hidden">
+          <div className="flex transition">
+            <img src='img/01.jpg' className='h-96'></img>
+            <img src='img/02.jpg' className='h-96'></img>
+            <img src='img/03.jpg' className='h-96'></img>
+            <img src='img/04.jpg' className='h-96'></img>
+
             <h1 className="text-4xl md:text-6xl font-bold mb-6">
               특별한 상품을 발견하세요
             </h1>
@@ -89,7 +97,5 @@ const Home = () => {
         </div>
       </section>
     </div>
-  );
-};
-
-export default Home;
+  )
+}
