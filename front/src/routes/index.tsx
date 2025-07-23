@@ -6,6 +6,8 @@ import Chart from './pages/Chart'
 import Login from './pages/Accounts/Login'
 import Register from './pages/Accounts/Register'
 import Mypage from './pages/Accounts/Mypage'
+import Detail from './pages/Auction/Detail'
+import LiveAuction from './pages/Live/LiveAuction'
 
 
 const router = createBrowserRouter([
@@ -37,6 +39,14 @@ const router = createBrowserRouter([
     path: '/mypage',
     element: <Mypage />
   },
+  {
+    path: '/auction/detail/:id',
+    element: <Detail />
+  },
+  {
+    path: '/live/:id',
+    element: <LiveAuction />
+  }
 ])
 
 export default function Router() {
