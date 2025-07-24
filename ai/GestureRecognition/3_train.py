@@ -208,7 +208,7 @@ class AuctionHandTrainer:
 def main():
     dataset = "./dataset/yolo_auction_dataset"
     model = "yolov8n.pt"
-    epoch = 5
+    epoch = 10
     try:
         trainer = AuctionHandTrainer(dataset_path=dataset, model_size=model)
         
