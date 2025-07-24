@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom"
+import { useParams, useLocation } from "react-router-dom"
 import { Link } from 'react-router-dom'
 import ProductCard from "../../../components/ProductCard"
 import CountDownButton from "../../../components/CountDownButton"
@@ -29,31 +29,11 @@ export default function AuctionDetail() {
   ];
 
   const { id } = useParams<{ id: string }>();
+  const location = useLocation()
+  const auction = location.state
 
   // 추후 실제 데이터를 받아오는 구조로 대체
   type AuctionStatus = "scheduled" | "active" | "closed";
-
-  const auction: {
-    auctionId: number;
-    imageUrl: string;
-    farmName: string;
-    title: string;
-    description: string;
-    auctionDate: string;
-    deliveryDate: string;
-    likeCount: number;
-    status: AuctionStatus;  // ← 여기를 명확하게
-  } = {
-    auctionId: 1,
-    imageUrl: "https://via.placeholder.com/300",
-    farmName: "싸피 농장",
-    title: "경매 이름: 사과랑 배 팝니다",
-    description: "농장 설명 집에 가고 싶어요",
-    auctionDate: "2025-07-30 15:00:00",
-    deliveryDate: "2025.7.30",
-    likeCount: 20,
-    status: "active",
-  };
 
 
   return (
@@ -63,7 +43,7 @@ export default function AuctionDetail() {
         {/* 좌측 이미지 */}
         <div className="md:w-1/2 h-64 md:h-auto bg-gray-100">
           <img
-            src={auction.imageUrl}
+            src={auction?.imageUrl}
             onError={(e) => {
               e.currentTarget.src = '/default.jpg';
             }}
@@ -79,14 +59,14 @@ export default function AuctionDetail() {
             onClick={() => window.open(`/seller/1`, "_blank")}
             className="text-sm font-semibold text-orange-600 bg-orange-100 px-3 py-1 rounded-full hover:bg-orange-200"
           >
-            {auction.farmName}
+            {auction?.farmName}
           </button>
 
           {/* 경매 이름 */}
-          <h2 className="text-xl font-bold text-gray-900">{auction.title}</h2>
+          <h2 className="text-xl font-bold text-gray-900">{auction?.title}</h2>
 
           {/* 설명 */}
-          <p className="text-sm text-gray-600">{auction.description}</p>
+          <p className="text-sm text-gray-600">{auction?.description}</p>
 
           {/* 버튼 + 날짜 정보 */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
@@ -96,10 +76,10 @@ export default function AuctionDetail() {
 
             <div className="text-sm text-gray-700 space-y-1 mt-2 sm:mt-0">
               <p>
-                <span className="font-semibold text-gray-900">경매 일시</span> {auction.auctionDate}
+                <span className="font-semibold text-gray-900">경매 일시</span> {auction?.auctionDate}
               </p>
               <p>
-                <span className="font-semibold text-gray-900">배송 출발일</span> {auction.deliveryDate}
+                <span className="font-semibold text-gray-900">배송 출발일</span> {auction?.deliveryDate}
               </p>
             </div>
           </div>
@@ -112,15 +92,15 @@ export default function AuctionDetail() {
             </div>
 
             <CountDownButton
-              auctionDate={auction.auctionDate}
-              status={auction.status}
-              auctionId={auction.auctionId}
+              auctionDate={auction?.auctionDate}
+              status={auction?.status}
+              auctionId={auction?.auctionId}
             />
           </div>
         </div>
       </div>
 
-      {/* 아래 판매 품목은 그대로 유지 */}
+      {/* 경매 설명 + 상품카드 */}
       <div className="mt-10">
         <h3 className="text-md font-bold border-b pb-2">판매 품목</h3>
         <div className="mt-4 text-sm text-gray-700 whitespace-pre-line">
@@ -138,6 +118,7 @@ export default function AuctionDetail() {
               {idx < products.length - 1 && <hr className="my-6 border-gray-300" />}
             </div>
           ))}
+          <hr />
         </div>
       </div>
     </div>
