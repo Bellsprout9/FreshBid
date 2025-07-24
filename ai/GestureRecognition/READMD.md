@@ -1,0 +1,63 @@
+# YOLOv8 경매 손동작 인식 모델 구축 프로젝트
+
+### env setting
+
+```
+conda create -n yolo_env python=3.9
+conda activate yolo_env
+
+pip install -r requirement.txt
+python main.py
+```
+
+### 실행 순서
+
+1단계: 데이터 수집
+
+```
+python data_collection.py
+```
+
+- 웹캠을 통해 경매 손동작 데이터를 수집합니다
+- 각 숫자1-10당 최소 100장 이상 수집을 권장합니다
+- 다양한 각도, 조명, 배경에서 촬영하세요
+
+2단계: 데이터 라벨링
+
+```
+python data_labeling.py
+```
+
+- MediaPipe를 이용한 자동 라벨링 또는 수동 라벨링 선택
+- YOLO 형식의 바운딩 박스 어노테이션 생성
+- 훈련/검증/테스트 데이터셋 자동 분할
+
+3단계: 모델 훈련
+
+```
+python model_training.py
+```
+
+- YOLOv8 모델 훈련 실행
+- 훈련 과정 모니터링 및 최적 모델 저장
+- 훈련 결과 시각화
+
+4단계: 모델 평가
+
+```
+python model_testing.py
+```
+
+- F1 Score 기반 성능 평가
+- 클래스별 정밀도, 재현율, F1 점수 계산
+- 혼동 행렬 및 성능 차트 생성
+
+5단계: 실시간 추론
+
+```
+python inference_demo.py
+```
+
+- 웹캠 실시간 손동작 인식
+- 이미지/비디오 파일 처리
+- 배치 처리 기능
