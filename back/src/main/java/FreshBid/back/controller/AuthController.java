@@ -43,7 +43,7 @@ public class AuthController {
             @ApiResponse(responseCode = "404", description = "아이디 또는 비밀번호 에러"),
             @ApiResponse(responseCode = "500", description = "인터넷 서버 오류")})
     @PostMapping("/login")
-    public ResponseEntity<?> signup(@Valid @RequestBody LoginRequestDto requestDto) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDto requestDto) {
         String accessToken = authService.login(requestDto);
         // AccessToken은 HTTP Header에 담아 전송.
         HttpHeaders httpHeaders = new HttpHeaders();

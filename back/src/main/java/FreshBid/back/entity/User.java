@@ -39,7 +39,7 @@ public class User {
     @Column(name = "phone_number", length = 20)
     private String phoneNumber;
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String introduction;
 
     @Column(name = "account_number", length = 100)
