@@ -27,6 +27,10 @@ type Product = {
 }
 
 export default function AuctionDetail() {
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
   const auction = location.state as Auction
@@ -47,7 +51,7 @@ export default function AuctionDetail() {
   }, [auction?.auctionDate])
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-6 md:p-8 max-w-6xl mx-auto">
       {/* 상단 영역 */}
       <div className="flex flex-col md:flex-row bg-white rounded-lg shadow-md overflow-hidden">
         {/* 좌측 이미지 */}
@@ -73,7 +77,9 @@ export default function AuctionDetail() {
 
           <h2 className="text-xl font-bold text-gray-900">{auction?.title}</h2>
 
-          <p className="text-sm text-gray-600">{auction?.description}</p>
+          <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+            {auction?.description}
+          </p>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <button className="bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full hover:bg-green-600 w-fit">
@@ -107,23 +113,23 @@ export default function AuctionDetail() {
 
       {/* 판매 품목 */}
       <div className="mt-10">
-        <h3 className="text-md font-bold border-b pb-2">판매 품목</h3>
-        <div className="mt-4 text-sm text-gray-700 whitespace-pre-line">
+        <h3 className="text-md font-bold border-b pb-2">세부 설명</h3>
+
+        <p className="mt-4 text-sm text-gray-700 leading-relaxed whitespace-pre-line">
           경매에 대한 설명<br />
           • 사과도 팔고요<br />
           • 참외도 팔고요<br />
           • 있는 거는 다 팔아<br />
           • 아무튼 많은 관심 부탁해요
-        </div>
+        </p>
+
         <div className="mt-6 space-y-6">
           {products.map((product, idx) => (
             <div key={product.id}>
-              {idx === 0 && <hr className="my-6 border-gray-300" />}
               <ProductCard {...product} auctionDate={auction?.auctionDate} />
-              {idx < products.length - 1 && <hr className="my-6 border-gray-300" />}
+              {idx === products.length - 1 && <hr className="my-6 border-black-300" />}
             </div>
           ))}
-          <hr />
         </div>
       </div>
     </div>
