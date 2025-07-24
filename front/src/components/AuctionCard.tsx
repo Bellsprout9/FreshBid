@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom'
-import CountDownButton from './CountDownButton';
+// import { useState, useEffect } from 'react';
+import { Link } from "react-router-dom";
+import CountDownButton from "./CountDownButton";
 
 type AuctionCardProps = {
   auctionId: number;
@@ -15,19 +15,19 @@ type AuctionCardProps = {
   imageUrl: string;
   farmName: string;
   farmId: number;
-  status: 'scheduled' | 'active' | 'closed'
+  status: "scheduled" | "active" | "closed";
 };
 
 export default function AuctionCard({
   auctionId,
   title,
-  startingPrice,
-  currentPrice,
+  // startingPrice,
+  // currentPrice,
   bidCount,
-  endTime,
+  // endTime,
   auctionDate,
   deliveryDate,
-  category,
+  // category,
   imageUrl,
   farmName,
   farmId,
@@ -35,29 +35,29 @@ export default function AuctionCard({
 }: AuctionCardProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'scheduled':
-        return 'bg-gray-100 text-gray-800';
-      case 'active':
-      case 'ending':
-        return 'bg-orange-500 text-white';
-      case 'closed':
-        return 'bg-red-100 text-red-800';
+      case "scheduled":
+        return "bg-gray-100 text-gray-800";
+      case "active":
+      case "ending":
+        return "bg-orange-500 text-white";
+      case "closed":
+        return "bg-red-100 text-red-800";
       default:
-        return 'bg-gray-100 text-gray-800';
+        return "bg-gray-100 text-gray-800";
     }
   };
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'scheduled':
-        return '예정';
-      case 'active':
-      case 'ending':
-        return '진행중';
-      case 'closed':
-        return '완료';
+      case "scheduled":
+        return "예정";
+      case "active":
+      case "ending":
+        return "진행중";
+      case "closed":
+        return "완료";
       default:
-        return '완료';
+        return "완료";
     }
   };
 
@@ -69,7 +69,7 @@ export default function AuctionCard({
           <img
             src={imageUrl}
             onError={(e) => {
-              e.currentTarget.src = '/default.jpg';
+              e.currentTarget.src = "/default.jpg";
             }}
             alt={title}
             className="w-full h-full object-cover object-top"
@@ -87,7 +87,7 @@ export default function AuctionCard({
               <span
                 onClick={(e) => {
                   e.preventDefault();
-                  window.open(`/seller/${farmId}`, '_blank');
+                  window.open(`/seller/${farmId}`, "_blank");
                 }}
                 className="px-2 py-0.5 text-xs font-medium bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors cursor-pointer"
               >
@@ -116,14 +116,9 @@ export default function AuctionCard({
           </div>
 
           {/* 경매 시작 버튼 */}
-          <CountDownButton
-            auctionDate={auctionDate}
-            status={status}
-            auctionId={auctionId}
-          />
+          <CountDownButton auctionDate={auctionDate} status={status} auctionId={auctionId} />
         </div>
       </div>
     </Link>
   );
 }
-

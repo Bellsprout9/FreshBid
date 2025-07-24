@@ -1,38 +1,35 @@
-import React from 'react';
-import Carousel from '../../components/Carousel';
+// import React from 'react';
+import Carousel from "../../components/Carousel";
 
 export default function Home() {
   return (
-    
     <div className="px-auto space-y-12">
       {/* 히어로 섹션 */}
-      <section className='relative'>
-          <Carousel></Carousel>
-          <div className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2'>
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 text-white">
-              특별한 상품을 발견하세요
-            </h1>
-            <p className="text-xl xl:text-2xl mb-8 text-green-100">
-              신뢰할 수 있는 온라인 경매 플랫폼에서 원하는 상품을 만나보세요
-            </p>
-            <div className="flex justify-center gap-4">
-              <button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
-                경매 시작하기
-              </button>
-              <button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
-                상품 둘러보기
-              </button>
-            </div>
+      <section className="relative">
+        <Carousel></Carousel>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+          <h1 className="text-4xl md:text-6xl font-bold mb-6 text-white">특별한 상품을 발견하세요</h1>
+          <p className="text-xl xl:text-2xl mb-8 text-green-100">
+            신뢰할 수 있는 온라인 경매 플랫폼에서 원하는 상품을 만나보세요
+          </p>
+          <div className="flex justify-center gap-4">
+            <button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
+              경매 시작하기
+            </button>
+            <button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
+              상품 둘러보기
+            </button>
           </div>
+        </div>
       </section>
 
-       {/* 실시간 인기 경매 */}
+      {/* 실시간 인기 경매 */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-gray-900 mb-4">🔥 실시간 인기 경매</h2>
           <p className="text-gray-600 text-lg">지금 가장 핫한 경매 상품들을 확인해보세요</p>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map((item) => (
             <div key={item} className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200">
@@ -46,12 +43,8 @@ export default function Home() {
                   <span className="block">종료: 2시간 30분 후</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">
-                    입찰 15회
-                  </span>
-                  <button className="text-blue-600 text-sm font-semibold hover:text-blue-800">
-                    입찰하기
-                  </button>
+                  <span className="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">입찰 15회</span>
+                  <button className="text-blue-600 text-sm font-semibold hover:text-blue-800">입찰하기</button>
                 </div>
               </div>
             </div>
@@ -66,20 +59,20 @@ export default function Home() {
             <h2 className="text-3xl font-bold text-gray-900 mb-4">카테고리별 상품</h2>
             <p className="text-gray-600 text-lg">다양한 카테고리의 경매 상품을 만나보세요</p>
           </div>
-          
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[
-              { name: '전자기기', icon: '📱' },
-              { name: '패션/의류', icon: '👔' },
-              { name: '홈/인테리어', icon: '🏠' },
-              { name: '스포츠/레저', icon: '⚽' },
-              { name: '도서/음반', icon: '📚' },
-              { name: '자동차', icon: '🚗' },
-              { name: '예술품', icon: '🎨' },
-              { name: '기타', icon: '📦' }
+              { name: "전자기기", icon: "📱" },
+              { name: "패션/의류", icon: "👔" },
+              { name: "홈/인테리어", icon: "🏠" },
+              { name: "스포츠/레저", icon: "⚽" },
+              { name: "도서/음반", icon: "📚" },
+              { name: "자동차", icon: "🚗" },
+              { name: "예술품", icon: "🎨" },
+              { name: "기타", icon: "📦" },
             ].map((category) => (
-              <div 
-                key={category.name} 
+              <div
+                key={category.name}
                 className="text-center p-6 border rounded-lg hover:shadow-md transition-shadow duration-200 cursor-pointer hover:border-blue-300"
               >
                 <div className="text-4xl mb-3">{category.icon}</div>
@@ -90,5 +83,5 @@ export default function Home() {
         </div>
       </section>
     </div>
-  )
+  );
 }

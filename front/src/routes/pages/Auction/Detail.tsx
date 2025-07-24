@@ -1,12 +1,9 @@
-import { useParams } from "react-router-dom"
-import { Link } from 'react-router-dom'
-import ProductCard from "../../../components/ProductCard"
-import CountDownButton from "../../../components/CountDownButton"
-
+// import { useParams } from "react-router-dom"
+// import { Link } from 'react-router-dom'
+import ProductCard from "../../../components/ProductCard";
+import CountDownButton from "../../../components/CountDownButton";
 
 export default function AuctionDetail() {
-
-
   const products = [
     {
       id: 1,
@@ -15,7 +12,7 @@ export default function AuctionDetail() {
       description: "맛도 좋고 몸에도 좋은 사과입니다\n구매하면 후회 안 함",
       auctionDate: "2025.7.25 5:00:00",
       category: "과일",
-      badges: ["무료 배송"]
+      badges: ["무료 배송"],
     },
     {
       id: 2,
@@ -24,11 +21,11 @@ export default function AuctionDetail() {
       description: "맛도 좋고 몸에도 좋은 사과입니다\n구매하면 후회 안 함",
       auctionDate: "2025.7.25 5:00:00",
       category: "과일",
-      badges: ["무료 배송"]
-    }
+      badges: ["무료 배송"],
+    },
   ];
 
-  const { id } = useParams<{ id: string }>();
+  // const { id } = useParams<{ id: string }>();
 
   // 추후 실제 데이터를 받아오는 구조로 대체
   type AuctionStatus = "scheduled" | "active" | "closed";
@@ -42,7 +39,7 @@ export default function AuctionDetail() {
     auctionDate: string;
     deliveryDate: string;
     likeCount: number;
-    status: AuctionStatus;  // ← 여기를 명확하게
+    status: AuctionStatus; // ← 여기를 명확하게
   } = {
     auctionId: 1,
     imageUrl: "https://via.placeholder.com/300",
@@ -55,7 +52,6 @@ export default function AuctionDetail() {
     status: "active",
   };
 
-
   return (
     <div className="p-8 max-w-6xl mx-auto">
       {/* 상단 영역 */}
@@ -65,7 +61,7 @@ export default function AuctionDetail() {
           <img
             src={auction.imageUrl}
             onError={(e) => {
-              e.currentTarget.src = '/default.jpg';
+              e.currentTarget.src = "/default.jpg";
             }}
             alt="auction"
             className="w-full h-full object-cover object-center"
@@ -111,11 +107,7 @@ export default function AuctionDetail() {
               <span className="text-sm text-gray-600">{auction.likeCount}</span>
             </div>
 
-            <CountDownButton
-              auctionDate={auction.auctionDate}
-              status={auction.status}
-              auctionId={auction.auctionId}
-            />
+            <CountDownButton auctionDate={auction.auctionDate} status={auction.status} auctionId={auction.auctionId} />
           </div>
         </div>
       </div>
@@ -124,17 +116,20 @@ export default function AuctionDetail() {
       <div className="mt-10">
         <h3 className="text-md font-bold border-b pb-2">판매 품목</h3>
         <div className="mt-4 text-sm text-gray-700 whitespace-pre-line">
-          경매에 대한 설명<br />
-          • 사과도 팔고요<br />
-          • 참외도 팔고요<br />
-          • 있는 거는 다 팔아<br />
-          • 아무튼 많은 관심 부탁해요
+          경매에 대한 설명
+          <br />
+          • 사과도 팔고요
+          <br />
+          • 참외도 팔고요
+          <br />
+          • 있는 거는 다 팔아
+          <br />• 아무튼 많은 관심 부탁해요
         </div>
         <div className="mt-6 space-y-6">
           {products.map((product, idx) => (
             <div key={product.id}>
               {idx === 0 && <hr className="my-6 border-gray-300" />}
-              <ProductCard{...product} />
+              <ProductCard {...product} />
               {idx < products.length - 1 && <hr className="my-6 border-gray-300" />}
             </div>
           ))}
