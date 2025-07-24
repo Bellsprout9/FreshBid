@@ -8,7 +8,6 @@ conda create -n yolo_env python=3.9
 conda activate yolo_env
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
 pip install -r requirement.txt
-python main.py
 ```
 
 ### 실행 순서
@@ -20,8 +19,7 @@ python 1_data_collection.py
 ```
 
 - 웹캠을 통해 경매 손동작 데이터를 수집합니다
-- 각 숫자1-10당 최소 100장 이상 수집을 권장합니다
-- 다양한 각도, 조명, 배경에서 촬영하세요
+- 각 숫자1-10당 최소 1000장 이상 수집을 권장합니다
 
 2단계: 데이터 라벨링
 
@@ -30,8 +28,8 @@ python 2_labeling.py
 ```
 
 - MediaPipe를 이용한 자동 라벨링 또는 수동 라벨링 선택
-- YOLO 형식의 바운딩 박스 어노테이션 생성
 - 훈련/검증/테스트 데이터셋 자동 분할
+- 회전, 반전, 블러 등 다양한 증강기법 활용
 
 3단계: 모델 훈련
 
@@ -42,6 +40,8 @@ python 3_train.py
 - YOLOv8 모델 훈련 실행
 - 훈련 과정 모니터링 및 최적 모델 저장
 - 훈련 결과 시각화
+
+결과는 results/train_set/weight 에 저장됩니다
 
 4단계: 모델 평가
 
