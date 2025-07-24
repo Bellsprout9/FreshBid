@@ -31,7 +31,7 @@ public class LiveServiceImpl implements LiveService {
 
     @Override
     @Transactional
-    public LiveResponseDto createLiveWithAuctions(LiveRequestDto liveRequestDto) {
+    public LiveResponseDto createLiveWithAuctions(LiveRequestDto liveRequestDto, Long sellerId) {
         // TODO : Product 개발 완료 후 주석 해제
 //        // Product 임시 저장할 맵 생성
 //        Map<Long, Product> productMap = new HashMap<>();
@@ -62,8 +62,13 @@ public class LiveServiceImpl implements LiveService {
 //            // 4. 상품 검증 및 조회
 //            Product product = productRepository.findById(auctionRequestDto.getProductId())
 //                    .orElseThrow(() -> new ProductNotFoundException("존재하지 않는 상품입니다"));
+//            // 5. 삭제된 상품 검증
 //            if (!product.isDeleted()){
 //                throw new IllegalArgumentException("판매 불가능한 상품입니다");
+//            }
+//            // 6. 상품 판매자 일치 검증
+//            if (!sellerId.equals(product.getSeller().getId())){
+//                throw new IllegalArgumentException("상품 판매자가 일치하지 않습니다");
 //            }
 //            productMap.put(auctionRequestDto.getProductId(), product);
         });
@@ -78,6 +83,7 @@ public class LiveServiceImpl implements LiveService {
 //            Product product = productMap.get(auctionRequestDto.getProductId());
 //            Auction auction = Auction.of(auctionRequestDto, product, live);
 //            auctionRepository.save(auction);
+//            live.addAuction(auction);
         });
         return LiveResponseDto.from(live);
     }

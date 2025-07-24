@@ -12,16 +12,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(LiveNotFoundException.class)
-    public ResponseEntity<CommonResponse<Void>> handleLiveNotFoundException(LiveNotFoundException e) {
-        CommonResponse<Void> response = CommonResponse.<Void>builder()
-                .success(false)
-                .message(e.getMessage())
-                .data(null)
-                .build();
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
-    }
-
     @ExceptionHandler(DuplicateUserException.class)
     public ResponseEntity<CommonResponse<Void>> handleDuplicateUserException(DuplicateUserException e) {
         CommonResponse<Void> response = CommonResponse.<Void>builder()
@@ -54,6 +44,26 @@ public class GlobalExceptionHandler {
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
                 .message("아이디 또는 비밀번호가 틀렸습니다.")
+                .data(null)
+                .build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<CommonResponse<Void>> handleUnauthorizedException(UnauthorizedException e) {
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(false)
+                .message(e.getMessage())
+                .data(null)
+                .build();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+    }
+    
+    @ExceptionHandler(LiveNotFoundException.class)
+    public ResponseEntity<CommonResponse<Void>> handleLiveNotFoundException(LiveNotFoundException e) {
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(false)
+                .message(e.getMessage())
                 .data(null)
                 .build();
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);

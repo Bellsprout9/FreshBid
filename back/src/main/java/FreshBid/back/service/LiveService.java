@@ -8,7 +8,7 @@ public interface LiveService {
     /**
      * Live와 연관된 Auction들을 함께 생성
      */
-    LiveResponseDto createLiveWithAuctions(LiveRequestDto liveRequestDto);
+    LiveResponseDto createLiveWithAuctions(LiveRequestDto liveRequestDto, Long sellerId);
     
     /**
      * Live 조회 (Auction 포함)
