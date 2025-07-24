@@ -3,6 +3,7 @@ package FreshBid.back.service.impl;
 import FreshBid.back.dto.live.LiveRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.entity.Live;
+import FreshBid.back.entity.Auction;
 import FreshBid.back.exception.LiveNotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.LiveRepository;
@@ -11,6 +12,9 @@ import FreshBid.back.service.LiveService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -28,9 +32,14 @@ public class LiveServiceImpl implements LiveService {
     @Override
     @Transactional
     public LiveResponseDto createLiveWithAuctions(LiveRequestDto liveRequestDto) {
-        // 1. Live 생성
-        Live live = Live.of(liveRequestDto);
-        liveRepository.save(live);
+        // TODO : Product 개발 완료 후 주석 해제
+//        // Product 임시 저장할 맵 생성
+//        Map<Long, Product> productMap = new HashMap<>();
+
+        // 1. Live에 대한 검증
+        if (liveRequestDto.getStartDate().isAfter(liveRequestDto.getEndDate())) {
+            throw new IllegalArgumentException("종료 날짜는 시작 날짜 이후여야 합니다");
+        }
 
         // 2. 각 Auction에 대한 검증
         liveRequestDto.getAuctions().forEach(auctionRequestDto -> {
@@ -44,17 +53,32 @@ public class LiveServiceImpl implements LiveService {
                 throw new IllegalArgumentException("수량은 0보다 커야 합니다");
             }
 
+            // 3. 상품 ID 검증
+            if (auctionRequestDto.getProductId() <= 0) {
+                throw new IllegalArgumentException("유효하지 않은 상품 ID입니다");
+            }
+
             // TODO : Product 개발 완료 후 주석 해제
-//            // 3. Product 검증 및 조회
-//            productRepository.findById(auctionRequestDto.getProductId())
+//            // 4. 상품 검증 및 조회
+//            Product product = productRepository.findById(auctionRequestDto.getProductId())
 //                    .orElseThrow(() -> new ProductNotFoundException("존재하지 않는 상품입니다"));
 //            if (!product.isDeleted()){
 //                throw new IllegalArgumentException("판매 불가능한 상품입니다");
 //            }
-//            Auction auction = Auction.of(auctionRequestDto, product, live);     // 단일 책임을 위해 Service는 검증, Entity는 생성 담당
-//            auctionRepository.save(auction);
+//            productMap.put(auctionRequestDto.getProductId(), product);
         });
 
+        // 3. Live 생성
+        Live live = Live.of(liveRequestDto);
+        liveRepository.save(live);
+
+        // 4. Auction 생성
+        liveRequestDto.getAuctions().forEach(auctionRequestDto -> {
+            // TODO : Product 개발 완료 후 주석 해제
+//            Product product = productMap.get(auctionRequestDto.getProductId());
+//            Auction auction = Auction.of(auctionRequestDto, product, live);
+//            auctionRepository.save(auction);
+        });
         return LiveResponseDto.from(live);
     }
 
