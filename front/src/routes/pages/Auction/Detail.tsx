@@ -1,40 +1,50 @@
 import { useParams, useLocation } from "react-router-dom"
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from "react"
 import ProductCard from "../../../components/ProductCard"
 import CountDownButton from "../../../components/CountDownButton"
 
+type AuctionStatus = "scheduled" | "active" | "closed"
+
+type Auction = {
+  auctionId: number
+  imageUrl: string
+  farmName: string
+  title: string
+  description: string
+  auctionDate: string
+  deliveryDate: string
+  likeCount: number
+  status: AuctionStatus
+}
+
+type Product = {
+  id: number
+  imageUrl: string
+  name: string
+  description: string
+  category: string
+  badges: string[]
+}
 
 export default function AuctionDetail() {
-
-
-  const products = [
-    {
-      id: 1,
-      imageUrl: "/images/apple.jpg",
-      name: "맛있는 사과",
-      description: "맛도 좋고 몸에도 좋은 사과입니다\n구매하면 후회 안 함",
-      auctionDate: "2025.7.25 5:00:00",
-      category: "과일",
-      badges: ["무료 배송"]
-    },
-    {
-      id: 2,
-      imageUrl: "/images/apple.jpg",
-      name: "맛있는 사과",
-      description: "맛도 좋고 몸에도 좋은 사과입니다\n구매하면 후회 안 함",
-      auctionDate: "2025.7.25 5:00:00",
-      category: "과일",
-      badges: ["무료 배송"]
-    }
-  ];
-
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id: string }>()
   const location = useLocation()
-  const auction = location.state
+  const auction = location.state as Auction
 
-  // 추후 실제 데이터를 받아오는 구조로 대체
-  type AuctionStatus = "scheduled" | "active" | "closed";
+  const [products, setProducts] = useState<Product[]>([])
 
+  useEffect(() => {
+    fetch("/data/products.json")
+      .then((res) => res.json())
+      .then((data: Product[]) => {
+        const updated = data.map((item) => ({
+          ...item,
+          auctionDate: auction?.auctionDate || "",
+        }))
+        setProducts(updated)
+      })
+      .catch((err) => console.error("상품 불러오기 실패:", err))
+  }, [auction?.auctionDate])
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
@@ -45,7 +55,7 @@ export default function AuctionDetail() {
           <img
             src={auction?.imageUrl}
             onError={(e) => {
-              e.currentTarget.src = '/default.jpg';
+              e.currentTarget.src = '/default.jpg'
             }}
             alt="auction"
             className="w-full h-full object-cover object-center"
@@ -54,7 +64,6 @@ export default function AuctionDetail() {
 
         {/* 우측 내용 */}
         <div className="md:w-1/2 p-6 space-y-4">
-          {/* 농장명 */}
           <button
             onClick={() => window.open(`/seller/1`, "_blank")}
             className="text-sm font-semibold text-orange-600 bg-orange-100 px-3 py-1 rounded-full hover:bg-orange-200"
@@ -62,13 +71,10 @@ export default function AuctionDetail() {
             {auction?.farmName}
           </button>
 
-          {/* 경매 이름 */}
           <h2 className="text-xl font-bold text-gray-900">{auction?.title}</h2>
 
-          {/* 설명 */}
           <p className="text-sm text-gray-600">{auction?.description}</p>
 
-          {/* 버튼 + 날짜 정보 */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <button className="bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full hover:bg-green-600 w-fit">
               AI 분석 지원
@@ -84,7 +90,6 @@ export default function AuctionDetail() {
             </div>
           </div>
 
-          {/* 좋아요 + 카운트다운 */}
           <div className="flex items-center justify-between pt-2">
             <div className="flex items-center space-x-1">
               <i className="ri-heart-line text-gray-400 hover:text-red-500 text-lg cursor-pointer"></i>
@@ -100,7 +105,7 @@ export default function AuctionDetail() {
         </div>
       </div>
 
-      {/* 경매 설명 + 상품카드 */}
+      {/* 판매 품목 */}
       <div className="mt-10">
         <h3 className="text-md font-bold border-b pb-2">판매 품목</h3>
         <div className="mt-4 text-sm text-gray-700 whitespace-pre-line">
@@ -114,7 +119,7 @@ export default function AuctionDetail() {
           {products.map((product, idx) => (
             <div key={product.id}>
               {idx === 0 && <hr className="my-6 border-gray-300" />}
-              <ProductCard{...product} />
+              <ProductCard {...product} auctionDate={auction?.auctionDate} />
               {idx < products.length - 1 && <hr className="my-6 border-gray-300" />}
             </div>
           ))}
@@ -122,5 +127,5 @@ export default function AuctionDetail() {
         </div>
       </div>
     </div>
-  );
+  )
 }
