@@ -13,7 +13,7 @@ export default function Live() {
           title="완숙 토마토 5kg"
           startingPrice={20000}
           currentPrice={27500}
-          bidCount={12}
+          likeCount={12}
           endTime="2025-07-23T12:00:00"
           auctionDate="2025-07-22 10:00"
           deliveryDate="2025-07-24"
@@ -29,7 +29,7 @@ export default function Live() {
           title="유기농 감자 3kg"
           startingPrice={15000}
           currentPrice={18000}
-          bidCount={5}
+          likeCount={5}
           endTime="2025-07-23T13:00:00"
           auctionDate="2025-07-25 11:00"
           deliveryDate="2025-07-25"
