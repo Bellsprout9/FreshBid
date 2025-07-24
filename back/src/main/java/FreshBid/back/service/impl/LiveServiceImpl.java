@@ -143,14 +143,6 @@ public class LiveServiceImpl implements LiveService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<LiveResponseDto> getLiveList(){
-        log.info("Live 목록 조회 시작");
-
-        return null;
-    }
-    
-    @Override
-    @Transactional(readOnly = true)
     public Page<LiveSearchResponseDto> searchLives(LiveSearchRequestDto searchRequest) {
         log.info("Live 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}", 
                 searchRequest.getPage(), searchRequest.getSize(), 

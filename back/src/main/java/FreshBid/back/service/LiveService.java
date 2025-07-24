@@ -19,12 +19,7 @@ public interface LiveService {
      * Live 조회 (Auction 포함)
      */
     LiveResponseDto getLive(Long liveId);
-    
-    /**
-     * Live 목록 조회
-     */
-     List<LiveResponseDto> getLiveList();
-     
+
     /**
      * Live 검색 및 페이징 조회
      */
