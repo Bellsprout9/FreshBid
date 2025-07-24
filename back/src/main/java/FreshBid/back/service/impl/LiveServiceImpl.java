@@ -3,19 +3,17 @@ package FreshBid.back.service.impl;
 import FreshBid.back.dto.live.LiveRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.entity.Live;
-import FreshBid.back.entity.Auction;
 import FreshBid.back.exception.LiveNotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.LiveRepository;
 import FreshBid.back.repository.LiveRepositorySupport;
 import FreshBid.back.service.LiveService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
-import java.util.Map;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LiveServiceImpl implements LiveService {
@@ -32,75 +30,105 @@ public class LiveServiceImpl implements LiveService {
     @Override
     @Transactional
     public LiveResponseDto createLiveWithAuctions(LiveRequestDto liveRequestDto, Long sellerId) {
+        log.info("Live 및 경매 생성 시작 - 판매자 ID: {}, 경매 수: {}", sellerId, liveRequestDto.getAuctions().size());
         // TODO : Product 개발 완료 후 주석 해제
 //        // Product 임시 저장할 맵 생성
+//        log.debug("Product 임시 저장용 맵 생성");
 //        Map<Long, Product> productMap = new HashMap<>();
 
         // 1. Live에 대한 검증
+        log.debug("Live 날짜 검증 시작 - 시작일: {}, 종료일: {}", liveRequestDto.getStartDate(), liveRequestDto.getEndDate());
         if (liveRequestDto.getStartDate().isAfter(liveRequestDto.getEndDate())) {
+            log.warn("Live 날짜 검증 실패 - 종료 날짜가 시작 날짜보다 이전입니다");
             throw new IllegalArgumentException("종료 날짜는 시작 날짜 이후여야 합니다");
         }
 
         // 2. 각 Auction에 대한 검증
+        log.debug("경매 데이터 검증 시작 - 총 {} 개 경매", liveRequestDto.getAuctions().size());
         liveRequestDto.getAuctions().forEach(auctionRequestDto -> {
             // 1. 시작 가격 검증
             if (auctionRequestDto.getStartPrice() <= 0) {
+                log.warn("경매 시작 가격 검증 실패 - 상품 ID: {}, 시작 가격: {}", auctionRequestDto.getProductId(), auctionRequestDto.getStartPrice());
                 throw new IllegalArgumentException("시작 가격은 0보다 커야 합니다");
             }
 
             // 2. 수량 검증
             if (auctionRequestDto.getAmount() <= 0) {
+                log.warn("경매 수량 검증 실패 - 상품 ID: {}, 수량: {}", auctionRequestDto.getProductId(), auctionRequestDto.getAmount());
                 throw new IllegalArgumentException("수량은 0보다 커야 합니다");
             }
 
             // 3. 상품 ID 검증
             if (auctionRequestDto.getProductId() <= 0) {
+                log.warn("경매 상품 ID 검증 실패 - 상품 ID: {}", auctionRequestDto.getProductId());
                 throw new IllegalArgumentException("유효하지 않은 상품 ID입니다");
             }
 
             // TODO : Product 개발 완료 후 주석 해제
 //            // 4. 상품 검증 및 조회
+//            log.debug("상품 조회 시작 - 상품 ID: {}", auctionRequestDto.getProductId());
 //            Product product = productRepository.findById(auctionRequestDto.getProductId())
-//                    .orElseThrow(() -> new ProductNotFoundException("존재하지 않는 상품입니다"));
+//                    .orElseThrow(() -> {
+//                        log.warn("존재하지 않는 상품 - 상품 ID: {}", auctionRequestDto.getProductId());
+//                        return new ProductNotFoundException("존재하지 않는 상품입니다");
+//                    });
 //            // 5. 삭제된 상품 검증
 //            if (!product.isDeleted()){
+//                log.warn("판매 불가능한 상품 - 상품 ID: {}, 삭제 상태: {}", product.getId(), product.isDeleted());
 //                throw new IllegalArgumentException("판매 불가능한 상품입니다");
 //            }
 //            // 6. 상품 판매자 일치 검증
 //            if (!sellerId.equals(product.getSeller().getId())){
+//                log.warn("상품 판매자 불일치 - 상품 ID: {}, 요청 판매자: {}, 실제 판매자: {}", 
+//                         product.getId(), sellerId, product.getSeller().getId());
 //                throw new IllegalArgumentException("상품 판매자가 일치하지 않습니다");
 //            }
+//            log.debug("상품 검증 완료 - 상품 ID: {}, 판매자 ID: {}", product.getId(), product.getSeller().getId());
 //            productMap.put(auctionRequestDto.getProductId(), product);
         });
 
         // 3. Live 생성
+        log.debug("Live 엔티티 생성 및 저장 시작");
         Live live = Live.of(liveRequestDto);
         liveRepository.save(live);
+        log.info("Live 생성 완료 - Live ID: {}", live.getId());
 
         // 4. Auction 생성
+        log.debug("Auction 생성 시작 - 총 {} 개 경매", liveRequestDto.getAuctions().size());
         liveRequestDto.getAuctions().forEach(auctionRequestDto -> {
             // TODO : Product 개발 완료 후 주석 해제
 //            Product product = productMap.get(auctionRequestDto.getProductId());
+//            log.debug("Auction 엔티티 생성 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
 //            Auction auction = Auction.of(auctionRequestDto, product, live);
 //            auctionRepository.save(auction);
+//            log.debug("Auction 저장 완료 - Auction ID: {}", auction.getId());
 //            live.addAuction(auction);
         });
+        log.info("Live 및 경매 생성 완료 - Live ID: {}, 판매자 ID: {}", live.getId(), sellerId);
         return LiveResponseDto.from(live);
     }
 
     @Override
     @Transactional(readOnly = true)
     public LiveResponseDto getLive(Long liveId) {
+        log.info("Live 조회 시작 - Live ID: {}", liveId);
         // TODO : Product 개발 완료 후 주석 해제
+//        log.debug("Live 및 연관 엔티티 조회 시작 - Live ID: {}", liveId);
 //        Live live = liveRepositorySupport.findByIdWithAuctionsAndProducts(liveId)
 //        if (live == null) {
+//            log.warn("Live 조회 실패 - 존재하지 않는 Live ID: {}", liveId);
 //            throw new LiveNotFoundException("존재하지 않는 Live입니다: " + liveId);
 //        }
+//        log.debug("Live 및 연관 엔티티 조회 완료 - Live ID: {}, Auction 수: {}", live.getId(), live.getAuctions().size());
 //        return LiveResponseDto.from(live);
 
         // TODO : Product 개발 완료 후 제거
         Live live = liveRepository.findById(liveId)
-                .orElseThrow(() -> new LiveNotFoundException("존재하지 않는 Live입니다: " + liveId));
+                .orElseThrow(() -> {
+                    log.warn("Live 조회 실패 - 존재하지 않는 Live ID: {}", liveId);
+                    return new LiveNotFoundException("존재하지 않는 Live입니다: " + liveId);
+                });
+        log.debug("Live 조회 완료 - Live ID: {}, 제목: {}", live.getId(), live.getTitle());
         return LiveResponseDto.from(live);
     }
 }

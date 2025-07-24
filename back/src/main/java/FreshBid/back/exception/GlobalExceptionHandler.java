@@ -1,6 +1,7 @@
 package FreshBid.back.exception;
 
 import FreshBid.back.dto.common.CommonResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -9,11 +10,13 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(DuplicateUserException.class)
     public ResponseEntity<CommonResponse<Void>> handleDuplicateUserException(DuplicateUserException e) {
+        log.warn("중복 사용자 예외 발생: {}", e.getMessage());
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
                 .message(e.getMessage())
@@ -29,6 +32,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> handleValidationException(MethodArgumentNotValidException ex) {
         String errorMessage = ex.getBindingResult().getFieldErrors().get(0).getDefaultMessage();
+        log.warn("유효성 검증 실패: {}", errorMessage);
 
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
@@ -40,6 +44,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({UsernameNotFoundException.class, BadCredentialsException.class})
     public ResponseEntity<?> handleLoginException(Exception ex) {
+        log.warn("로그인 실패: {}", ex.getClass().getSimpleName());
 
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
@@ -51,6 +56,7 @@ public class GlobalExceptionHandler {
     
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<CommonResponse<Void>> handleUnauthorizedException(UnauthorizedException e) {
+        log.warn("인증 실패: {}", e.getMessage());
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
                 .message(e.getMessage())
@@ -61,6 +67,7 @@ public class GlobalExceptionHandler {
     
     @ExceptionHandler(LiveNotFoundException.class)
     public ResponseEntity<CommonResponse<Void>> handleLiveNotFoundException(LiveNotFoundException e) {
+        log.info("Live 조회 실패: {}", e.getMessage());
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
                 .message(e.getMessage())
@@ -71,6 +78,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<CommonResponse<Void>> handleIllegalArgumentException(IllegalArgumentException e) {
+        log.warn("비즈니스 로직 위반: {}", e.getMessage());
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
                 .message(e.getMessage())
@@ -81,6 +89,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<CommonResponse<Void>> handleException(Exception e) {
+        log.error("예상치 못한 오류 발생: {}", e.getMessage(), e);
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
                 .message("Internal Server Error")
