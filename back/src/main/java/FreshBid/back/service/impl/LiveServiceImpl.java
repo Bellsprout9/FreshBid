@@ -2,7 +2,11 @@ package FreshBid.back.service.impl;
 
 import FreshBid.back.dto.live.LiveRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
+import FreshBid.back.dto.live.LiveSearchRequestDto;
+import FreshBid.back.dto.live.LiveSearchResponseDto;
+import FreshBid.back.dto.live.SellerResponseDto;
 import FreshBid.back.entity.Live;
+import FreshBid.back.entity.User;
 import FreshBid.back.exception.LiveNotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.LiveRepository;
@@ -10,8 +14,13 @@ import FreshBid.back.repository.LiveRepositorySupport;
 import FreshBid.back.service.LiveService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -130,5 +139,63 @@ public class LiveServiceImpl implements LiveService {
                 });
         log.debug("Live 조회 완료 - Live ID: {}, 제목: {}", live.getId(), live.getTitle());
         return LiveResponseDto.from(live);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LiveResponseDto> getLiveList(){
+        log.info("Live 목록 조회 시작");
+
+        return null;
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public Page<LiveSearchResponseDto> searchLives(LiveSearchRequestDto searchRequest) {
+        log.info("Live 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}", 
+                searchRequest.getPage(), searchRequest.getSize(), 
+                searchRequest.getSortBy(), searchRequest.getSortDirection());
+        
+        // Repository에서 검색 수행
+        Page<Live> livePage = liveRepositorySupport.searchLives(searchRequest);
+        
+        // Live 엔티티를 LiveSearchResponseDto로 변환
+        Page<LiveSearchResponseDto> result = livePage.map(live -> {
+            LiveSearchResponseDto dto = new LiveSearchResponseDto();
+            dto.setLiveId(live.getId());
+            dto.setTitle(live.getTitle());
+            dto.setStartDate(live.getStartDate());
+            dto.setEndDate(live.getEndDate());
+            
+            // 판매자 정보 수집 - 현재는 Product 엔티티가 없어서 더미 데이터 또는 빈 리스트
+            // TODO: Product 개발 완료 후 실제 판매자 정보로 수정
+            List<SellerResponseDto> sellers = collectSellersFromLive(live);
+            dto.setSellers(sellers);
+            
+            return dto;
+        });
+        
+        log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", livePage.getTotalElements(), livePage.getNumberOfElements());
+        return result;
+    }
+    
+    /**
+     * Live에서 판매자 정보를 수집하는 메서드
+     * TODO: Product 개발 완료 후 실제 로직으로 교체
+     */
+    private List<SellerResponseDto> collectSellersFromLive(Live live) {
+        // 현재는 Product 엔티티가 없어서 빈 리스트 반환
+        // TODO: Product 개발 완료 후 다음과 같이 구현
+        /*
+        Set<User> sellers = live.getAuctions().stream()
+                .map(auction -> auction.getProduct().getSeller())
+                .collect(Collectors.toSet());
+        
+        return sellers.stream()
+                .map(SellerResponseDto::from)
+                .collect(Collectors.toList());
+        */
+        
+        return List.of(); // 임시로 빈 리스트 반환
     }
 }

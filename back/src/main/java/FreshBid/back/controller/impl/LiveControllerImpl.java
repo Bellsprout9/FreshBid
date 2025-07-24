@@ -4,16 +4,21 @@ import FreshBid.back.controller.LiveController;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
+import FreshBid.back.dto.live.LiveSearchRequestDto;
+import FreshBid.back.dto.live.LiveSearchResponseDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.LiveService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
 
 /**
  * Live 및 경매 API 구현체
@@ -67,6 +72,26 @@ public class LiveControllerImpl implements LiveController {
                 .success(true)
                 .message("Success")
                 .data(liveResponseDto)
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    @GetMapping("")
+    public ResponseEntity<CommonResponse<Page<LiveSearchResponseDto>>> searchLives(LiveSearchRequestDto searchRequest) {
+        log.info("Live 검색 요청 - 페이지: {}, 크기: {}, 판매자ID: {}, 판매자닉네임: {}, 카테고리ID: {}, 상품명: {}, 정렬: {} {}", 
+                searchRequest.getPage(), searchRequest.getSize(), searchRequest.getSellerId(), 
+                searchRequest.getSellerNickname(), searchRequest.getCategoryId(), searchRequest.getProductName(), 
+                searchRequest.getSortBy(), searchRequest.getSortDirection());
+
+        // 검색 수행
+        Page<LiveSearchResponseDto> searchResult = liveService.searchLives(searchRequest);
+        log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(), searchResult.getNumberOfElements());
+
+        CommonResponse<Page<LiveSearchResponseDto>> response = CommonResponse.<Page<LiveSearchResponseDto>>builder()
+                .success(true)
+                .message("성공적으로 라이브 목록을 조회했습니다")
+                .data(searchResult)
                 .build();
         return ResponseEntity.ok(response);
     }
