@@ -1,4 +1,3 @@
 /dataset
-/results
 
-*.pt
+yolo*.pt
