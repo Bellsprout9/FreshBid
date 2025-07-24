@@ -1,0 +1,11 @@
+services:
+  backend:
+    build: ./back
+    image: my-backend:local
+    ports:
+      - "8080:8080"
+  frontend:
+    build: ./front
+    image: my-frontend:local
+    ports:
+      - "3000:80"
