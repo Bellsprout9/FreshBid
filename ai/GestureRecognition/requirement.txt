@@ -3,9 +3,6 @@
 # 핵심 패키지
 ultralytics>=8.0.0
 opencv-python>=4.5.0
---index-url https://download.pytorch.org/whl/cu121
-torch 
-torchvision 
 
 # 데이터 처리 및 시각화
 numpy>=1.21.0
