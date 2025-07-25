@@ -1,4 +1,4 @@
-import { useParams, useLocation } from "react-router-dom"
+import { useParams, useLocation, useNavigate } from "react-router-dom"
 import { useEffect, useState } from "react"
 import ProductCard from "../../../components/ProductCard"
 import CountDownButton from "../../../components/CountDownButton"
@@ -27,6 +27,9 @@ type Product = {
 }
 
 export default function AuctionDetail() {
+
+  const navigate = useNavigate()
+
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
@@ -50,6 +53,19 @@ export default function AuctionDetail() {
       .catch((err) => console.error("상품 불러오기 실패:", err))
   }, [auction?.auctionDate])
 
+  const handleSellerClick = (e: React.MouseEvent<HTMLSpanElement>) => {
+    e.stopPropagation();
+
+    // auction 객체에서 값 추출
+    if (auction) {
+      navigate(`/seller/detail/${auction.auctionId}`, {
+        state: {
+          farmName: auction.farmName,
+        },
+      });
+    }
+  };
+
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
       {/* 상단 영역 */}
@@ -69,8 +85,8 @@ export default function AuctionDetail() {
         {/* 우측 내용 */}
         <div className="md:w-1/2 p-6 space-y-4">
           <button
-            onClick={() => window.open(`/seller/1`, "_blank")}
-            className="text-sm font-semibold text-orange-600 bg-orange-100 px-3 py-1 rounded-full hover:bg-orange-200"
+            onClick={handleSellerClick}
+            className="text-sm font-semibold text-white bg-green-600 px-3 py-1 rounded-full hover:bg-green-700"
           >
             {auction?.farmName}
           </button>
@@ -82,7 +98,7 @@ export default function AuctionDetail() {
           </p>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <button className="bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full hover:bg-green-600 w-fit">
+            <button className="bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full w-fit">
               AI 분석 지원
             </button>
 

@@ -78,6 +78,17 @@ export default function AuctionCard({
     })
   }
 
+  const handleSellerClick = (e: React.MouseEvent<HTMLSpanElement>) => {
+    e.stopPropagation();
+    navigate(`/seller/detail/${auctionId}`, {
+      state: {
+        farmName,
+      },
+    });
+  };
+
+
+
   return (
     <div
       className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden w-full max-w-xs mx-auto cursor-pointer"
@@ -104,11 +115,7 @@ export default function AuctionCard({
               {getStatusText(status)}
             </span>
             <span
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                window.open(`/seller/${farmId}`, '_blank')
-              }}
+              onClick={handleSellerClick}
               className="px-2 py-0.5 text-xs font-medium bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors cursor-pointer"
             >
               {farmName}

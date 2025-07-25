@@ -43,7 +43,7 @@ export default function Live() {
   const hasMore = visibleCount < filteredAuctions.length
 
   useEffect(() => {
-    setVisibleCount(9) // 검색어 바뀌면 초기화
+    setVisibleCount(9)
   }, [searchQuery])
 
   return (
