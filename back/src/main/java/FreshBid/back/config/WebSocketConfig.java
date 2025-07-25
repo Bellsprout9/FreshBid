@@ -5,11 +5,13 @@ import org.kurento.client.KurentoClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean;
 
 @Configuration
+@EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
     @Value("${socket.server.address}")
@@ -19,7 +21,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
     private String port;
 
     @Bean
-    public SignalingHandler socketHandler() {
+    public SignalingHandler signalingHandler() {
         return new SignalingHandler();
     }
 
@@ -37,6 +39,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(socketHandler(), "/call");
+        registry.addHandler(signalingHandler(), "/call")
+                .setAllowedOrigins("*"); ;
     }
 }

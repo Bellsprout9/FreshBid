@@ -27,7 +27,7 @@ public class SignalingHandler extends TextWebSocketHandler {
     @Override
     public void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
         JsonObject jsonMessage = gson.fromJson(message.getPayload(), JsonObject.class);
-        log.debug("Incoming message from session '{}': {}", session.getId(), jsonMessage);
+        log.info("Incoming message from session '{}': {}", session.getId(), jsonMessage);
 
         String type = jsonMessage.get("type").getAsString();
         Long roomId = jsonMessage.get("roomId").getAsLong(); // 방 번호 받기
@@ -155,7 +155,6 @@ public class SignalingHandler extends TextWebSocketHandler {
         LiveRoom liveRoom = rooms.get(roomId);
         if (liveRoom == null) return;
 
-        // 호스트 종료면 방 전체 제거
         if (liveRoom.getHostSession() != null && liveRoom.getHostSession().getSession().equals(session)) {
             log.info("Host left, removing room {}", roomId);
             liveRoom.release();
@@ -167,6 +166,10 @@ public class SignalingHandler extends TextWebSocketHandler {
     }
 
     private void sendIceCandidate(WebSocketSession session, IceCandidateFoundEvent event) {
+        if (!session.isOpen()) {
+            log.warn("Skipping ICE candidate because session is closed");
+            return;
+        }
         JsonObject response = new JsonObject();
         response.addProperty("type", "iceCandidate");
         JsonObject candidate = new JsonObject();
@@ -179,7 +182,13 @@ public class SignalingHandler extends TextWebSocketHandler {
 
     private void sendMessage(WebSocketSession session, JsonObject message) {
         try {
-            session.sendMessage(new TextMessage(message.toString()));
+            if (session.isOpen()) {
+                synchronized (session) { // 동기화로 동시에 write 방지
+                    session.sendMessage(new TextMessage(message.toString()));
+                }
+            } else {
+                log.warn("❌ WebSocket session already closed, skipping message");
+            }
         } catch (IOException e) {
             log.error("Error sending message", e);
         }
