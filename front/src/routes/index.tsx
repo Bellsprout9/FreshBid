@@ -8,6 +8,8 @@ import Register from './pages/Accounts/Register'
 import Mypage from './pages/Accounts/Mypage'
 import Detail from './pages/Auction/Detail'
 import LiveAuction from './pages/Live/LiveAuction'
+import RoomList from '../webrtc-test/RoomList'
+import WebRTCPage from '../webrtc-test/WebRTCPage'
 
 
 const router = createBrowserRouter([
@@ -46,6 +48,14 @@ const router = createBrowserRouter([
   {
     path: '/live/:id',
     element: <LiveAuction />
+  },
+  {
+    path: '/webrtc/intro',
+    element: <RoomList />
+  },
+  {
+    path: '/webrtc/:id',
+    element: <WebRTCPage />
   }
 ])
 
