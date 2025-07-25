@@ -47,17 +47,17 @@ public class LiveControllerImpl implements LiveController {
 
     @Override
     @GetMapping("")
-    public ResponseEntity<CommonResponse<Page<LiveSearchResponseDto>>> searchLives(LiveSearchRequestDto searchRequest) {
+    public ResponseEntity<CommonResponse<Page<LiveResponseDto>>> searchLives(LiveSearchRequestDto searchRequest) {
         log.info("Live 검색 요청 - 페이지: {}, 크기: {}, 판매자ID: {}, 판매자닉네임: {}, 카테고리ID: {}, 상품명: {}, 정렬: {} {}",
                 searchRequest.getPage(), searchRequest.getSize(), searchRequest.getSellerId(),
                 searchRequest.getSellerNickname(), searchRequest.getCategoryId(), searchRequest.getProductName(),
                 searchRequest.getSortBy(), searchRequest.getSortDirection());
 
         // 검색 수행
-        Page<LiveSearchResponseDto> searchResult = liveService.searchLives(searchRequest);
+        Page<LiveResponseDto> searchResult = liveService.searchLives(searchRequest);
         log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(), searchResult.getNumberOfElements());
 
-        CommonResponse<Page<LiveSearchResponseDto>> response = CommonResponse.<Page<LiveSearchResponseDto>>builder()
+        CommonResponse<Page<LiveResponseDto>> response = CommonResponse.<Page<LiveResponseDto>>builder()
                 .success(true)
                 .message("Live 목록 조회에 성공했습니다.")
                 .data(searchResult)

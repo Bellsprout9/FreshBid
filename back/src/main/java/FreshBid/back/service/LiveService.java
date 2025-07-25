@@ -19,7 +19,7 @@ public interface LiveService {
     /**
      * Live 검색 및 페이징 조회
      */
-    Page<LiveSearchResponseDto> searchLives(LiveSearchRequestDto searchRequest);
+    Page<LiveResponseDto> searchLives(LiveSearchRequestDto searchRequest);
 
     /**
      * Live 수정

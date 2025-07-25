@@ -138,7 +138,7 @@ public class LiveServiceImpl implements LiveService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<LiveSearchResponseDto> searchLives(LiveSearchRequestDto searchRequest) {
+    public Page<LiveResponseDto> searchLives(LiveSearchRequestDto searchRequest) {
         log.info("Live 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}",
                 searchRequest.getPage(), searchRequest.getSize(),
                 searchRequest.getSortBy(), searchRequest.getSortDirection());
@@ -147,20 +147,7 @@ public class LiveServiceImpl implements LiveService {
         Page<Live> livePage = liveRepositorySupport.searchLives(searchRequest);
 
         // Live 엔티티를 LiveSearchResponseDto로 변환
-        Page<LiveSearchResponseDto> result = livePage.map(live -> {
-            LiveSearchResponseDto dto = new LiveSearchResponseDto();
-            dto.setLiveId(live.getId());
-            dto.setTitle(live.getTitle());
-            dto.setStartDate(live.getStartDate());
-            dto.setEndDate(live.getEndDate());
-
-            // 판매자 정보 수집 - 현재는 Product 엔티티가 없어서 더미 데이터 또는 빈 리스트
-            // TODO: Product 개발 완료 후 실제 판매자 정보로 수정
-            List<SellerResponseDto> sellers = collectSellersFromLive(live);
-            dto.setSellers(sellers);
-
-            return dto;
-        });
+        Page<LiveResponseDto> result = livePage.map(LiveResponseDto::from);
 
         log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", livePage.getTotalElements(), livePage.getNumberOfElements());
         return result;

@@ -19,6 +19,9 @@ public class LiveResponseDto {
     
     @Schema(description = "Live 고유 ID", example = "1")
     private Long id;
+
+    @Schema(description = "Live 진행 판매자 정보")
+    private SellerResponseDto seller;
     
     @Schema(description = "Live 제목", example = "신선한 농산물 라이브 경매")
     private String title;
@@ -36,6 +39,7 @@ public class LiveResponseDto {
         LiveResponseDto dto = new LiveResponseDto();
         
         dto.id = live.getId();
+        dto.seller = SellerResponseDto.from(live.getSeller());
         dto.title = live.getTitle();
         dto.startDate = live.getStartDate();
         dto.endDate = live.getEndDate();
