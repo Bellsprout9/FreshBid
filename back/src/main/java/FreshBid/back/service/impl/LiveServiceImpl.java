@@ -1,10 +1,6 @@
 package FreshBid.back.service.impl;
 
-import FreshBid.back.dto.live.LiveCreateRequestDto;
-import FreshBid.back.dto.live.LiveResponseDto;
-import FreshBid.back.dto.live.LiveSearchRequestDto;
-import FreshBid.back.dto.live.LiveSearchResponseDto;
-import FreshBid.back.dto.live.SellerResponseDto;
+import FreshBid.back.dto.live.*;
 import FreshBid.back.entity.Live;
 import FreshBid.back.exception.LiveNotFoundException;
 import FreshBid.back.repository.AuctionRepository;
@@ -18,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -141,13 +138,13 @@ public class LiveServiceImpl implements LiveService {
     @Override
     @Transactional(readOnly = true)
     public Page<LiveSearchResponseDto> searchLives(LiveSearchRequestDto searchRequest) {
-        log.info("Live 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}", 
-                searchRequest.getPage(), searchRequest.getSize(), 
+        log.info("Live 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}",
+                searchRequest.getPage(), searchRequest.getSize(),
                 searchRequest.getSortBy(), searchRequest.getSortDirection());
-        
+
         // Repository에서 검색 수행
         Page<Live> livePage = liveRepositorySupport.searchLives(searchRequest);
-        
+
         // Live 엔티티를 LiveSearchResponseDto로 변환
         Page<LiveSearchResponseDto> result = livePage.map(live -> {
             LiveSearchResponseDto dto = new LiveSearchResponseDto();
@@ -155,19 +152,19 @@ public class LiveServiceImpl implements LiveService {
             dto.setTitle(live.getTitle());
             dto.setStartDate(live.getStartDate());
             dto.setEndDate(live.getEndDate());
-            
+
             // 판매자 정보 수집 - 현재는 Product 엔티티가 없어서 더미 데이터 또는 빈 리스트
             // TODO: Product 개발 완료 후 실제 판매자 정보로 수정
             List<SellerResponseDto> sellers = collectSellersFromLive(live);
             dto.setSellers(sellers);
-            
+
             return dto;
         });
-        
+
         log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", livePage.getTotalElements(), livePage.getNumberOfElements());
         return result;
     }
-    
+
     /**
      * Live에서 판매자 정보를 수집하는 메서드
      * TODO: Product 개발 완료 후 실제 로직으로 교체
@@ -184,7 +181,36 @@ public class LiveServiceImpl implements LiveService {
                 .map(SellerResponseDto::from)
                 .collect(Collectors.toList());
         */
-        
+
         return List.of(); // 임시로 빈 리스트 반환
+    }
+
+    @Override
+    @Transactional
+    public void updateLive(Long liveId, LiveUpdateRequestDto liveUpdateRequestDto) {
+        log.info("Live 수정 시작 - Live ID: {}, 요청 데이터: {}", liveId, liveUpdateRequestDto);
+
+        // 1. liveId로 live 조회
+        Live live = liveRepository.findById(liveId)
+                .orElseThrow(() -> {
+                    log.warn("존재하지 않는 Live - Live ID: {}", liveId);
+                    return new LiveNotFoundException("존재하지 않는 Live입니다");
+                });
+
+        // 2. 새로운 정보로 live 수정 및 null이면 무시
+        Optional.ofNullable(liveUpdateRequestDto.getTitle()).ifPresent(live::setTitle);
+        Optional.ofNullable(liveUpdateRequestDto.getStartDate()).ifPresent(live::setStartDate);
+        Optional.ofNullable(liveUpdateRequestDto.getEndDate()).ifPresent(live::setEndDate);
+
+        // 3. live 날짜 검증
+        log.debug("Live 날짜 검증 시작 - 시작일: {}, 종료일: {}", live.getStartDate(), live.getEndDate());
+        if (live.getStartDate().isAfter(live.getEndDate())) {
+            log.warn("Live 날짜 검증 실패 - 종료 날짜가 시작 날짜보다 이전입니다");
+            throw new IllegalArgumentException("종료 날짜는 시작 날짜 이후여야 합니다");
+        }
+
+        liveRepository.save(live);
+
+        log.info("Live 수정 완료 - Live ID: {}", live.getId());
     }
 }

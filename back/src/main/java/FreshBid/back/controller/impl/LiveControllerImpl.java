@@ -49,7 +49,7 @@ public class LiveControllerImpl implements LiveController {
 
         CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()
                 .success(true)
-                .message("Success")
+                .message("Live 등록에 성공했습니다.")
                 .data(liveResponseDto)
                 .build();
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -69,7 +69,7 @@ public class LiveControllerImpl implements LiveController {
 
         CommonResponse<Page<LiveSearchResponseDto>> response = CommonResponse.<Page<LiveSearchResponseDto>>builder()
                 .success(true)
-                .message("성공적으로 라이브 목록을 조회했습니다")
+                .message("Live 목록 조회에 성공했습니다.")
                 .data(searchResult)
                 .build();
         return ResponseEntity.ok(response);
@@ -85,10 +85,25 @@ public class LiveControllerImpl implements LiveController {
 
         CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()
                 .success(true)
-                .message("Success")
+                .message("Live 정보 조회에 성공했습니다.")
                 .data(liveResponseDto)
                 .build();
         return ResponseEntity.ok(response);
     }
 
+    @Override
+    @PutMapping("{liveId}")
+    public ResponseEntity<CommonResponse<Void>> updateLive(@PathVariable("liveId") Long liveId, @RequestBody LiveUpdateRequestDto liveUpdateRequestDto) {
+        log.info("Live 수정 요청 - Live ID: {}, 요청 데이터: {}", liveId, liveUpdateRequestDto);
+
+        liveService.updateLive(liveId, liveUpdateRequestDto);
+        log.debug("Live 수정 완료 - Live ID: {}", liveId);
+
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(true)
+                .message("Live 수정에 성공했습니다.")
+                .data(null)
+                .build();
+        return ResponseEntity.ok(response);
+    }
 }
