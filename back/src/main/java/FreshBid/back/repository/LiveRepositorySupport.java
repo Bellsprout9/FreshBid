@@ -14,7 +14,7 @@ import static FreshBid.back.entity.QLive.live;
  * 기본적인 save, findById와 같은 jpaRepository에 없는 조회 쿼리 함수 작성 시 사용
  */
 @Repository
-public class LiveRepositorySupport extends QuerydslRepositorySupport {
+public class  LiveRepositorySupport extends QuerydslRepositorySupport {
 
     private final JPAQueryFactory queryFactory;
 
