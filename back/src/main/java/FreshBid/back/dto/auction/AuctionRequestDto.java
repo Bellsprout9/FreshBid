@@ -10,7 +10,12 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class AuctionRequestDto {
-    
+
+    // TODO : Product 개발 완료 이후 주석 해제
+//    @Schema(description = "경매에 출품할 상품")
+//    private ProductRequestDto product;
+
+    // TODO : Product 개발 완료 이후 제거
     @Schema(description = "경매에 출품할 상품 ID", example = "1")
     private long productId;
     

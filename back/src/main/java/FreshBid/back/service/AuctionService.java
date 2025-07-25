@@ -2,6 +2,7 @@ package FreshBid.back.service;
 
 import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
+import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import org.springframework.data.domain.Page;
 
 public interface AuctionService {
@@ -21,4 +22,12 @@ public interface AuctionService {
      * @return
      */
     AuctionResponseDto getAuction(Long auctionId);
+
+    /**
+     * 경매 정보 수정
+     * @param sellerId 로그인한 사용자 ID (상품 판매자 ID와 일치해야 함)
+     * @param auctionId
+     * @param auctionUpdateRequestDto
+     */
+    void updateAuction(Long sellerId, Long auctionId, AuctionUpdateRequestDto auctionUpdateRequestDto);
 }
