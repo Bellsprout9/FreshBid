@@ -2,10 +2,12 @@ package FreshBid.back.service.impl;
 
 import FreshBid.back.dto.live.*;
 import FreshBid.back.entity.Live;
+import FreshBid.back.entity.User;
 import FreshBid.back.exception.LiveNotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.LiveRepository;
 import FreshBid.back.repository.LiveRepositorySupport;
+import FreshBid.back.repository.UserRepository;
 import FreshBid.back.service.LiveService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,10 +23,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class LiveServiceImpl implements LiveService {
 
-    private final AuctionRepository auctionRepository;
-
     private final LiveRepository liveRepository;
-
+    private final AuctionRepository auctionRepository;
     private final LiveRepositorySupport liveRepositorySupport;
 
     // TODO : Product 개발 완료 후 주석 해제
@@ -32,8 +32,8 @@ public class LiveServiceImpl implements LiveService {
 
     @Override
     @Transactional
-    public LiveResponseDto createLiveWithAuctions(LiveCreateRequestDto liveCreateRequestDto, Long sellerId) {
-        log.info("Live 및 경매 생성 시작 - 판매자 ID: {}, 경매 수: {}", sellerId, liveCreateRequestDto.getAuctions().size());
+    public LiveResponseDto createLiveWithAuctions(LiveCreateRequestDto liveCreateRequestDto, User seller) {
+        log.info("Live 및 경매 생성 시작 - 판매자 ID: {}, 경매 수: {}", seller.getId(), liveCreateRequestDto.getAuctions().size());
         // TODO : Product 개발 완료 후 주석 해제
 //        // Product 임시 저장할 맵 생성
 //        log.debug("Product 임시 저장용 맵 생성");
@@ -81,9 +81,9 @@ public class LiveServiceImpl implements LiveService {
 //                throw new IllegalArgumentException("판매 불가능한 상품입니다");
 //            }
 //            // 6. 상품 판매자 일치 검증
-//            if (!sellerId.equals(product.getSeller().getId())){
+//            if (!seller.getId().equals(product.getSeller().getId())){
 //                log.warn("상품 판매자 불일치 - 상품 ID: {}, 요청 판매자: {}, 실제 판매자: {}", 
-//                         product.getId(), sellerId, product.getSeller().getId());
+//                         product.getId(), seller.getId(), product.getSeller().getId());
 //                throw new IllegalArgumentException("상품 판매자가 일치하지 않습니다");
 //            }
 //            log.debug("상품 검증 완료 - 상품 ID: {}, 판매자 ID: {}", product.getId(), product.getSeller().getId());
@@ -93,6 +93,7 @@ public class LiveServiceImpl implements LiveService {
         // 3. Live 생성
         log.debug("Live 엔티티 생성 및 저장 시작");
         Live live = Live.of(liveCreateRequestDto);
+        live.setSeller(seller);
         liveRepository.save(live);
         log.info("Live 생성 완료 - Live ID: {}", live.getId());
 
@@ -107,7 +108,7 @@ public class LiveServiceImpl implements LiveService {
 //            log.debug("Auction 저장 완료 - Auction ID: {}", auction.getId());
 //            live.addAuction(auction);
         });
-        log.info("Live 및 경매 생성 완료 - Live ID: {}, 판매자 ID: {}", live.getId(), sellerId);
+        log.info("Live 및 경매 생성 완료 - Live ID: {}, 판매자 ID: {}", live.getId(), seller.getId());
         return LiveResponseDto.from(live);
     }
 
@@ -187,7 +188,7 @@ public class LiveServiceImpl implements LiveService {
 
     @Override
     @Transactional
-    public void updateLive(Long liveId, LiveUpdateRequestDto liveUpdateRequestDto) {
+    public void updateLive(Long sellerId, Long liveId, LiveUpdateRequestDto liveUpdateRequestDto) {
         log.info("Live 수정 시작 - Live ID: {}, 요청 데이터: {}", liveId, liveUpdateRequestDto);
 
         // 1. liveId로 live 조회
@@ -197,12 +198,20 @@ public class LiveServiceImpl implements LiveService {
                     return new LiveNotFoundException("존재하지 않는 Live입니다");
                 });
 
-        // 2. 새로운 정보로 live 수정 및 null이면 무시
+        // 3. 판매자 일치 검증
+        log.debug("Live 검증 시작 - Live ID: {}, 판매자 ID: {}", live.getId(), live.getSeller().getId());
+        if (!sellerId.equals(live.getSeller().getId())) {
+            log.warn("Live 판매자 ID 불일치 - Live ID: {}, 요청 판매자: {}, 실제 판매자: {}",
+                    live.getId(), sellerId, live.getSeller().getId());
+            throw new IllegalArgumentException("상품 판매자가 일치하지 않습니다");
+        }
+
+        // 4. 새로운 정보로 live 수정 및 null이면 무시
         Optional.ofNullable(liveUpdateRequestDto.getTitle()).ifPresent(live::setTitle);
         Optional.ofNullable(liveUpdateRequestDto.getStartDate()).ifPresent(live::setStartDate);
         Optional.ofNullable(liveUpdateRequestDto.getEndDate()).ifPresent(live::setEndDate);
 
-        // 3. live 날짜 검증
+        // 5. live 날짜 검증
         log.debug("Live 날짜 검증 시작 - 시작일: {}, 종료일: {}", live.getStartDate(), live.getEndDate());
         if (live.getStartDate().isAfter(live.getEndDate())) {
             log.warn("Live 날짜 검증 실패 - 종료 날짜가 시작 날짜보다 이전입니다");

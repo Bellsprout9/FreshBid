@@ -1,6 +1,7 @@
 package FreshBid.back.service;
 
 import FreshBid.back.dto.live.*;
+import FreshBid.back.entity.User;
 import org.springframework.data.domain.Page;
 
 public interface LiveService {
@@ -8,7 +9,7 @@ public interface LiveService {
     /**
      * Live와 연관된 Auction들을 함께 생성
      */
-    LiveResponseDto createLiveWithAuctions(LiveCreateRequestDto liveCreateRequestDto, Long sellerId);
+    LiveResponseDto createLiveWithAuctions(LiveCreateRequestDto liveCreateRequestDto, User seller);
 
     /**
      * Live 조회 (Auction 포함)
@@ -23,5 +24,5 @@ public interface LiveService {
     /**
      * Live 수정
      */
-    void updateLive(Long liveId, LiveUpdateRequestDto liveUpdateRequestDto);
+    void updateLive(Long sellerId, Long liveId, LiveUpdateRequestDto liveUpdateRequestDto);
 }

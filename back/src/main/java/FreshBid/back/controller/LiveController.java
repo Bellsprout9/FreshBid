@@ -61,11 +61,19 @@ public interface LiveController {
     ResponseEntity<CommonResponse<LiveResponseDto>> getLive(@PathVariable("liveId") Long liveId);
 
     /**
-     *
+     * Live 수정
      * @param liveId 수정할 Live ID
      * @param liveUpdateRequestDto 수정사항을 담은 DTO
-     * @return
+     * @return null
      */
     @Operation(summary = "Live 정보 수정", description = "이미 생성된 Live 정보를 수정합니다.")
     ResponseEntity<CommonResponse<Void>> updateLive(@PathVariable("liveId") Long liveId, @RequestBody LiveUpdateRequestDto liveUpdateRequestDto);
+
+    /**
+     * Live 삭제
+     * @param liveId 삭제할 Live ID
+     * @return null
+     */
+    @Operation(summary = "Live 삭제", description = "Live를 삭제합니다. 관련된 경매가 함께 자동 제거됩니다.")
+    ResponseEntity<CommonResponse<Void>> deleteLive(@PathVariable("liveId") Long liveId);
 }
