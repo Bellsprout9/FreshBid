@@ -25,9 +25,41 @@ public interface AuctionService {
 
     /**
      * 경매 정보 수정
-     * @param sellerId 로그인한 사용자 ID (상품 판매자 ID와 일치해야 함)
+     *
+     * @param sellerId                로그인한 사용자 ID (상품 판매자 ID와 일치해야 함)
      * @param auctionId
      * @param auctionUpdateRequestDto
      */
     void updateAuction(Long sellerId, Long auctionId, AuctionUpdateRequestDto auctionUpdateRequestDto);
+
+    /**
+     * 경매 삭제
+     *
+     * @param sellerId  로그인한 사용자 ID (상품 판매자 ID와 일치해야 함)
+     * @param auctionId
+     */
+    void deleteAuction(Long sellerId, Long auctionId);
+
+//    /**
+//     * 경매 생성 시 검증
+//     * @param auctionRequestDto 경매 생성 요청 DTO
+//     * @param sellerId 판매자 ID
+//     */
+//    Product validateAuctionRequest(AuctionRequestDto auctionRequestDto, Long sellerId);
+
+    /**
+     * 경매 수정 시 검증
+     *
+     * @param auctionUpdateRequestDto 경매 수정 요청 DTO
+     * @param sellerId                판매자 ID
+     */
+    void validateAuctionRequest(AuctionUpdateRequestDto auctionUpdateRequestDto, Long sellerId);
+
+//    /**
+//     * 경매 생성
+//     * @param auctionRequestDto 경매 생성 요청 DTO
+//     * @param live Live 엔티티
+//     * @param sellerId 판매자 ID
+//     */
+//    void createAuction(AuctionRequestDto auctionRequestDto, Product product, Live live);
 }

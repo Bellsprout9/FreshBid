@@ -80,7 +80,20 @@ public class AuctionControllerImpl implements AuctionController {
     @Override
     @DeleteMapping("/{auctionId}")
     public ResponseEntity<CommonResponse<Void>> deleteAuction(@PathVariable("auctionId") Long auctionId) {
-        return null;
+        log.info("경매 삭제 요청 - 경매 ID: {}", auctionId);
+
+        Long currentUserId = getCurrentUser().getId();
+
+        auctionService.deleteAuction(currentUserId, auctionId);
+
+        log.debug("경매 삭제 완료 - 경매 ID: {}", auctionId);
+
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(true)
+                .message("경매 삭제에 성공했습니다.")
+                .data(null)
+                .build();
+        return ResponseEntity.ok(response);
     }
 
     private User getCurrentUser() {
