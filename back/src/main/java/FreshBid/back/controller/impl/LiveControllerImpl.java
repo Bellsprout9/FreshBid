@@ -82,7 +82,7 @@ public class LiveControllerImpl implements LiveController {
     }
 
     @Override
-    @PutMapping("{liveId}")
+    @PutMapping("/{liveId}")
     public ResponseEntity<CommonResponse<Void>> updateLive(@PathVariable("liveId") Long liveId, @RequestBody LiveUpdateRequestDto liveUpdateRequestDto) {
         log.info("Live 수정 요청 - Live ID: {}, 요청 데이터: {}", liveId, liveUpdateRequestDto);
 
@@ -100,11 +100,22 @@ public class LiveControllerImpl implements LiveController {
     }
 
     @Override
-    @DeleteMapping("{liveId}")
-    public ResponseEntity<CommonResponse<Void>> deleteLive(Long liveId) {
+    @DeleteMapping("/{liveId}")
+    public ResponseEntity<CommonResponse<Void>> deleteLive(@PathVariable("liveId") Long liveId) {
         log.info("Live 삭제 요청 - Live ID: {}", liveId);
 
-        return null;
+        Long currentUserId = getCurrentUser().getId();
+
+        liveService.deleteLive(currentUserId, liveId);
+
+        log.debug("Live 삭제 완료 - Live ID: {}", liveId);
+
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(true)
+                .message("Live 삭제에 성공했습니다.")
+                .data(null)
+                .build();
+        return ResponseEntity.ok(response);
     }
 
     private User getCurrentUser() {

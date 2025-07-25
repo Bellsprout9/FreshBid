@@ -62,18 +62,35 @@ public interface LiveController {
 
     /**
      * Live 수정
-     * @param liveId 수정할 Live ID
+     *
+     * @param liveId               수정할 Live ID
      * @param liveUpdateRequestDto 수정사항을 담은 DTO
      * @return null
      */
     @Operation(summary = "Live 정보 수정", description = "이미 생성된 Live 정보를 수정합니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Live 수정 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "잘못된 요청 데이터 (날짜 검증 실패 등)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "권한 없음 (본인 Live가 아닌 경우)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "서버 내부 오류")
+    })
     ResponseEntity<CommonResponse<Void>> updateLive(@PathVariable("liveId") Long liveId, @RequestBody LiveUpdateRequestDto liveUpdateRequestDto);
 
     /**
      * Live 삭제
+     *
      * @param liveId 삭제할 Live ID
      * @return null
      */
     @Operation(summary = "Live 삭제", description = "Live를 삭제합니다. 관련된 경매가 함께 자동 제거됩니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Live 삭제 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "권한 없음 (본인 Live가 아닌 경우)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "서버 내부 오류")
+    })
     ResponseEntity<CommonResponse<Void>> deleteLive(@PathVariable("liveId") Long liveId);
 }

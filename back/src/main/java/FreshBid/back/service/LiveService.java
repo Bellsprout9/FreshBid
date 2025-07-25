@@ -25,4 +25,12 @@ public interface LiveService {
      * Live 수정
      */
     void updateLive(Long sellerId, Long liveId, LiveUpdateRequestDto liveUpdateRequestDto);
+
+    /**
+     * Live 삭제
+     *
+     * @param sellerId 요청한 유저 ID (판매자 ID와 일치 필요)
+     * @param liveId   삭제할 live ID
+     */
+    void deleteLive(Long sellerId, Long liveId);
 }

@@ -65,6 +65,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
     
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<CommonResponse<Void>> handleForbiddenException(ForbiddenException e) {
+        log.warn("권한 실패: {}", e.getMessage());
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(false)
+                .message(e.getMessage())
+                .data(null)
+                .build();
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+    
     @ExceptionHandler(LiveNotFoundException.class)
     public ResponseEntity<CommonResponse<Void>> handleLiveNotFoundException(LiveNotFoundException e) {
         log.info("Live 조회 실패: {}", e.getMessage());

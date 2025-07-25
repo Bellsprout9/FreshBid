@@ -33,10 +33,7 @@ public class Live {
     @Column(name = "end_date", nullable = false)
     private LocalDateTime endDate;
 
-    @Column(name = "is_deleted", nullable = false)
-    private boolean isDeleted = false;
-
-    @OneToMany(mappedBy = "live", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "live", fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
     private List<Auction> auctions = new ArrayList<>();
 
     public void addAuction(Auction auction) {
