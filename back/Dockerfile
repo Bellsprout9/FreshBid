@@ -25,11 +25,14 @@ FROM openjdk:17-jdk-slim
 # 작업 디렉토리 설정
 WORKDIR /app
 
+# .env 파일을 컨테이너의 작업 디렉토리로 복사
+COPY .env .
+
 # 빌드 스테이지('builder')에서 생성된 JAR 파일을 복사해옵니다.
 COPY --from=builder /build/build/libs/*.jar app.jar
 
 # 애플리케이션 포트 노출
-EXPOSE 8080
+EXPOSE 8088
 
 # 컨테이너 시작 시 애플리케이션 실행
 ENTRYPOINT ["java", "-jar", "app.jar"]
