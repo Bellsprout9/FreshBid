@@ -79,6 +79,9 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                 .select(live.countDistinct())
                 .from(live)
                 .leftJoin(live.auctions, auction)
+                // TODO: Product 개발 완료 후 다음과 같이 수정
+                // .leftJoin(auction.product, product)
+                // .leftJoin(product.seller, user)
                 .where(whereClause);
         
         Long total = countQuery.fetchOne();
@@ -97,14 +100,12 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 판매자 ID 필터
         if (searchRequest.getSellerId() != null) {
-            // TODO: Product 개발 완료 후 수정 필요 - 현재는 auction 테이블을 통해 판매자 접근이 어려움
-            // builder.and(auction.product.seller.id.eq(searchRequest.getSellerId()));
+             builder.and(live.seller.id.eq(searchRequest.getSellerId()));
         }
 
         // 판매자 닉네임 검색 (부분 일치)
         if (StringUtils.hasText(searchRequest.getSellerNickname())) {
-            // TODO: Product 개발 완료 후 수정 필요
-            // builder.and(auction.product.seller.nickname.containsIgnoreCase(searchRequest.getSellerNickname()));
+             builder.and(live.seller.nickname.containsIgnoreCase(searchRequest.getSellerNickname()));
         }
 
         // 상품 카테고리 필터

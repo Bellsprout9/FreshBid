@@ -4,12 +4,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 
 @Schema(description = "Live 검색 요청 DTO")
 @Getter
 @Setter
+@ToString
 @NoArgsConstructor
 public class LiveSearchRequestDto {
     

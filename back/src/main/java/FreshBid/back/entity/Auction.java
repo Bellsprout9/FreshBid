@@ -50,10 +50,12 @@ public class Auction {
         this.createdAt = LocalDateTime.now();
     }
 
+    // 아래 순서대로 정렬되므로 수정시 주의
     public enum Status {
-        진행중,
-        종료,
-        유찰
+        SCHEDULED,
+        IN_PROGRESS,
+        ENDED,
+        FAILED
     }
 
     // TODO : Product 개발 완료 후 주석 해제
