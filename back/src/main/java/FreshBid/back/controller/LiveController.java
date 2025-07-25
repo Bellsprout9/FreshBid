@@ -1,7 +1,7 @@
 package FreshBid.back.controller;
 
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.LiveRequestDto;
+import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveSearchResponseDto;
@@ -22,10 +22,10 @@ public interface LiveController {
     /**
      * Live 및 경매 등록
      *
-     * @param liveRequestDto Live 및 경매 등록 요청 데이터
+     * @param liveCreateRequestDto Live 및 경매 등록 요청 데이터
      * @return 등록된 Live 및 경매 정보
      */
-    @Operation(summary = "Live 및 경매 등록", description = "Live 및 Live에서 진행할 경매 정보를 등록합니다.")
+    @Operation(summary = "Live 및 경매 등록", description = "Live 및 Live에서 진행할 경매 정보를 등록합니다. 등록된 Live, 경매, 상품 정보를 반환합니다.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Live 및 경매 등록 성공"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "잘못된 요청 데이터 (날짜, 가격, 수량, 상품 ID, 판매자 불일치 등)"),
@@ -33,7 +33,7 @@ public interface LiveController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 상품"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
-    ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(@RequestBody LiveRequestDto liveRequestDto);
+    ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(@RequestBody LiveCreateRequestDto liveCreateRequestDto);
 
     /**
      * Live 정보 조회

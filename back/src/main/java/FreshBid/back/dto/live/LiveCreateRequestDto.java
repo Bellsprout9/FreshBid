@@ -13,7 +13,7 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-public class LiveRequestDto {
+public class LiveCreateRequestDto {
     
     @Schema(description = "Live 제목", example = "신선한 농산물 라이브 경매")
     private String title;

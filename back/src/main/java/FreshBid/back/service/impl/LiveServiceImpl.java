@@ -1,12 +1,11 @@
 package FreshBid.back.service.impl;
 
-import FreshBid.back.dto.live.LiveRequestDto;
+import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveSearchResponseDto;
 import FreshBid.back.dto.live.SellerResponseDto;
 import FreshBid.back.entity.Live;
-import FreshBid.back.entity.User;
 import FreshBid.back.exception.LiveNotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.LiveRepository;
@@ -19,8 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -38,23 +35,23 @@ public class LiveServiceImpl implements LiveService {
 
     @Override
     @Transactional
-    public LiveResponseDto createLiveWithAuctions(LiveRequestDto liveRequestDto, Long sellerId) {
-        log.info("Live 및 경매 생성 시작 - 판매자 ID: {}, 경매 수: {}", sellerId, liveRequestDto.getAuctions().size());
+    public LiveResponseDto createLiveWithAuctions(LiveCreateRequestDto liveCreateRequestDto, Long sellerId) {
+        log.info("Live 및 경매 생성 시작 - 판매자 ID: {}, 경매 수: {}", sellerId, liveCreateRequestDto.getAuctions().size());
         // TODO : Product 개발 완료 후 주석 해제
 //        // Product 임시 저장할 맵 생성
 //        log.debug("Product 임시 저장용 맵 생성");
 //        Map<Long, Product> productMap = new HashMap<>();
 
         // 1. Live에 대한 검증
-        log.debug("Live 날짜 검증 시작 - 시작일: {}, 종료일: {}", liveRequestDto.getStartDate(), liveRequestDto.getEndDate());
-        if (liveRequestDto.getStartDate().isAfter(liveRequestDto.getEndDate())) {
+        log.debug("Live 날짜 검증 시작 - 시작일: {}, 종료일: {}", liveCreateRequestDto.getStartDate(), liveCreateRequestDto.getEndDate());
+        if (liveCreateRequestDto.getStartDate().isAfter(liveCreateRequestDto.getEndDate())) {
             log.warn("Live 날짜 검증 실패 - 종료 날짜가 시작 날짜보다 이전입니다");
             throw new IllegalArgumentException("종료 날짜는 시작 날짜 이후여야 합니다");
         }
 
         // 2. 각 Auction에 대한 검증
-        log.debug("경매 데이터 검증 시작 - 총 {} 개 경매", liveRequestDto.getAuctions().size());
-        liveRequestDto.getAuctions().forEach(auctionRequestDto -> {
+        log.debug("경매 데이터 검증 시작 - 총 {} 개 경매", liveCreateRequestDto.getAuctions().size());
+        liveCreateRequestDto.getAuctions().forEach(auctionRequestDto -> {
             // 1. 시작 가격 검증
             if (auctionRequestDto.getStartPrice() <= 0) {
                 log.warn("경매 시작 가격 검증 실패 - 상품 ID: {}, 시작 가격: {}", auctionRequestDto.getProductId(), auctionRequestDto.getStartPrice());
@@ -98,13 +95,13 @@ public class LiveServiceImpl implements LiveService {
 
         // 3. Live 생성
         log.debug("Live 엔티티 생성 및 저장 시작");
-        Live live = Live.of(liveRequestDto);
+        Live live = Live.of(liveCreateRequestDto);
         liveRepository.save(live);
         log.info("Live 생성 완료 - Live ID: {}", live.getId());
 
         // 4. Auction 생성
-        log.debug("Auction 생성 시작 - 총 {} 개 경매", liveRequestDto.getAuctions().size());
-        liveRequestDto.getAuctions().forEach(auctionRequestDto -> {
+        log.debug("Auction 생성 시작 - 총 {} 개 경매", liveCreateRequestDto.getAuctions().size());
+        liveCreateRequestDto.getAuctions().forEach(auctionRequestDto -> {
             // TODO : Product 개발 완료 후 주석 해제
 //            Product product = productMap.get(auctionRequestDto.getProductId());
 //            log.debug("Auction 엔티티 생성 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());

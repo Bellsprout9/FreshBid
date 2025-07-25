@@ -1,6 +1,6 @@
 package FreshBid.back.entity;
 
-import FreshBid.back.dto.live.LiveRequestDto;
+import FreshBid.back.dto.live.LiveCreateRequestDto;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -41,12 +41,12 @@ public class Live {
         auction.setLive(this);
     }
 
-    public static Live of(LiveRequestDto liveRequestDto) {
+    public static Live of(LiveCreateRequestDto liveCreateRequestDto) {
         Live live = new Live();
 
-        live.title = liveRequestDto.getTitle();
-        live.startDate = liveRequestDto.getStartDate();
-        live.endDate = liveRequestDto.getEndDate();
+        live.title = liveCreateRequestDto.getTitle();
+        live.startDate = liveCreateRequestDto.getStartDate();
+        live.endDate = liveCreateRequestDto.getEndDate();
 
         return live;
     }

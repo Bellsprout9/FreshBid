@@ -2,7 +2,7 @@ package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.LiveController;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.LiveRequestDto;
+import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveSearchResponseDto;
@@ -18,8 +18,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-
 /**
  * Live 및 경매 API 구현체
  */
@@ -33,8 +31,8 @@ public class LiveControllerImpl implements LiveController {
 
     @Override
     @PostMapping("")
-    public ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(@RequestBody LiveRequestDto liveRequestDto) {
-        log.info("Live 등록 요청 - 요청 데이터: {}", liveRequestDto);
+    public ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(@RequestBody LiveCreateRequestDto liveCreateRequestDto) {
+        log.info("Live 등록 요청 - 요청 데이터: {}", liveCreateRequestDto);
 
         // 현재 인증된 사용자 정보 가져오기
         Long currentUserId = null;
@@ -49,7 +47,7 @@ public class LiveControllerImpl implements LiveController {
             throw new UnauthorizedException("인증된 사용자가 없습니다.");
         }
 
-        LiveResponseDto liveResponseDto = liveService.createLiveWithAuctions(liveRequestDto, currentUserId);
+        LiveResponseDto liveResponseDto = liveService.createLiveWithAuctions(liveCreateRequestDto, currentUserId);
         log.info("Live 등록 완료 - Live ID: {}, 사용자 ID: {}", liveResponseDto.getId(), currentUserId);
 
         CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()
