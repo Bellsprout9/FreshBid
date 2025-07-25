@@ -2,10 +2,7 @@ package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.LiveController;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.LiveCreateRequestDto;
-import FreshBid.back.dto.live.LiveResponseDto;
-import FreshBid.back.dto.live.LiveSearchRequestDto;
-import FreshBid.back.dto.live.LiveSearchResponseDto;
+import FreshBid.back.dto.live.*;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.LiveService;
@@ -59,6 +56,26 @@ public class LiveControllerImpl implements LiveController {
     }
 
     @Override
+    @GetMapping("")
+    public ResponseEntity<CommonResponse<Page<LiveSearchResponseDto>>> searchLives(LiveSearchRequestDto searchRequest) {
+        log.info("Live 검색 요청 - 페이지: {}, 크기: {}, 판매자ID: {}, 판매자닉네임: {}, 카테고리ID: {}, 상품명: {}, 정렬: {} {}",
+                searchRequest.getPage(), searchRequest.getSize(), searchRequest.getSellerId(),
+                searchRequest.getSellerNickname(), searchRequest.getCategoryId(), searchRequest.getProductName(),
+                searchRequest.getSortBy(), searchRequest.getSortDirection());
+
+        // 검색 수행
+        Page<LiveSearchResponseDto> searchResult = liveService.searchLives(searchRequest);
+        log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(), searchResult.getNumberOfElements());
+
+        CommonResponse<Page<LiveSearchResponseDto>> response = CommonResponse.<Page<LiveSearchResponseDto>>builder()
+                .success(true)
+                .message("성공적으로 라이브 목록을 조회했습니다")
+                .data(searchResult)
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
     @GetMapping("/{liveId}")
     public ResponseEntity<CommonResponse<LiveResponseDto>> getLive(@PathVariable("liveId") Long liveId) {
         log.info("Live 조회 요청 - Live ID: {}", liveId);
@@ -74,23 +91,4 @@ public class LiveControllerImpl implements LiveController {
         return ResponseEntity.ok(response);
     }
 
-    @Override
-    @GetMapping("")
-    public ResponseEntity<CommonResponse<Page<LiveSearchResponseDto>>> searchLives(LiveSearchRequestDto searchRequest) {
-        log.info("Live 검색 요청 - 페이지: {}, 크기: {}, 판매자ID: {}, 판매자닉네임: {}, 카테고리ID: {}, 상품명: {}, 정렬: {} {}", 
-                searchRequest.getPage(), searchRequest.getSize(), searchRequest.getSellerId(), 
-                searchRequest.getSellerNickname(), searchRequest.getCategoryId(), searchRequest.getProductName(), 
-                searchRequest.getSortBy(), searchRequest.getSortDirection());
-
-        // 검색 수행
-        Page<LiveSearchResponseDto> searchResult = liveService.searchLives(searchRequest);
-        log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(), searchResult.getNumberOfElements());
-
-        CommonResponse<Page<LiveSearchResponseDto>> response = CommonResponse.<Page<LiveSearchResponseDto>>builder()
-                .success(true)
-                .message("성공적으로 라이브 목록을 조회했습니다")
-                .data(searchResult)
-                .build();
-        return ResponseEntity.ok(response);
-    }
 }

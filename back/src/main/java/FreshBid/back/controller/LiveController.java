@@ -1,10 +1,7 @@
 package FreshBid.back.controller;
 
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.LiveCreateRequestDto;
-import FreshBid.back.dto.live.LiveResponseDto;
-import FreshBid.back.dto.live.LiveSearchRequestDto;
-import FreshBid.back.dto.live.LiveSearchResponseDto;
+import FreshBid.back.dto.live.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +33,20 @@ public interface LiveController {
     ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(@RequestBody LiveCreateRequestDto liveCreateRequestDto);
 
     /**
+     * Live 검색 및 페이징 조회
+     *
+     * @param searchRequest 검색 조건을 담은 DTO
+     * @return 페이징된 Live 검색 결과
+     */
+    @Operation(summary = "Live 검색 및 페이징 조회", description = "다양한 조건으로 Live를 검색하고 페이징된 결과를 반환합니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Live 검색 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "서버 내부 오류")
+    })
+    ResponseEntity<CommonResponse<Page<LiveSearchResponseDto>>> searchLives(LiveSearchRequestDto searchRequest);
+
+    /**
      * Live 정보 조회
      *
      * @param liveId 조회할 Live ID
@@ -49,17 +60,4 @@ public interface LiveController {
     })
     ResponseEntity<CommonResponse<LiveResponseDto>> getLive(@PathVariable("liveId") Long liveId);
 
-    /**
-     * Live 검색 및 페이징 조회
-     *
-     * @param searchRequest 검색 조건을 담은 DTO
-     * @return 페이징된 Live 검색 결과
-     */
-    @Operation(summary = "Live 검색 및 페이징 조회", description = "다양한 조건으로 Live를 검색하고 페이징된 결과를 반환합니다.")
-    @ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Live 검색 성공"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "서버 내부 오류")
-    })
-    ResponseEntity<CommonResponse<Page<LiveSearchResponseDto>>> searchLives(LiveSearchRequestDto searchRequest);
 }
