@@ -1,12 +1,8 @@
 import torch
-import logging
 import pandas as pd
 import matplotlib.pyplot as plt
 from ultralytics import YOLO
 from pathlib import Path
-
-# 로깅 설정
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 class AuctionHandTrainer:
     """
@@ -31,9 +27,8 @@ class AuctionHandTrainer:
         self.data_yaml_path = self.dataset_path / "dataset.yaml"
         self.project_dir = Path("./results")
         
-        # GPU 사용 가능 여부 확인
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
-        logging.info(f"사용 디바이스: {self.device.upper()}")
+        print(f"사용 디바이스: {self.device.upper()}")
 
         self._verify_dataset()
         self.model = YOLO(self.model_size)
@@ -41,12 +36,12 @@ class AuctionHandTrainer:
     def _verify_dataset(self):
         """데이터셋 경로와 `dataset.yaml` 파일의 유효성을 검사합니다."""
         if not self.dataset_path.exists():
-            logging.error(f"데이터셋 경로를 찾을 수 없습니다: {self.dataset_path}")
+            print(f"데이터셋 경로를 찾을 수 없습니다: {self.dataset_path}")
             raise FileNotFoundError(f"Dataset path not found: {self.dataset_path}")
         if not self.data_yaml_path.exists():
-            logging.error(f"dataset.yaml 파일을 찾을 수 없습니다: {self.data_yaml_path}")
+            print(f"dataset.yaml 파일을 찾을 수 없습니다: {self.data_yaml_path}")
             raise FileNotFoundError(f"YAML file not found: {self.data_yaml_path}")
-        logging.info("데이터셋 경로 및 설정 파일 확인 완료.")
+        print("데이터셋 경로 및 설정 파일 확인 완료.")
 
     def train(self, epochs=5, batch=-1, imgsz=640, patience=25, lr0=0.01):
         """
@@ -62,7 +57,7 @@ class AuctionHandTrainer:
         Returns:
             ultralytics.yolo.engine.results.Results: 훈련 결과 객체
         """
-        logging.info("모델 훈련을 시작합니다...")
+        print("모델 훈련을 시작합니다...")
         
         results = self.model.train(
             data=str(self.data_yaml_path),
@@ -85,8 +80,8 @@ class AuctionHandTrainer:
             exist_ok=True, # 동일한 이름의 프로젝트가 있어도 덮어쓰기
         )
         
-        logging.info("모델 훈련이 완료되었습니다.")
-        logging.info(f"최종 모델은 '{results.save_dir}'에 저장되었습니다.")
+        print("모델 훈련이 완료되었습니다.")
+        print(f"최종 모델은 '{results.save_dir}'에 저장되었습니다.")
         self.best_model_path = results.save_dir / 'weights' / 'best.pt'
         self.results_dir_path = results.save_dir
         return results
@@ -99,7 +94,7 @@ class AuctionHandTrainer:
             iterations (int): 튜닝 시도 횟수
             epochs (int): 각 튜닝 시도별 에포크 수
         """
-        logging.info("하이퍼파라미터 튜닝을 시작합니다...")
+        print("하이퍼파라미터 튜닝을 시작합니다...")
         self.model.tune(
             data=str(self.data_yaml_path),
             project=str(self.project_dir),
@@ -112,15 +107,15 @@ class AuctionHandTrainer:
             val=False,
             device=self.device
         )
-        logging.info("하이퍼파라미터 튜닝이 완료되었습니다.")
+        print("하이퍼파라미터 튜닝이 완료되었습니다.")
 
     def validate(self):
         """훈련된 최적의 모델(best.pt)을 사용하여 검증 데이터셋으로 성능을 평가합니다."""
         if not hasattr(self, 'best_model_path') or not self.best_model_path.exists():
-            logging.error("검증할 모델을 찾을 수 없습니다. 먼저 훈련을 완료하세요.")
+            print("검증할 모델을 찾을 수 없습니다. 먼저 훈련을 완료하세요.")
             return
 
-        logging.info(f"'{self.best_model_path}' 모델로 검증을 시작합니다...")
+        print(f"'{self.best_model_path}' 모델로 검증을 시작합니다...")
         model = YOLO(self.best_model_path)
         metrics = model.val(
             data=str(self.data_yaml_path),
@@ -132,33 +127,33 @@ class AuctionHandTrainer:
             name="valid_set",
             exist_ok=True
         )
-        logging.info("모델 검증이 완료되었습니다.")
-        logging.info(f"mAP50-95: {metrics.box.map:.4f}, mAP50: {metrics.box.map50:.4f}")
+        print("모델 검증이 완료되었습니다.")
+        print(f"mAP50-95: {metrics.box.map:.4f}, mAP50: {metrics.box.map50:.4f}")
         return metrics
 
     def export_model(self):
         """최적의 모델을 ONNX 형식으로 내보냅니다."""
         if not hasattr(self, 'best_model_path') or not self.best_model_path.exists():
-            logging.error("내보낼 모델을 찾을 수 없습니다. 먼저 훈련을 완료하세요.")
+            print("내보낼 모델을 찾을 수 없습니다. 먼저 훈련을 완료하세요.")
             return
 
-        logging.info(f"'{self.best_model_path}' 모델을 ONNX 형식으로 내보냅니다...")
+        print(f"'{self.best_model_path}' 모델을 ONNX 형식으로 내보냅니다...")
         model = YOLO(self.best_model_path)
         model.export(format='onnx', imgsz=640)
-        logging.info("모델을 ONNX 형식으로 성공적으로 내보냈습니다.")
+        print("모델을 ONNX 형식으로 성공적으로 내보냈습니다.")
 
     def plot_training_results(self):
         """훈련 과정에서 생성된 'results.csv' 파일을 읽어 성능 지표를 시각화합니다."""
         if not hasattr(self, 'results_dir_path'):
-            logging.warning("결과 디렉토리를 찾을 수 없습니다. 시각화를 건너뜁니다.")
+            print("결과 디렉토리를 찾을 수 없습니다. 시각화를 건너뜁니다.")
             return
 
         results_csv_path = self.results_dir_path / 'results.csv'
         if not results_csv_path.exists():
-            logging.warning(f"'{results_csv_path}' 파일을 찾을 수 없어 시각화를 건너뜁니다.")
+            print(f"'{results_csv_path}' 파일을 찾을 수 없어 시각화를 건너뜁니다.")
             return
 
-        logging.info("훈련 결과 시각화를 시작합니다...")
+        print("훈련 결과 시각화를 시작합니다...")
         results_df = pd.read_csv(results_csv_path)
         # 컬럼 이름의 공백 제거
         results_df.columns = results_df.columns.str.strip()
@@ -208,33 +203,26 @@ class AuctionHandTrainer:
         # 시각화 결과 저장
         save_path = self.results_dir_path / 'custom_training_summary.png'
         plt.savefig(save_path)
-        logging.info(f"훈련 결과 그래프가 '{save_path}'에 저장되었습니다.")
+        print(f"훈련 결과 그래프가 '{save_path}'에 저장되었습니다.")
 
 def main():
     dataset = "./dataset/yolo_auction_dataset"
     model = "yolov8n.pt"
-    epoch = 5
+    epoch = 10
     try:
         trainer = AuctionHandTrainer(dataset_path=dataset, model_size=model)
         
         # trainer.hyperparameter_tuning()
 
-        # 1. 모델 훈련
         trainer.train(epochs=epoch)
-        
-        # 2. 모델 검증
         trainer.validate()
-        
-        # 3. ONNX로 내보내기
         trainer.export_model()
-        
-        # 4. 훈련 결과 시각화
         trainer.plot_training_results()
             
-        logging.info("모든 프로세스가 성공적으로 완료되었습니다.")
+        print("모든 프로세스가 성공적으로 완료되었습니다.")
 
     except (FileNotFoundError, Exception) as e:
-        logging.error(f"오류가 발생했습니다: {e}")
+        print(f"오류가 발생했습니다: {e}")
 
 if __name__ == "__main__":
     main()

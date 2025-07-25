@@ -1,16 +1,8 @@
-# 1_data_collection_fixed.py
-# 키보드 입력 로직을 수정하여 모든 키가 정상 작동하도록 개선된 최종 버전
-
 import cv2
 import mediapipe as mp
 import numpy as np
 from datetime import datetime
 from pathlib import Path
-import logging
-
-# 로깅 설정
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-logger = logging.getLogger(__name__)
 
 class FinalDataCollector:
     def __init__(self, save_dir="./dataset/auction_hands",
@@ -37,7 +29,7 @@ class FinalDataCollector:
         for name in self.class_names.values():
             (self.save_dir / name).mkdir(parents=True, exist_ok=True)
             
-        logger.info("키보드 입력이 수정된 최종 데이터 수집기 초기화 완료.")
+        print("키보드 입력이 수정된 최종 데이터 수집기 초기화 완료.")
 
     def _create_segmented_image(self, frame, landmarks):
         """하나의 함수에서 ROI 추출, 마스크 생성, 팽창, 배경 제거를 모두 처리합니다."""
@@ -82,16 +74,16 @@ class FinalDataCollector:
         cv2.imwrite(str(save_path), image)
         
         self.stats[class_name] += 1
-        logger.info(f"저장 완료: {save_path} ({self.stats[class_name]}개)")
+        print(f"저장 완료: {save_path} ({self.stats[class_name]}개)")
 
     def collect_data(self, camera_id=0):
         """웹캠을 통해 데이터를 수집하는 메인 루프입니다."""
         cap = cv2.VideoCapture(camera_id)
         if not cap.isOpened():
-            logger.error(f"카메라(ID: {camera_id})를 열 수 없습니다.")
+            print(f"카메라(ID: {camera_id})를 열 수 없습니다.")
             return
 
-        logger.info("데이터 수집을 시작합니다. ('q' 키로 종료)")
+        print("데이터 수집을 시작합니다. ('q' 키로 종료)")
         
         while True:
             ret, frame = cap.read()
@@ -113,14 +105,11 @@ class FinalDataCollector:
                     self.mp_drawing.draw_landmarks(display_frame, hand_landmarks, self.mp_hands.HAND_CONNECTIONS)
                     cv2.imshow("Segmented Preview", segmented_image)
             
-            # UI 정보 표시
             current_class = self.class_names[self.current_class_idx]
             text = f"Class: {current_class.upper()} ({self.stats[current_class]}/{self.target_images_per_class})"
             cv2.putText(display_frame, text, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
             cv2.imshow('Data Collection', display_frame)
 
-            # --- ✨ 키보드 입력 처리 로직 수정 ✨ ---
-            # 루프의 맨 마지막에서 키 입력을 한 번만 받습니다.
             key = cv2.waitKey(1) & 0xFF
 
             if key == ord('q'):
@@ -128,23 +117,21 @@ class FinalDataCollector:
             
             elif key == ord('n'): # 다음 클래스
                 self.current_class_idx = (self.current_class_idx + 1) % len(self.class_names)
-                logger.info(f"클래스 변경 -> {self.class_names[self.current_class_idx].upper()}")
+                print(f"클래스 변경 -> {self.class_names[self.current_class_idx].upper()}")
 
             elif key == ord('p'): # 이전 클래스
                 self.current_class_idx = (self.current_class_idx - 1 + len(self.class_names)) % len(self.class_names)
-                logger.info(f"클래스 변경 -> {self.class_names[self.current_class_idx].upper()}")
+                print(f"클래스 변경 -> {self.class_names[self.current_class_idx].upper()}")
 
             elif key == ord(' '): # 이미지 저장
-                # 손이 감지되어 저장할 이미지가 있을 때만 저장합니다.
                 if segmented_image_to_save is not None:
                     self.save_image(segmented_image_to_save, self.class_names[self.current_class_idx])
                 else:
-                    logger.warning("저장 실패: 감지된 손이 없습니다.")
-            # --- 수정 완료 ---
+                    print("저장 실패: 감지된 손이 없습니다.")
 
         cap.release()
         cv2.destroyAllWindows()
-        logger.info("데이터 수집이 종료되었습니다.")
+        print("데이터 수집이 종료되었습니다.")
 
 def main():
     collector = FinalDataCollector()
