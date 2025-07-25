@@ -4,8 +4,9 @@ services:
     image: my-backend:web
     ports:
       - "8088:8088"
+    env_file:
+      - ./back/.env
     volumes:
-      - ./back/.env:/app/.env
       - ./back/src/main/resources/keys/private.pem:/app/keys/private.pem
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
   frontend:
