@@ -4,7 +4,7 @@ import FreshBid.back.dto.live.*;
 import FreshBid.back.entity.Live;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.ForbiddenException;
-import FreshBid.back.exception.LiveNotFoundException;
+import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.LiveRepository;
 import FreshBid.back.repository.LiveRepositorySupport;
@@ -121,7 +121,7 @@ public class LiveServiceImpl implements LiveService {
 //        Live live = liveRepositorySupport.findByIdWithAuctionsAndProducts(liveId)
 //        if (live == null) {
 //            log.warn("Live 조회 실패 - 존재하지 않는 Live ID: {}", liveId);
-//            throw new LiveNotFoundException("존재하지 않는 Live입니다: " + liveId);
+//            throw new NotFoundException("존재하지 않는 Live입니다: " + liveId);
 //        }
 //        log.debug("Live 및 연관 엔티티 조회 완료 - Live ID: {}, Auction 수: {}", live.getId(), live.getAuctions().size());
 //        return LiveResponseDto.from(live);
@@ -130,7 +130,7 @@ public class LiveServiceImpl implements LiveService {
         Live live = liveRepository.findById(liveId)
                 .orElseThrow(() -> {
                     log.warn("Live 조회 실패 - 존재하지 않는 Live ID: {}", liveId);
-                    return new LiveNotFoundException("존재하지 않는 Live입니다: " + liveId);
+                    return new NotFoundException("존재하지 않는 Live입니다: " + liveId);
                 });
         log.debug("Live 조회 완료 - Live ID: {}, 제목: {}", live.getId(), live.getTitle());
         return LiveResponseDto.from(live);
@@ -182,7 +182,7 @@ public class LiveServiceImpl implements LiveService {
         Live live = liveRepository.findById(liveId)
                 .orElseThrow(() -> {
                     log.warn("존재하지 않는 Live - Live ID: {}", liveId);
-                    return new LiveNotFoundException("존재하지 않는 Live입니다");
+                    return new NotFoundException("존재하지 않는 Live입니다");
                 });
 
         // 2. 판매자 일치 검증
@@ -219,7 +219,7 @@ public class LiveServiceImpl implements LiveService {
         Live live = liveRepository.findById(liveId)
                 .orElseThrow(() -> {
                     log.warn("존재하지 않는 Live - Live ID: {}", liveId);
-                    return new LiveNotFoundException("존재하지 않는 Live입니다");
+                    return new NotFoundException("존재하지 않는 Live입니다");
                 });
 
         // 2. 판매자 일치 검증

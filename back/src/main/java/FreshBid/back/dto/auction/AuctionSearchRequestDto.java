@@ -1,7 +1,11 @@
 package FreshBid.back.dto.auction;
 
 import FreshBid.back.entity.Auction;
+import FreshBid.back.validation.ValidStatusList;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,9 +21,12 @@ import java.util.List;
 public class AuctionSearchRequestDto {
 
     @Schema(description = "페이지 번호 (0부터 시작)", example = "0")
+    @PositiveOrZero(message = "페이지 번호는 0 이상이어야 합니다.")
     private Integer page = 0;
 
     @Schema(description = "페이지 크기", example = "20")
+    @Min(value = 1, message = "페이지 크기는 1 이상이어야 합니다.")
+    @Max(value = 100, message = "페이지 크기는 100 이하여야 합니다.")
     private Integer size = 20;
 
     @Schema(description = "판매자 ID 필터", example = "301")
@@ -35,18 +42,23 @@ public class AuctionSearchRequestDto {
     private String productName;
 
     @Schema(description = "최소 시작 가격 필터", example = "10000")
+    @PositiveOrZero(message = "최소 시작 가격은 0 이상이어야 합니다.")
     private Long startPriceFrom;
 
     @Schema(description = "최대 시작 가격 필터", example = "50000")
+    @PositiveOrZero(message = "최대 시작 가격은 0 이상이어야 합니다.")
     private Long startPriceTo;
 
     @Schema(description = "최소 수량 필터", example = "1")
+    @PositiveOrZero(message = "최소 수량은 0 이상이어야 합니다.")
     private Integer amountFrom;
 
     @Schema(description = "최대 수량 필터", example = "100")
+    @PositiveOrZero(message = "최대 수량은 0 이상이어야 합니다.")
     private Integer amountTo;
 
-    @Schema(description = "경매 상태 필터 (다중 선택)", example = "[\"SCHEDULED\", \"IN_PROGRESS\"]")
+    @Schema(description = "경매 상태 필터 (다중 선택)", example = "SCHEDULED")
+    @ValidStatusList
     private List<Auction.Status> statuses;
 
     @Schema(description = "정렬 기준", example = "status", allowableValues = {"status", "startPrice", "amount", "sellerNickName", "productName"})

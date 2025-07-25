@@ -125,7 +125,7 @@ public class LiveControllerImpl implements LiveController {
             currentUser = ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
             log.debug("인증된 사용자 ID: {}", currentUser.getId());
         } else {
-            log.warn("인증되지 않은 사용자의 Live 등록 시도");
+            log.warn("인증되지 않은 사용자의 접근 시도");
             throw new UnauthorizedException("인증된 사용자가 없습니다.");
         }
 

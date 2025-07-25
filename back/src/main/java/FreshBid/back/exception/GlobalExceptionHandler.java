@@ -4,11 +4,14 @@ import FreshBid.back.dto.common.CommonResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import jakarta.validation.ConstraintViolationException;
 
 @Slf4j
 @RestControllerAdvice
@@ -76,8 +79,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
     
-    @ExceptionHandler(LiveNotFoundException.class)
-    public ResponseEntity<CommonResponse<Void>> handleLiveNotFoundException(LiveNotFoundException e) {
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<CommonResponse<Void>> handleLiveNotFoundException(NotFoundException e) {
         log.info("Live 조회 실패: {}", e.getMessage());
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
@@ -93,6 +96,44 @@ public class GlobalExceptionHandler {
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(false)
                 .message(e.getMessage())
+                .data(null)
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    /**
+     * JSON 파싱 오류 처리 (잘못된 enum 값 등)
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<CommonResponse<Void>> handleHttpMessageNotReadableException(HttpMessageNotReadableException e) {
+        log.warn("JSON 파싱 오류: {}", e.getMessage());
+        
+        String errorMessage = "요청 형식이 올바르지 않습니다.";
+        
+        // enum 관련 오류인 경우 더 구체적인 메시지 제공
+        if (e.getMessage().contains("not one of the values accepted for Enum class")) {
+            errorMessage = "유효하지 않은 경매 상태입니다.";
+        }
+        
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(false)
+                .message(errorMessage)
+                .data(null)
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    /**
+     * Bean Validation 제약 조건 위반 처리
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<CommonResponse<Void>> handleConstraintViolationException(ConstraintViolationException e) {
+        String errorMessage = e.getConstraintViolations().iterator().next().getMessage();
+        log.warn("제약 조건 위반: {}", errorMessage);
+        
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(false)
+                .message(errorMessage)
                 .data(null)
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);

@@ -8,8 +8,17 @@ public interface AuctionService {
 
     /**
      * 경매 페이징 조회
+     *
      * @param auctionSearchRequestDto
      * @return
      */
     Page<AuctionResponseDto> searchAuctions(AuctionSearchRequestDto searchRequest);
+
+    /**
+     * 경매 조회
+     *
+     * @param auctionId 조회할 경매 ID
+     * @return
+     */
+    AuctionResponseDto getAuction(Long auctionId);
 }

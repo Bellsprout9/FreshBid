@@ -5,6 +5,7 @@ import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.service.AuctionService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -21,7 +22,7 @@ public class AuctionControllerImpl implements AuctionController {
 
     @Override
     @GetMapping("")
-    public ResponseEntity<CommonResponse<Page<AuctionResponseDto>>> searchAuction(AuctionSearchRequestDto searchRequest) {
+    public ResponseEntity<CommonResponse<Page<AuctionResponseDto>>> searchAuction(@Valid AuctionSearchRequestDto searchRequest) {
         log.info("경매 검색 요청 - 요청 정보 : {}", searchRequest.toString());
 
         // 검색 수행
@@ -39,7 +40,17 @@ public class AuctionControllerImpl implements AuctionController {
     @Override
     @GetMapping("/{auctionId}")
     public ResponseEntity<CommonResponse<AuctionResponseDto>> getAuction(@PathVariable("auctionId") Long auctionId) {
-        return null;
+        log.info("경매 조회 요청 - 경매 ID: {}", auctionId);
+
+        AuctionResponseDto auctionResponseDto = auctionService.getAuction(auctionId);
+        log.debug("경매 조회 완료 - 경매 ID: {}", auctionId);
+
+        CommonResponse<AuctionResponseDto> response = CommonResponse.<AuctionResponseDto>builder()
+                .success(true)
+                .message("경매 조회에 성공했습니다.")
+                .data(auctionResponseDto)
+                .build();
+        return ResponseEntity.ok(response);
     }
 
     @Override

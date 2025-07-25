@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
+import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.List;
 import static FreshBid.back.entity.QAuction.auction;
 import static FreshBid.back.entity.QUser.user;
 
+@Repository
 public class AuctionRepositorySupport extends QuerydslRepositorySupport {
 
     private final JPAQueryFactory queryFactory;
@@ -26,6 +28,15 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
         super(Auction.class);
         this.queryFactory = queryFactory;
     }
+
+    // TODO: Product 개발 완료 후 주석 해제
+//     Join Fetch를 사용하여 Auction과 연관된 Product를 한 번에 조회
+//    public Auction findByIdWithProducts(Long auctionId) {
+//        return queryFactory.selectFrom(auction)
+//                .leftJoin(auction.product, product).fetchJoin()
+//                .where(auction.id.eq(auctionId))
+//                .fetchOne();
+//    }
 
     public Page<Auction> searchAuctions(AuctionSearchRequestDto searchRequest) {
         Pageable pageable = PageRequest.of(searchRequest.getPage(), searchRequest.getSize());
