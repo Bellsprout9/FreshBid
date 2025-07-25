@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import DefaultLayout from './layouts/Default'
 import Home from './pages/Home'
 import Live from './pages/Auction/Live'
 import Category from './pages/Auction/Category'
@@ -12,41 +13,45 @@ import LiveAuction from './pages/Live/LiveAuction'
 
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <Home />
-  },
-  {
-    path: '/live',
-    element: <Live />
-  },
-  {
-    path: '/category',
-    element: <Category />
-  },
-  {
-    path: '/chart',
-    element: <Chart />
-  },
-  {
-    path: '/login',
-    element: <Login />
-  },
-  {
-    path: '/register',
-    element: <Register />
-  },
-  {
-    path: '/mypage',
-    element: <Mypage />
-  },
-  {
-    path: '/auction/detail/:id',
-    element: <Detail />
-  },
-  {
-    path: '/live/:id',
-    element: <LiveAuction />
-  }
+    element: <DefaultLayout />,
+    children: [
+    {
+      path: '/',
+      element: <Home />
+    },
+    {
+      path: '/live',
+      element: <Live />
+    },
+    {
+      path: '/category',
+      element: <Category />
+    },
+    {
+      path: '/chart',
+      element: <Chart />
+    },
+    {
+      path: '/login',
+      element: <Login />
+    },
+    {
+      path: '/register',
+      element: <Register />
+    },
+    {
+      path: '/mypage',
+      element: <Mypage />
+    },
+    {
+      path: '/auction/detail/:id',
+      element: <Detail />
+    },
+    {
+      path: '/live/:id',
+      element: <LiveAuction />
+    }
+  ]}
 ])
 
 export default function Router() {
