@@ -25,9 +25,6 @@ FROM openjdk:17-jdk-slim
 # 작업 디렉토리 설정
 WORKDIR /app
 
-# .env 파일을 컨테이너의 작업 디렉토리로 복사
-COPY .env .
-
 # 빌드 스테이지('builder')에서 생성된 JAR 파일을 복사해옵니다.
 COPY --from=builder /build/build/libs/*.jar app.jar
 

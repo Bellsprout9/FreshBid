@@ -2,6 +2,8 @@ services:
   backend:
     build: ./back
     image: my-backend:web
+    env_file:
+      - ./back/.env
     ports:
       - "8088:8088"
   frontend:
