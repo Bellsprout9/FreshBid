@@ -95,9 +95,6 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
     private BooleanBuilder buildWhereClause(LiveSearchRequestDto searchRequest) {
         BooleanBuilder builder = new BooleanBuilder();
 
-        // 삭제되지 않은 라이브만 조회
-        builder.and(live.isDeleted.eq(false));
-
         // 판매자 ID 필터
         if (searchRequest.getSellerId() != null) {
             // TODO: Product 개발 완료 후 수정 필요 - 현재는 auction 테이블을 통해 판매자 접근이 어려움
