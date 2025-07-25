@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="ProjectModuleManager">
-    <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/S13P11A305.iml" filepath="$PROJECT_DIR$/.idea/S13P11A305.iml" />
-      <module fileurl="file://$PROJECT_DIR$/../../../backjoon/backjoon.iml" filepath="$PROJECT_DIR$/../../../backjoon/backjoon.iml" />
-    </modules>
-  </component>
-</project>
