@@ -1,0 +1,65 @@
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import DefaultLayout from './layouts/Default'
+import Home from './pages/Home'
+import Live from './pages/Auction/Live'
+import Category from './pages/Auction/Category'
+import Chart from './pages/Chart'
+import Login from './pages/Accounts/Login'
+import Register from './pages/Accounts/Register'
+import Mypage from './pages/Accounts/Mypage'
+import Detail from './pages/Auction/Detail'
+import LiveAuction from './pages/Live/LiveAuction'
+import SellerDetail from './pages/Seller/SellerDetail'
+
+
+const router = createBrowserRouter([
+  {
+    element: <DefaultLayout />,
+    children: [
+    {
+      path: '/',
+      element: <Home />
+    },
+    {
+      path: '/live',
+      element: <Live />
+    },
+    {
+      path: '/category',
+      element: <Category />
+    },
+    {
+      path: '/chart',
+      element: <Chart />
+    },
+    {
+      path: '/login',
+      element: <Login />
+    },
+    {
+      path: '/register',
+      element: <Register />
+    },
+    {
+      path: '/mypage',
+      element: <Mypage />
+    },
+    {
+      path: '/auction/detail/:id',
+      element: <Detail />
+    },
+    {
+      path: '/live/:id',
+      element: <LiveAuction />
+    },
+    {
+    path: '/seller/detail/:id',
+    element: < SellerDetail/>
+    }
+  ]}
+
+])
+
+export default function Router() {
+  return <RouterProvider router={router} />
+}
