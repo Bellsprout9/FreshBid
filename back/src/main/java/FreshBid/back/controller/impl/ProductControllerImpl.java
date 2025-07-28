@@ -10,8 +10,7 @@ import FreshBid.back.service.ProductService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,20 +27,12 @@ public class ProductControllerImpl implements ProductController {
 
     private final ProductService productService;
 
-    private User getCurrentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null
-            && authentication.getPrincipal() instanceof FreshBidUserDetails) {
-            return ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
-        } else {
-            throw new RuntimeException("인증된 사용자가 없습니다.");
-        }
-    }
-
     // ✅ 상품 등록
     @PostMapping
-    public ResponseEntity<Void> createProduct(@RequestBody ProductRequestDto dto) {
-        User currentUser = getCurrentUser(); // 혹은 authentication에서 user정보 추출
+    public ResponseEntity<Void> createProduct(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @RequestBody ProductRequestDto dto) {
+        User currentUser = userDetails.getUser(); // 혹은 authentication에서 user정보 추출
         productService.createProduct(dto, currentUser.getId());
         return ResponseEntity.ok().build();
     }

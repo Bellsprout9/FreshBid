@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -65,11 +66,12 @@ public class AuctionControllerImpl implements AuctionController {
     @Override
     @PutMapping("/{auctionId}")
     public ResponseEntity<CommonResponse<Void>> updateAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId,
         @RequestBody AuctionUpdateRequestDto auctionUpdateRequestDto) {
         log.info("경매 수정 요청 - 경매 ID: {}", auctionId);
 
-        Long currentUserId = getCurrentUser().getId();
+        Long currentUserId = userDetails.getUser().getId();
 
         auctionService.updateAuction(currentUserId, auctionId, auctionUpdateRequestDto);
         log.debug("경매 수정 완료 - 경매 ID: {}", auctionId);
@@ -82,10 +84,11 @@ public class AuctionControllerImpl implements AuctionController {
     @Override
     @DeleteMapping("/{auctionId}")
     public ResponseEntity<CommonResponse<Void>> deleteAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId) {
         log.info("경매 삭제 요청 - 경매 ID: {}", auctionId);
 
-        Long currentUserId = getCurrentUser().getId();
+        Long currentUserId = userDetails.getUser().getId();
 
         auctionService.deleteAuction(currentUserId, auctionId);
 
@@ -94,23 +97,5 @@ public class AuctionControllerImpl implements AuctionController {
         CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
             .message("경매 삭제에 성공했습니다.").data(null).build();
         return ResponseEntity.ok(response);
-    }
-
-    private User getCurrentUser() {
-        // 현재 인증된 사용자 정보 가져오기
-        User currentUser;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        // 인증된 사용자 정보가 있는 경우 사용자 ID(PK) 가져오기
-        if (authentication != null
-            && authentication.getPrincipal() instanceof FreshBidUserDetails) {
-            currentUser = ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
-            log.debug("인증된 사용자 ID: {}", currentUser.getId());
-        } else {
-            log.warn("인증되지 않은 사용자의 접근 시도");
-            throw new UnauthorizedException("인증된 사용자가 없습니다.");
-        }
-
-        return currentUser;
     }
 }

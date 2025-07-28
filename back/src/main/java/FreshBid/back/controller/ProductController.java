@@ -2,11 +2,13 @@ package FreshBid.back.controller;
 
 import FreshBid.back.dto.product.ProductRequestDto;
 import FreshBid.back.dto.product.ProductResponseDto;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +27,8 @@ public interface ProductController {
         // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
     })
     @PostMapping
-    ResponseEntity<Void> createProduct(@RequestBody ProductRequestDto dto);
+    ResponseEntity<Void> createProduct(@AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @RequestBody ProductRequestDto dto);
 
     // ✅ 상품 수정
     @Operation(summary = "API 동작 이름", description = "API 동작 설명")

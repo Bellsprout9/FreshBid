@@ -5,12 +5,14 @@ import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveUpdateRequestDto;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,6 +42,7 @@ public interface LiveController {
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
     @PostMapping("")
     ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @RequestBody LiveCreateRequestDto liveCreateRequestDto);
 
     /**
@@ -84,7 +87,9 @@ public interface LiveController {
         @ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
     @PutMapping("/{liveId}")
-    ResponseEntity<CommonResponse<Void>> updateLive(@PathVariable("liveId") Long liveId,
+    ResponseEntity<CommonResponse<Void>> updateLive(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("liveId") Long liveId,
         @RequestBody LiveUpdateRequestDto liveUpdateRequestDto);
 
     /**
@@ -100,5 +105,7 @@ public interface LiveController {
         @ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
     @DeleteMapping("/{liveId}")
-    ResponseEntity<CommonResponse<Void>> deleteLive(@PathVariable("liveId") Long liveId);
+    ResponseEntity<CommonResponse<Void>> deleteLive(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("liveId") Long liveId);
 }

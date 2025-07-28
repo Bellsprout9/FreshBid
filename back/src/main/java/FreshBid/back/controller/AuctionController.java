@@ -5,11 +5,13 @@ import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,7 +44,9 @@ public interface AuctionController {
         // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
     })
     @PutMapping("/{auctionId}")
-    ResponseEntity<CommonResponse<Void>> updateAuction(@PathVariable("auctionId") Long auctionId,
+    ResponseEntity<CommonResponse<Void>> updateAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("auctionId") Long auctionId,
         @RequestBody AuctionUpdateRequestDto auctionUpdateRequestDto);
 
     @Operation(summary = "경매 삭제", description = "경매를 삭제합니다.")
@@ -50,5 +54,7 @@ public interface AuctionController {
         // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
     })
     @DeleteMapping("/{auctionId}")
-    ResponseEntity<CommonResponse<Void>> deleteAuction(@PathVariable("auctionId") Long auctionId);
+    ResponseEntity<CommonResponse<Void>> deleteAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("auctionId") Long auctionId);
 }

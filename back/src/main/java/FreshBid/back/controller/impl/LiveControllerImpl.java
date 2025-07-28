@@ -8,15 +8,13 @@ import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveUpdateRequestDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.User;
-import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.LiveService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,10 +38,11 @@ public class LiveControllerImpl implements LiveController {
     @Override
     @PostMapping("")
     public ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @RequestBody LiveCreateRequestDto liveCreateRequestDto) {
         log.info("Live 등록 요청 - 요청 데이터: {}", liveCreateRequestDto);
 
-        User currentUser = getCurrentUser();
+        User currentUser = userDetails.getUser();
 
         LiveResponseDto liveResponseDto = liveService.createLiveWithAuctions(liveCreateRequestDto,
             currentUser);
@@ -87,11 +86,13 @@ public class LiveControllerImpl implements LiveController {
 
     @Override
     @PutMapping("/{liveId}")
-    public ResponseEntity<CommonResponse<Void>> updateLive(@PathVariable("liveId") Long liveId,
+    public ResponseEntity<CommonResponse<Void>> updateLive(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("liveId") Long liveId,
         @RequestBody LiveUpdateRequestDto liveUpdateRequestDto) {
         log.info("Live 수정 요청 - Live ID: {}, 요청 데이터: {}", liveId, liveUpdateRequestDto);
 
-        Long currentUserId = getCurrentUser().getId();
+        Long currentUserId = userDetails.getUser().getId();
 
         liveService.updateLive(currentUserId, liveId, liveUpdateRequestDto);
         log.debug("Live 수정 완료 - Live ID: {}", liveId);
@@ -103,10 +104,12 @@ public class LiveControllerImpl implements LiveController {
 
     @Override
     @DeleteMapping("/{liveId}")
-    public ResponseEntity<CommonResponse<Void>> deleteLive(@PathVariable("liveId") Long liveId) {
+    public ResponseEntity<CommonResponse<Void>> deleteLive(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("liveId") Long liveId) {
         log.info("Live 삭제 요청 - Live ID: {}", liveId);
 
-        Long currentUserId = getCurrentUser().getId();
+        Long currentUserId = userDetails.getUser().getId();
 
         liveService.deleteLive(currentUserId, liveId);
 
@@ -115,23 +118,5 @@ public class LiveControllerImpl implements LiveController {
         CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
             .message("Live 삭제에 성공했습니다.").data(null).build();
         return ResponseEntity.ok(response);
-    }
-
-    private User getCurrentUser() {
-        // 현재 인증된 사용자 정보 가져오기
-        User currentUser;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        // 인증된 사용자 정보가 있는 경우 사용자 ID(PK) 가져오기
-        if (authentication != null
-            && authentication.getPrincipal() instanceof FreshBidUserDetails) {
-            currentUser = ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
-            log.debug("인증된 사용자 ID: {}", currentUser.getId());
-        } else {
-            log.warn("인증되지 않은 사용자의 접근 시도");
-            throw new UnauthorizedException("인증된 사용자가 없습니다.");
-        }
-
-        return currentUser;
     }
 }
