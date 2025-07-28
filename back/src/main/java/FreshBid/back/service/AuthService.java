@@ -1,7 +1,7 @@
 package FreshBid.back.service;
 
-import FreshBid.back.dto.user.LoginRequestDto;
-import FreshBid.back.dto.user.SignupRequestDto;
+import FreshBid.back.dto.auth.LoginRequestDto;
+import FreshBid.back.dto.auth.SignupRequestDto;
 
 public interface AuthService {
     public void signup(SignupRequestDto signupRequestDto);

@@ -3,7 +3,7 @@ package FreshBid.back.controller.impl;
 import FreshBid.back.controller.LiveController;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.*;
-import FreshBid.back.dto.user.FreshBidUserDetails;
+import FreshBid.back.dto.auth.FreshBidUserDetails;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.LiveService;

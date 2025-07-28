@@ -5,7 +5,7 @@ import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.user.FreshBidUserDetails;
+import FreshBid.back.dto.auth.FreshBidUserDetails;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.AuctionService;

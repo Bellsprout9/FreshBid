@@ -2,7 +2,7 @@ package FreshBid.back.controller;
 
 import FreshBid.back.dto.Product.ProductRequestDto;
 import FreshBid.back.dto.Product.ProductResponseDto;
-import FreshBid.back.dto.user.FreshBidUserDetails;
+import FreshBid.back.dto.auth.FreshBidUserDetails;
 import FreshBid.back.entity.Product;
 import FreshBid.back.entity.User;
 import FreshBid.back.service.ProductService;

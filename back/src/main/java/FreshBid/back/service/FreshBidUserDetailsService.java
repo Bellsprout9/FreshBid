@@ -1,6 +1,6 @@
 package FreshBid.back.service;
 
-import FreshBid.back.dto.user.FreshBidUserDetails;
+import FreshBid.back.dto.auth.FreshBidUserDetails;
 import FreshBid.back.entity.User;
 import FreshBid.back.repository.UserRepositorySupport;
 import lombok.RequiredArgsConstructor;

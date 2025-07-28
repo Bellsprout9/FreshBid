@@ -1,7 +1,7 @@
 package FreshBid.back.service.impl;
 
-import FreshBid.back.dto.user.LoginRequestDto;
-import FreshBid.back.dto.user.SignupRequestDto;
+import FreshBid.back.dto.auth.LoginRequestDto;
+import FreshBid.back.dto.auth.SignupRequestDto;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.DuplicateUserException;
 import FreshBid.back.repository.UserRepository;
