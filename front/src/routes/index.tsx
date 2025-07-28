@@ -10,6 +10,8 @@ import Mypage from './pages/Accounts/Mypage'
 import Detail from './pages/Auction/Detail'
 import LiveAuction from './pages/Live/LiveAuction'
 import SellerDetail from './pages/Seller/SellerDetail'
+import InquiryDetail from './pages/Seller/InquiryDetail'
+import InquiryCreate from './pages/Seller/InquiryCreate'
 
 
 const router = createBrowserRouter([
@@ -55,6 +57,14 @@ const router = createBrowserRouter([
     {
     path: '/seller/detail/:id',
     element: < SellerDetail/>
+    },
+    {
+      path: '/Inquiry/detail/:id',
+      element: < InquiryDetail />
+    },
+    {
+      path: "/seller/detail/:id/inquiry/new",
+      element: <InquiryCreate /> 
     }
   ]}
 
