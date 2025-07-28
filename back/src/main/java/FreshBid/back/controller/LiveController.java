@@ -1,20 +1,29 @@
 package FreshBid.back.controller;
 
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.*;
+import FreshBid.back.dto.live.LiveCreateRequestDto;
+import FreshBid.back.dto.live.LiveResponseDto;
+import FreshBid.back.dto.live.LiveSearchRequestDto;
+import FreshBid.back.dto.live.LiveUpdateRequestDto;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
  * Live 및 경매 API 인터페이스
  */
 @Tag(name = "Live 및 경매 관리 API", description = "Live 및 경매 등록, 조회, 수정, 삭제 관련 API")
+@RequestMapping("/auction/live")
 public interface LiveController {
 
     /**
@@ -29,6 +38,7 @@ public interface LiveController {
         @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         @ApiResponse(responseCode = "404", description = "존재하지 않는 상품"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
+    @PostMapping("")
     ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(
         @RequestBody LiveCreateRequestDto liveCreateRequestDto);
 
@@ -42,6 +52,7 @@ public interface LiveController {
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Live 검색 성공"),
         @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
+    @GetMapping("")
     ResponseEntity<CommonResponse<Page<LiveResponseDto>>> getAllLives(
         LiveSearchRequestDto searchRequest);
 
@@ -55,6 +66,7 @@ public interface LiveController {
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Live 조회 성공"),
         @ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
+    @GetMapping("/{liveId}")
     ResponseEntity<CommonResponse<LiveResponseDto>> getLive(@PathVariable("liveId") Long liveId);
 
     /**
@@ -71,6 +83,7 @@ public interface LiveController {
         @ApiResponse(responseCode = "403", description = "권한 없음 (본인 Live가 아닌 경우)"),
         @ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
+    @PutMapping("/{liveId}")
     ResponseEntity<CommonResponse<Void>> updateLive(@PathVariable("liveId") Long liveId,
         @RequestBody LiveUpdateRequestDto liveUpdateRequestDto);
 
@@ -86,5 +99,6 @@ public interface LiveController {
         @ApiResponse(responseCode = "403", description = "권한 없음 (본인 Live가 아닌 경우)"),
         @ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")})
+    @DeleteMapping("/{liveId}")
     ResponseEntity<CommonResponse<Void>> deleteLive(@PathVariable("liveId") Long liveId);
 }

@@ -2,7 +2,10 @@ package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.LiveController;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.*;
+import FreshBid.back.dto.live.LiveCreateRequestDto;
+import FreshBid.back.dto.live.LiveResponseDto;
+import FreshBid.back.dto.live.LiveSearchRequestDto;
+import FreshBid.back.dto.live.LiveUpdateRequestDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.UnauthorizedException;
@@ -14,7 +17,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Live 및 경매 API 구현체

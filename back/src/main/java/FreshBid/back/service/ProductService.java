@@ -1,6 +1,6 @@
 package FreshBid.back.service;
 
-import FreshBid.back.dto.Product.ProductRequestDto;
+import FreshBid.back.dto.product.ProductRequestDto;
 import FreshBid.back.entity.Product;
 import java.util.List;
 

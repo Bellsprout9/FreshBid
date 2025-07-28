@@ -1,7 +1,7 @@
 // ✅ 구현체: CategoryServiceImpl.java
 package FreshBid.back.service.impl;
 
-import FreshBid.back.dto.Product.CategoryRequestDto;
+import FreshBid.back.dto.product.CategoryRequestDto;
 import FreshBid.back.entity.ProductCategory;
 import FreshBid.back.repository.ProductCategoryRepository;
 import FreshBid.back.service.CategoryService;

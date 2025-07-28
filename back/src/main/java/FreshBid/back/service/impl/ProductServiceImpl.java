@@ -1,6 +1,6 @@
 package FreshBid.back.service.impl;
 
-import FreshBid.back.dto.Product.ProductRequestDto;
+import FreshBid.back.dto.product.ProductRequestDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.Product;
 import FreshBid.back.entity.ProductCategory;
