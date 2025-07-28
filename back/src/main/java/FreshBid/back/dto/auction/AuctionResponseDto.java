@@ -23,8 +23,8 @@ public class AuctionResponseDto {
     @Schema(description = "경매 수량 (개)", example = "5")
     private int amount;
 
-    @Schema(description = "경매 상태", example = "WAITING", allowableValues = {"WAITING", "IN_PROGRESS",
-        "COMPLETED", "CANCELLED"})
+    @Schema(description = "경매 상태", example = "SCHEDULED", allowableValues = {"SCHEDULED", "IN_PROGRESS",
+        "ENDED", "FAILED"})
     private String status;
 
     @Schema(description = "경매 등록 일시", example = "2024-12-01T09:30:00")
