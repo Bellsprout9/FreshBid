@@ -28,7 +28,7 @@ public class AuthControllerImpl implements AuthController {
         authService.signup(requestDto);
 
         CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
-            .message("회원가입에 성공했습니다.").data(null).build();
+                .message("회원가입에 성공했습니다.").data(null).build();
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 

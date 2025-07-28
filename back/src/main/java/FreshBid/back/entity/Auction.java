@@ -1,12 +1,22 @@
 package FreshBid.back.entity;
 
 import FreshBid.back.dto.auction.AuctionRequestDto;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "auction")
@@ -19,14 +29,9 @@ public class Auction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // TODO : Product 개발 완료 후 주석 해제
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "product_id", nullable = false)
-//    private Product product;
-
-    // TODO : Product 개발 완료 후 제거
-    @Column(name = "product_id", nullable = false)
-    private long productId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", nullable = false)
+    private Product product;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "live_id", nullable = false)
@@ -59,15 +64,15 @@ public class Auction {
     }
 
     // TODO : Product 개발 완료 후 주석 해제
-//    public static Auction of(AuctionRequestDto auctionRequestDto, Product product, Live live) {
-//        Auction auction = new Auction();
-//
-//        auction.startPrice = auctionRequestDto.getStartPrice();
-//        auction.amount = auctionRequestDto.getAmount();
-//        auction.status = Status.진행중;
-//        auction.product = product;
-//        auction.live = live;
-//
-//        return auction;
-//    }
+    public static Auction of(AuctionRequestDto auctionRequestDto, Product product, Live live) {
+        Auction auction = new Auction();
+
+        auction.startPrice = auctionRequestDto.getStartPrice();
+        auction.amount = auctionRequestDto.getAmount();
+        auction.status = Status.SCHEDULED;
+        auction.product = product;
+        auction.live = live;
+
+        return auction;
+    }
 }

@@ -1,7 +1,7 @@
 package FreshBid.back.controller;
 
-import FreshBid.back.dto.auth.LoginRequestDto;
-import FreshBid.back.dto.auth.SignupRequestDto;
+import FreshBid.back.dto.user.LoginRequestDto;
+import FreshBid.back.dto.user.SignupRequestDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

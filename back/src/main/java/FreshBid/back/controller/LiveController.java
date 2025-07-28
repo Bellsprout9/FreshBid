@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 /**
  * Live 및 경매 API 인터페이스
  */
-@Tag(name = "Live 및 경매 관리 API", description = "Live 및 경매 등록, 조회, 수정, 삭제 관련 API")
+@Tag(name = "Live 관리 API", description = "Live(경매 포함) 등록, 조회, 수정, 삭제 관련 API")
 @RequestMapping("/auction/live")
 public interface LiveController {
 
