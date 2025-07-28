@@ -13,7 +13,9 @@ import java.util.List;
 @Getter
 @AllArgsConstructor
 public class FreshBidUserDetails implements UserDetails {
+
     private User user;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(user.getRole().name()));

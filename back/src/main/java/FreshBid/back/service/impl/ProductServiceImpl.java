@@ -1,6 +1,6 @@
 package FreshBid.back.service.impl;
 
-import FreshBid.back.dto.Product.ProductRequestDto;
+import FreshBid.back.dto.product.ProductRequestDto;
 import FreshBid.back.dto.auth.FreshBidUserDetails;
 import FreshBid.back.entity.Product;
 import FreshBid.back.entity.ProductCategory;
@@ -9,12 +9,11 @@ import FreshBid.back.repository.ProductCategoryRepository;
 import FreshBid.back.repository.ProductRepository;
 import FreshBid.back.repository.UserRepository;
 import FreshBid.back.service.ProductService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -26,7 +25,8 @@ public class ProductServiceImpl implements ProductService {
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof FreshBidUserDetails) {
+        if (authentication != null
+                && authentication.getPrincipal() instanceof FreshBidUserDetails) {
             return ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
         } else {
             throw new RuntimeException("인증된 사용자가 없습니다.");

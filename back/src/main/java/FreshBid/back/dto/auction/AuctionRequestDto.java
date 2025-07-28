@@ -18,10 +18,10 @@ public class AuctionRequestDto {
     // TODO : Product 개발 완료 이후 제거
     @Schema(description = "경매에 출품할 상품 ID", example = "1")
     private long productId;
-    
+
     @Schema(description = "경매 시작 가격 (원)", example = "10000")
     private long startPrice;
-    
+
     @Schema(description = "경매 수량 (개)", example = "5")
     private int amount;
 }

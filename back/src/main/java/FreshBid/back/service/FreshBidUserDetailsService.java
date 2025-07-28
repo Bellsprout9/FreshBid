@@ -14,11 +14,12 @@ import org.springframework.stereotype.Service;
 public class FreshBidUserDetailsService implements UserDetailsService {
 
     private final UserRepositorySupport userRepositorySupport;
+
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepositorySupport.findByUsername(username);
 
-        if(user == null) {
+        if (user == null) {
             throw new UsernameNotFoundException("등록된 사용자가 없습니다.");
         }
         return new FreshBidUserDetails(user);

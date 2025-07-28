@@ -31,10 +31,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void signup(SignupRequestDto signupRequestDto) {
         //아이디 또는 닉네임 중복 확인
-        if(userRepositorySupport.findByUsername(signupRequestDto.getUsername()) != null) {
+        if (userRepositorySupport.findByUsername(signupRequestDto.getUsername()) != null) {
             throw new DuplicateUserException("사용중인 아이디입니다.");
         }
-        if(userRepositorySupport.findByNickname(signupRequestDto.getNickname()) != null) {
+        if (userRepositorySupport.findByNickname(signupRequestDto.getNickname()) != null) {
             throw new DuplicateUserException("사용중인 닉네임입니다.");
         }
         //비밀번호 암호화 후 user 객체 생성
@@ -50,11 +50,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public String login(LoginRequestDto loginRequestDto) {
         User user = userRepositorySupport.findByUsername(loginRequestDto.getUsername());
-        if(user == null) {
+        if (user == null) {
             throw new UsernameNotFoundException("해당 아이디의 유저를 찾을 수 없습니다.");
         }
         //비밀번호 맞는지 확인
-        if(passwordEncoder.matches(loginRequestDto.getPassword(), user.getPassword())) {
+        if (passwordEncoder.matches(loginRequestDto.getPassword(), user.getPassword())) {
             //jwt 토큰 발행
             String accessToken = jwtTokenProvider.generateAccessToken(user);
 

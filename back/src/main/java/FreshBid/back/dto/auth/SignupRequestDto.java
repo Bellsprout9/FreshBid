@@ -18,9 +18,8 @@ public class SignupRequestDto {
 
     @NotBlank(message = "비밀번호는 필수입니다.")
     @Pattern(
-            regexp = "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?]{8,20}$",
-            message = "비밀번호는 8~20자 사이의 영문자, 숫자를 포함해야 합니다."
-    )
+        regexp = "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?]{8,20}$",
+        message = "비밀번호는 8~20자 사이의 영문자, 숫자를 포함해야 합니다.")
     private String password;
 
     @NotBlank(message = "닉네임은 필수입니다.")

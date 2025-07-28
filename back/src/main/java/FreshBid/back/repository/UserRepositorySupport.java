@@ -1,11 +1,11 @@
 package FreshBid.back.repository;
 
+import static FreshBid.back.entity.QUser.user;
+
 import FreshBid.back.entity.User;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
 import org.springframework.stereotype.Repository;
-
-import static FreshBid.back.entity.QUser.user;
 
 @Repository
 public class UserRepositorySupport extends QuerydslRepositorySupport {
@@ -19,13 +19,13 @@ public class UserRepositorySupport extends QuerydslRepositorySupport {
 
     public User findByUsername(String username) {
         return queryFactory.selectFrom(user)
-                .where(user.username.eq(username))
-                .fetchOne();
+            .where(user.username.eq(username))
+            .fetchOne();
     }
 
     public User findByNickname(String nickname) {
         return queryFactory.selectFrom(user)
-                .where(user.nickname.eq(nickname))
-                .fetchOne();
+            .where(user.nickname.eq(nickname))
+            .fetchOne();
     }
 }

@@ -61,7 +61,8 @@ public class AuctionSearchRequestDto {
     @ValidStatusList
     private List<Auction.Status> statuses;
 
-    @Schema(description = "정렬 기준", example = "status", allowableValues = {"status", "startPrice", "amount", "sellerNickName", "productName"})
+    @Schema(description = "정렬 기준", example = "status", allowableValues = {"status", "startPrice",
+        "amount", "sellerNickName", "productName"})
     private String sortBy = "status";
 
     @Schema(description = "정렬 방향", example = "ASC", allowableValues = {"ASC", "DESC"})

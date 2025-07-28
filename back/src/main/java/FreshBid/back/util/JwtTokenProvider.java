@@ -1,33 +1,33 @@
 package FreshBid.back.util;
 
+import static io.jsonwebtoken.Jwts.SIG.RS256;
+
 import FreshBid.back.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Component;
-
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
-import java.security.*;
+import java.security.KeyFactory;
+import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-
-import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
-
-import static io.jsonwebtoken.Jwts.SIG.RS256;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
 public class JwtTokenProvider {
 
-    @Value("${jwt.private.key.path}")	//application.properties의 값을 읽어옴
+    @Value("${jwt.private.key.path}")    //application.properties의 값을 읽어옴
     private String privateKeyPath;
     private PrivateKey privateKey;
 
@@ -51,14 +51,14 @@ public class JwtTokenProvider {
 
         // PEM 형식의 헤더와 푸터 제거
         keyContent = keyContent.replaceAll("-----BEGIN (.*)-----", "")
-                .replaceAll("-----END (.*)-----", "")
-                .replaceAll("\\s", "");
+            .replaceAll("-----END (.*)-----", "")
+            .replaceAll("\\s", "");
 
         // Base64 디코딩
         return java.util.Base64.getDecoder().decode(keyContent);
     }
 
-    @PostConstruct	//생성자 호출 후 호출이 되도록 명시 Annotation.
+    @PostConstruct    //생성자 호출 후 호출이 되도록 명시 Annotation.
     public void init() throws Exception {
 
         // RSA 형식 지정
@@ -84,16 +84,17 @@ public class JwtTokenProvider {
      */
     public Claims extractAllClaims(String token) {
         return Jwts
-                .parser()
-                .verifyWith(publicKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+            .parser()
+            .verifyWith(publicKey)
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
     }
 
 
     /**
      * username 추출
+     *
      * @param token JWT token
      * @return 사용자 이름
      */
@@ -103,6 +104,7 @@ public class JwtTokenProvider {
 
     /**
      * 만료 일자 추출
+     *
      * @param token JWT token
      * @return 만료 일자
      */
@@ -112,6 +114,7 @@ public class JwtTokenProvider {
 
     /**
      * 만료 여부
+     *
      * @param token JWT token
      * @return 만료 여부
      */
@@ -125,6 +128,7 @@ public class JwtTokenProvider {
 
     /**
      * 토큰 검증 (서명 및 만료시간만 검증)
+     *
      * @param token JWT token
      * @throws JwtException 토큰이 유효하지 않을 경우 발생하는 예외
      */
@@ -132,9 +136,9 @@ public class JwtTokenProvider {
         // 토큰 검증 - 실패 시 관련 예외가 발생함
 
         Jwts.parser()
-                .verifyWith(publicKey)
-                .build()
-                .parseSignedClaims(token);
+            .verifyWith(publicKey)
+            .build()
+            .parseSignedClaims(token);
 
     }
 
@@ -150,13 +154,13 @@ public class JwtTokenProvider {
         Date now = new Date();
 
         return Jwts.builder()
-                .claims(claims)
-                .subject(user.getUsername())
-                .issuedAt(now)
-                .expiration(new Date(now.getTime() + jwtAccessTokenExpiration))
-                .id(jwtId)
-                .signWith(privateKey, RS256)
-                .compact();
+            .claims(claims)
+            .subject(user.getUsername())
+            .issuedAt(now)
+            .expiration(new Date(now.getTime() + jwtAccessTokenExpiration))
+            .id(jwtId)
+            .signWith(privateKey, RS256)
+            .compact();
     }
 
 }

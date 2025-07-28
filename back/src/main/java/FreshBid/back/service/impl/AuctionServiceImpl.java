@@ -8,13 +8,12 @@ import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.AuctionRepositorySupport;
 import FreshBid.back.service.AuctionService;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -29,8 +28,8 @@ public class AuctionServiceImpl implements AuctionService {
     @Transactional(readOnly = true)
     public Page<AuctionResponseDto> searchAuctions(AuctionSearchRequestDto searchRequest) {
         log.info("경매 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}",
-                searchRequest.getPage(), searchRequest.getSize(),
-                searchRequest.getSortBy(), searchRequest.getSortDirection());
+            searchRequest.getPage(), searchRequest.getSize(),
+            searchRequest.getSortBy(), searchRequest.getSortDirection());
 
         // Repository에서 검색 수행
         Page<Auction> auctionPage = auctionRepositorySupport.searchAuctions(searchRequest);
@@ -38,7 +37,8 @@ public class AuctionServiceImpl implements AuctionService {
         // Auction 엔티티를 AuctionSearchResponseDto로 변환
         Page<AuctionResponseDto> result = auctionPage.map(AuctionResponseDto::from);
 
-        log.info("경매 검색 완료 - 총 {}개 중 {}개 조회", auctionPage.getTotalElements(), auctionPage.getNumberOfElements());
+        log.info("경매 검색 완료 - 총 {}개 중 {}개 조회", auctionPage.getTotalElements(),
+            auctionPage.getNumberOfElements());
         return result;
     }
 
@@ -58,10 +58,10 @@ public class AuctionServiceImpl implements AuctionService {
         // TODO : Product 개발 완료 후 제거
         log.info("경매 조회 시작 - 경매 ID: {}", auctionId);
         Auction auction = auctionRepository.findById(auctionId)
-                .orElseThrow(() -> {
-                    log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
-                    return new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
-                });
+            .orElseThrow(() -> {
+                log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
+                return new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
+            });
         log.info("경매 조회 완료 - 경매 ID: {}", auctionId);
         return AuctionResponseDto.from(auction);
     }
@@ -83,10 +83,10 @@ public class AuctionServiceImpl implements AuctionService {
         // 1. auctionId로 경매 조회
         log.info("경매 수정 시작 - 경매 ID: {}, 요청 데이터: {}", auctionId, request);
         Auction auction = auctionRepository.findById(auctionId)
-                .orElseThrow(() -> {
-                    log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
-                    return new NotFoundException("존재하지 않는 경매입니다");
-                });
+            .orElseThrow(() -> {
+                log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
+                return new NotFoundException("존재하지 않는 경매입니다");
+            });
 
         // 2. 판매자 일치 검증
         // TODO : Product 개발 완료 이후 주석 해제
@@ -129,10 +129,10 @@ public class AuctionServiceImpl implements AuctionService {
         // 1. auctionId로 경매 조회
         log.info("경매 삭제 시작 - 경매 ID: {}", auctionId);
         Auction auction = auctionRepository.findById(auctionId)
-                .orElseThrow(() -> {
-                    log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
-                    return new NotFoundException("존재하지 않는 경매입니다");
-                });
+            .orElseThrow(() -> {
+                log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
+                return new NotFoundException("존재하지 않는 경매입니다");
+            });
 
         // 2. 판매자 일치 검증
         // TODO : Product 개발 완료 이후 주석 해제
@@ -194,7 +194,8 @@ public class AuctionServiceImpl implements AuctionService {
 //    }
 
     @Override
-    public void validateAuctionRequest(AuctionUpdateRequestDto auctionUpdateRequestDto, Long sellerId) {
+    public void validateAuctionRequest(AuctionUpdateRequestDto auctionUpdateRequestDto,
+        Long sellerId) {
         log.debug("경매 수정 검증 시작 - 판매자 ID: {}", sellerId);
 
         // 1. 시작 가격 검증

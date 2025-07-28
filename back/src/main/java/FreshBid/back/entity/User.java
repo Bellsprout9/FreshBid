@@ -1,4 +1,4 @@
-  package FreshBid.back.entity;
+package FreshBid.back.entity;
 
 import FreshBid.back.dto.auth.SignupRequestDto;
 import jakarta.persistence.*;
