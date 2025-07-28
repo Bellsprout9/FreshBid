@@ -1,12 +1,12 @@
 package FreshBid.back.dto.auction;
 
+import FreshBid.back.dto.product.ProductResponseDto;
 import FreshBid.back.entity.Auction;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
 
 @Schema(description = "경매 조회 응답 DTO")
 @Getter
@@ -30,13 +30,8 @@ public class AuctionResponseDto {
     @Schema(description = "경매 등록 일시", example = "2024-12-01T09:30:00")
     private LocalDateTime createdAt;
 
-    // TODO: Product 개발 완료 후 주석 해제
-    // @Schema(description = "경매 상품 정보")
-    // private ProductResponseDto product;
-
-    // TODO: Product 개발 완료 후 제거 (임시로 productId만 반환)
-    @Schema(description = "상품 ID (임시)", example = "1")
-    private long productId;
+    @Schema(description = "경매 상품 정보")
+    private ProductResponseDto product;
 
     public static AuctionResponseDto from(Auction auction) {
         AuctionResponseDto dto = new AuctionResponseDto();
@@ -46,13 +41,7 @@ public class AuctionResponseDto {
         dto.amount = auction.getAmount();
         dto.status = auction.getStatus().name();
         dto.createdAt = auction.getCreatedAt();
-
-        // TODO: Product 개발 완료 후 주석 해제
-        // dto.product = ProductResponseDto.from(auction.getProduct());
-
-        // TODO: Product 개발 완료 후 제거
-        dto.productId = auction.getProductId();
-
+        dto.product = ProductResponseDto.toDto(auction.getProduct());
         return dto;
     }
 }

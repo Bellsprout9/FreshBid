@@ -1,6 +1,8 @@
 package FreshBid.back.repository;
 
 import static FreshBid.back.entity.QAuction.auction;
+import static FreshBid.back.entity.QProduct.product;
+import static FreshBid.back.entity.QUser.user;
 
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.entity.Auction;
@@ -27,14 +29,13 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
         this.queryFactory = queryFactory;
     }
 
-    // TODO: Product 개발 완료 후 주석 해제
-//     Join Fetch를 사용하여 Auction과 연관된 Product를 한 번에 조회
-//    public Auction findByIdWithProducts(Long auctionId) {
-//        return queryFactory.selectFrom(auction)
-//                .leftJoin(auction.product, product).fetchJoin()
-//                .where(auction.id.eq(auctionId))
-//                .fetchOne();
-//    }
+    // Join Fetch를 사용하여 Auction과 연관된 Product를 한 번에 조회
+    public Auction findByIdWithProducts(Long auctionId) {
+        return queryFactory.selectFrom(auction)
+            .leftJoin(auction.product, product).fetchJoin()
+            .where(auction.id.eq(auctionId))
+            .fetchOne();
+    }
 
     public Page<Auction> searchAuctions(AuctionSearchRequestDto searchRequest) {
         Pageable pageable = PageRequest.of(searchRequest.getPage(), searchRequest.getSize());
@@ -46,9 +47,8 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
         JPAQuery<Auction> query = queryFactory
             .selectFrom(auction)
             .distinct()
-            // TODO : Product 개발 완료 후 주석 해제
-//                .leftJoin(auction.product, product)
-//                .leftJoin(product.seller, user)
+            .leftJoin(auction.product, product)
+            .leftJoin(product.user, user)
             .where(whereClause)
             .orderBy(orderSpecifier);
 
@@ -62,9 +62,8 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
         JPAQuery<Long> countQuery = queryFactory
             .select(auction.countDistinct())
             .from(auction)
-            //  TODO : Product 개발 완료 후 주석 해제
-//                .leftJoin(auction.product, product)
-//                .leftJoin(product.seller, user)
+            .leftJoin(auction.product, product)
+            .leftJoin(product.user, user)
             .where(whereClause);
 
         Long total = countQuery.fetchOne();
@@ -91,14 +90,13 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
 
         // 상품 카테고리 필터 - Product 개발 완료 후 주석 해제 필요
         if (searchRequest.getCategoryId() != null) {
-            // TODO: Product 개발 완료 후 주석 해제
-            // whereClause.and(auction.product.category.id.eq(searchRequest.getCategoryId()));
+            whereClause.and(auction.product.category.id.eq(searchRequest.getCategoryId()));
         }
 
         // 상품명 검색 (부분 일치) - Product 개발 완료 후 주석 해제 필요
         if (StringUtils.hasText(searchRequest.getProductName())) {
-            // TODO: Product 개발 완료 후 주석 해제
-            // whereClause.and(auction.product.name.containsIgnoreCase(searchRequest.getProductName()));
+            whereClause.and(
+                auction.product.name.containsIgnoreCase(searchRequest.getProductName()));
         }
 
         // 시작 가격 범위 필터
@@ -139,9 +137,7 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
                 return isAsc ? auction.live.seller.nickname.asc()
                     : auction.live.seller.nickname.desc();
             case "productName":
-                // TODO: Product 개발 완료 후 주석 해제
-                // return isAsc ? auction.product.name.asc() : auction.product.name.desc();
-                return isAsc ? auction.id.asc() : auction.id.desc(); // 임시로 ID 정렬 사용
+                return isAsc ? auction.product.name.asc() : auction.product.name.desc();
             case "status":
             default:
                 return isAsc ? auction.status.asc() : auction.status.desc();
