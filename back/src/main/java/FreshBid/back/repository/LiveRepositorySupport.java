@@ -2,6 +2,8 @@ package FreshBid.back.repository;
 
 import static FreshBid.back.entity.QAuction.auction;
 import static FreshBid.back.entity.QLive.live;
+import static FreshBid.back.entity.QProduct.product;
+import static FreshBid.back.entity.QUser.user;
 
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.entity.Live;
@@ -17,8 +19,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
-// TODO: Product 개발 완료 후 주석 해제
-// import static FreshBid.back.entity.QProduct.product;
 
 /**
  * QueryDSL 사용 기본적인 save, findById와 같은 jpaRepository에 없는 조회 쿼리 함수 작성 시 사용
@@ -34,15 +34,14 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         this.queryFactory = queryFactory;
     }
 
-    // TODO: Product 개발 완료 후 주석 해제
-    // Join Fetch를 사용하여 Live와 연관된 Auction, Product를 한 번에 조회
-//    public Live findByIdWithAuctionsAndProducts(Long liveId) {
-//        return queryFactory.selectFrom(live)
-//                .leftJoin(live.auctions, auction).fetchJoin()
-//                .leftJoin(auction.product, product).fetchJoin()
-//                .where(live.id.eq(liveId))
-//                .fetchOne();
-//    }
+    //     Join Fetch를 사용하여 Live와 연관된 Auction, Product를 한 번에 조회
+    public Live findByIdWithAuctionsAndProducts(Long liveId) {
+        return queryFactory.selectFrom(live)
+            .leftJoin(live.auctions, auction).fetchJoin()
+            .leftJoin(auction.product, product).fetchJoin()
+            .where(live.id.eq(liveId))
+            .fetchOne();
+    }
 
     /**
      * Live 검색 및 페이징 조회 판매자 정보를 포함하여 조회하기 위해 auction과 user를 조인
@@ -58,9 +57,8 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             .selectFrom(live)
             .distinct()
             .leftJoin(live.auctions, auction)
-            // TODO: Product 개발 완료 후 다음과 같이 수정
-            // .leftJoin(auction.product, product)
-            // .leftJoin(product.seller, user)
+            .leftJoin(auction.product, product)
+            .leftJoin(product.user, user)
             .where(whereClause)
             .orderBy(orderSpecifier);
 
@@ -75,9 +73,8 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             .select(live.countDistinct())
             .from(live)
             .leftJoin(live.auctions, auction)
-            // TODO: Product 개발 완료 후 다음과 같이 수정
-            // .leftJoin(auction.product, product)
-            // .leftJoin(product.seller, user)
+            .leftJoin(auction.product, product)
+            .leftJoin(product.user, user)
             .where(whereClause);
 
         Long total = countQuery.fetchOne();
@@ -106,14 +103,12 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 상품 카테고리 필터
         if (searchRequest.getCategoryId() != null) {
-            // TODO: Product 개발 완료 후 수정 필요
-            // builder.and(auction.product.category.id.eq(searchRequest.getCategoryId()));
+            builder.and(auction.product.category.id.eq(searchRequest.getCategoryId()));
         }
 
         // 상품명 검색 (부분 일치)
         if (StringUtils.hasText(searchRequest.getProductName())) {
-            // TODO: Product 개발 완료 후 수정 필요
-            // builder.and(auction.product.name.containsIgnoreCase(searchRequest.getProductName()));
+            builder.and(auction.product.name.containsIgnoreCase(searchRequest.getProductName()));
         }
 
         // 라이브 시작일 범위 필터

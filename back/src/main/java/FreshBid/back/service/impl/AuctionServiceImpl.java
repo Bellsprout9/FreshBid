@@ -1,12 +1,18 @@
 package FreshBid.back.service.impl;
 
+import FreshBid.back.dto.auction.AuctionRequestDto;
 import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import FreshBid.back.entity.Auction;
+import FreshBid.back.entity.Live;
+import FreshBid.back.entity.Product;
+import FreshBid.back.exception.ForbiddenException;
 import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.AuctionRepositorySupport;
+import FreshBid.back.repository.ProductRepository;
+import FreshBid.back.repository.ProductRepositorySupport;
 import FreshBid.back.service.AuctionService;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuctionServiceImpl implements AuctionService {
 
     private final AuctionRepository auctionRepository;
+    private final ProductRepository productRepository;
     private final AuctionRepositorySupport auctionRepositorySupport;
-//    private final ProductRepositorySupport productRepositorySupport;
+    private final ProductRepositorySupport productRepositorySupport;
 
     @Override
     @Transactional(readOnly = true)
@@ -45,57 +52,38 @@ public class AuctionServiceImpl implements AuctionService {
     @Override
     @Transactional(readOnly = true)
     public AuctionResponseDto getAuction(Long auctionId) {
-        // TODO : Product 개발 완료 후 주석 해제
-//        log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
-//        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
-//        if (auction == null) {
-//            log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
-//            throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
-//        }
-//        log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(), auction.getProduct().getId());
-//        return AuctionResponseDto.from(auction);
-
-        // TODO : Product 개발 완료 후 제거
-        log.info("경매 조회 시작 - 경매 ID: {}", auctionId);
-        Auction auction = auctionRepository.findById(auctionId)
-            .orElseThrow(() -> {
-                log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
-                return new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
-            });
-        log.info("경매 조회 완료 - 경매 ID: {}", auctionId);
+        log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
+        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
+        if (auction == null) {
+            log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
+            throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
+        }
+        log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(),
+            auction.getProduct().getId());
         return AuctionResponseDto.from(auction);
     }
 
     @Override
     @Transactional
     public void updateAuction(Long sellerId, Long auctionId, AuctionUpdateRequestDto request) {
-        // TODO : Product 개발 완료 후 주석 해제
         // 1. auctionId로 경매 및 상품 조회
-//        log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
-//        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
-//        if (auction == null) {
-//            log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
-//            throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
-//        }
-//        log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(), auction.getProduct().getId());
-
-        // TODO : Product 개발 완료 후 제거
-        // 1. auctionId로 경매 조회
-        log.info("경매 수정 시작 - 경매 ID: {}, 요청 데이터: {}", auctionId, request);
-        Auction auction = auctionRepository.findById(auctionId)
-            .orElseThrow(() -> {
-                log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
-                return new NotFoundException("존재하지 않는 경매입니다");
-            });
+        log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
+        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
+        if (auction == null) {
+            log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
+            throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
+        }
+        log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(),
+            auction.getProduct().getId());
 
         // 2. 판매자 일치 검증
-        // TODO : Product 개발 완료 이후 주석 해제
-//        log.debug("경매 검증 시작 - 경매 ID: {}, 판매자 ID: {}", auction.getId(), auction.getProduct().getSeller().getId());
-//        if (!sellerId.equals(auction.getProduct().getSeller().getId())) {
-//            log.warn("경매 판매자 ID 불일치 - 경매 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
-//                    auction.getId(), sellerId, auction.getProduct().getSeller().getId());
-//            throw new ForbiddenException("경매 상품 판매자가 일치하지 않습니다");
-//        }
+        log.debug("경매 검증 시작 - 경매 ID: {}, 판매자 ID: {}", auction.getId(),
+            auction.getProduct().getUser().getId());
+        if (!sellerId.equals(auction.getProduct().getUser().getId())) {
+            log.warn("경매 판매자 ID 불일치 - 경매 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
+                auction.getId(), sellerId, auction.getProduct().getUser().getId());
+            throw new ForbiddenException("경매 상품 판매자가 일치하지 않습니다");
+        }
 
         // 3. 경매 수정 데이터 검증
         validateAuctionRequest(request, sellerId);
@@ -115,33 +103,24 @@ public class AuctionServiceImpl implements AuctionService {
     @Override
     @Transactional
     public void deleteAuction(Long sellerId, Long auctionId) {
-        // TODO : Product 개발 완료 후 주석 해제
         // 1. auctionId로 경매 및 상품 조회
-//        log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
-//        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
-//        if (auction == null) {
-//            log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
-//            throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
-//        }
-//        log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(), auction.getProduct().getId());
-
-        // TODO : Product 개발 완료 후 제거
-        // 1. auctionId로 경매 조회
-        log.info("경매 삭제 시작 - 경매 ID: {}", auctionId);
-        Auction auction = auctionRepository.findById(auctionId)
-            .orElseThrow(() -> {
-                log.warn("존재하지 않는 경매 - 경매 ID: {}", auctionId);
-                return new NotFoundException("존재하지 않는 경매입니다");
-            });
+        log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
+        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
+        if (auction == null) {
+            log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
+            throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
+        }
+        log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(),
+            auction.getProduct().getId());
 
         // 2. 판매자 일치 검증
-        // TODO : Product 개발 완료 이후 주석 해제
-//        log.debug("경매 검증 시작 - 경매 ID: {}, 판매자 ID: {}", auction.getId(), auction.getProduct().getSeller().getId());
-//        if (!sellerId.equals(auction.getProduct().getSeller().getId())) {
-//            log.warn("경매 판매자 ID 불일치 - 경매 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
-//                    auction.getId(), sellerId, auction.getProduct().getSeller().getId());
-//            throw new ForbiddenException("경매 상품 판매자가 일치하지 않습니다");
-//        }
+        log.debug("경매 검증 시작 - 경매 ID: {}, 판매자 ID: {}", auction.getId(),
+            auction.getProduct().getUser().getId());
+        if (!sellerId.equals(auction.getProduct().getUser().getId())) {
+            log.warn("경매 판매자 ID 불일치 - 경매 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
+                auction.getId(), sellerId, auction.getProduct().getUser().getId());
+            throw new ForbiddenException("경매 상품 판매자가 일치하지 않습니다");
+        }
 
         // 3. 삭제
         auctionRepository.delete(auction);
@@ -149,49 +128,50 @@ public class AuctionServiceImpl implements AuctionService {
         log.info("경매 삭제 완료 - 경매 ID: {}", auction.getId());
     }
 
-    // TODO : Product 개발 완료 이후 주석 해제
-//    @Override
-//    public Product validateAuctionRequest(AuctionRequestDto auctionRequestDto, Long sellerId) {
-//        log.debug("경매 생성 검증 시작 - 상품 ID: {}, 판매자 ID: {}", auctionRequestDto.getProduct().getId(), sellerId);
+    @Override
+    public Product validateAuctionRequest(AuctionRequestDto auctionRequestDto, Long sellerId) {
+        log.debug("경매 생성 검증 시작 - 상품 ID: {}, 판매자 ID: {}", auctionRequestDto.getProductId(),
+            sellerId);
 
-//        // 1. 시작 가격 검증
-//        if (auctionRequestDto.getStartPrice() <= 0) {
-//            log.warn("경매 시작 가격 검증 실패 - 시작 가격: {}", auctionRequestDto.getStartPrice());
-//            throw new IllegalArgumentException("시작 가격은 0보다 커야 합니다");
-//        }
-//
-//        // 2. 수량 검증
-//        if (auctionRequestDto.getAmount() <= 0) {
-//            log.warn("경매 수량 검증 실패 - 수량: {}", auctionRequestDto.getAmount());
-//            throw new IllegalArgumentException("수량은 0보다 커야 합니다");
-//        }
-//        // 3. 상품 ID 검증
-//        if (auctionRequestDto.getProduct().getId() <= 0) {
-//            log.warn("경매 상품 ID 검증 실패 - 상품 ID: {}", auctionRequestDto.getProduct().getId());
-//            throw new IllegalArgumentException("유효하지 않은 상품 ID입니다");
-//        }
-//
-//        // 4. 상품 검증 및 조회
-//        log.debug("상품 조회 시작 - 상품 ID: {}", auctionRequestDto.getProduct().getId());
-//        Product product = productRepository.findById(auctionRequestDto.getProduct().getId())
-//                .orElseThrow(() -> {
-//                    log.warn("존재하지 않는 상품 - 상품 ID: {}", auctionRequestDto.getProduct().getId());
-//                    return new ProductNotFoundException("존재하지 않는 상품입니다");
-//                });
-//        // 5. 삭제된 상품 검증
-//        if (!product.isDeleted()){
-//            log.warn("판매 불가능한 상품 - 상품 ID: {}, 삭제 상태: {}", product.getId(), product.isDeleted());
-//            throw new IllegalArgumentException("판매 불가능한 상품입니다");
-//        }
-//        // 6. 상품 판매자 일치 검증
-//        if (!sellerId.equals(product.getSeller().getId())){
-//            log.warn("상품 판매자 불일치 - 상품 ID: {}, 요청 판매자: {}, 실제 판매자: {}", 
-//                     product.getId(), sellerId, product.getSeller().getId());
-//            throw new ForbiddenException("상품 판매자가 일치하지 않습니다");
-//        }
-//        log.debug("경매 생성 검증 완료 - 상품 ID: {}, 판매자 ID: {}", auctionRequestDto.getProduct().getId(), sellerId);
-//        return product;
-//    }
+        // 1. 시작 가격 검증
+        if (auctionRequestDto.getStartPrice() <= 0) {
+            log.warn("경매 시작 가격 검증 실패 - 시작 가격: {}", auctionRequestDto.getStartPrice());
+            throw new IllegalArgumentException("시작 가격은 0보다 커야 합니다");
+        }
+
+        // 2. 수량 검증
+        if (auctionRequestDto.getAmount() <= 0) {
+            log.warn("경매 수량 검증 실패 - 수량: {}", auctionRequestDto.getAmount());
+            throw new IllegalArgumentException("수량은 0보다 커야 합니다");
+        }
+        // 3. 상품 ID 검증
+        if (auctionRequestDto.getProductId() <= 0) {
+            log.warn("경매 상품 ID 검증 실패 - 상품 ID: {}", auctionRequestDto.getProductId());
+            throw new IllegalArgumentException("유효하지 않은 상품 ID입니다");
+        }
+
+        // 4. 상품 검증 및 조회
+        log.debug("상품 조회 시작 - 상품 ID: {}", auctionRequestDto.getProductId());
+        Product product = productRepository.findById(auctionRequestDto.getProductId())
+            .orElseThrow(() -> {
+                log.warn("존재하지 않는 상품 - 상품 ID: {}", auctionRequestDto.getProductId());
+                return new NotFoundException("존재하지 않는 상품입니다");
+            });
+        // 5. 삭제된 상품 검증
+        if (product.isDeleted()) {
+            log.warn("판매 불가능한 상품 - 상품 ID: {}, 삭제 상태: {}", product.getId(), product.isDeleted());
+            throw new IllegalArgumentException("판매 불가능한 상품입니다");
+        }
+        // 6. 상품 판매자 일치 검증
+        if (!sellerId.equals(product.getUser().getId())) {
+            log.warn("상품 판매자 불일치 - 상품 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
+                product.getId(), sellerId, product.getUser().getId());
+            throw new ForbiddenException("상품 판매자가 일치하지 않습니다");
+        }
+        log.debug("경매 생성 검증 완료 - 상품 ID: {}, 판매자 ID: {}", auctionRequestDto.getProductId(),
+            sellerId);
+        return product;
+    }
 
     @Override
     public void validateAuctionRequest(AuctionUpdateRequestDto auctionUpdateRequestDto,
@@ -213,14 +193,12 @@ public class AuctionServiceImpl implements AuctionService {
         log.debug("경매 수정 검증 완료 - 판매자 ID: {}", sellerId);
     }
 
-    // TODO : Product 개발 완료 후 주석 해제
-//    @Override
-//    public void createAuction(AuctionRequestDto auctionRequestDto, Product product, Live live) {
-//        log.debug("경매 생성 시작 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
-//        Auction auction = Auction.of(auctionRequestDto, product, live);
-//        auctionRepository.save(auction);
-//        log.debug("Auction 저장 완료 - Auction ID: {}", auction.getId());
-//        live.addAuction(auction);
-//        log.debug("경매 생성 완료 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
-//    }
+    @Override
+    public void createAuction(AuctionRequestDto auctionRequestDto, Product product, Live live) {
+        log.debug("경매 생성 시작 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
+        Auction auction = Auction.of(auctionRequestDto, product, live);
+        auctionRepository.save(auction);
+        live.addAuction(auction);
+        log.debug("경매 생성 완료 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
+    }
 }
