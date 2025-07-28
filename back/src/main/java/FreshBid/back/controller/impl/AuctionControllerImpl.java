@@ -28,7 +28,7 @@ public class AuctionControllerImpl implements AuctionController {
 
     @Override
     @GetMapping("")
-    public ResponseEntity<CommonResponse<Page<AuctionResponseDto>>> searchAuction(@Valid AuctionSearchRequestDto searchRequest) {
+    public ResponseEntity<CommonResponse<Page<AuctionResponseDto>>> getAllAuctions(@Valid AuctionSearchRequestDto searchRequest) {
         log.info("경매 검색 요청 - 요청 정보 : {}", searchRequest.toString());
 
         // 검색 수행

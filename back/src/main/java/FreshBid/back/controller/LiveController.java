@@ -44,7 +44,7 @@ public interface LiveController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
-    ResponseEntity<CommonResponse<Page<LiveResponseDto>>> searchLives(LiveSearchRequestDto searchRequest);
+    ResponseEntity<CommonResponse<Page<LiveResponseDto>>> getAllLives(LiveSearchRequestDto searchRequest);
 
     /**
      * Live 정보 조회
