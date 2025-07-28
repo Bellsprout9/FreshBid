@@ -30,7 +30,8 @@ public interface AuctionService {
      * @param auctionId
      * @param auctionUpdateRequestDto
      */
-    void updateAuction(Long sellerId, Long auctionId, AuctionUpdateRequestDto auctionUpdateRequestDto);
+    void updateAuction(Long sellerId, Long auctionId,
+        AuctionUpdateRequestDto auctionUpdateRequestDto);
 
     /**
      * 경매 삭제

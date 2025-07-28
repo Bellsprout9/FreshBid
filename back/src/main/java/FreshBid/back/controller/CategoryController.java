@@ -31,7 +31,8 @@ public class CategoryController {
 
     // ✅ 카테고리 수정
     @PutMapping("/{id}")
-    public ResponseEntity<Void> updateCategory(@PathVariable Integer id, @RequestBody CategoryRequestDto dto) {
+    public ResponseEntity<Void> updateCategory(@PathVariable Integer id,
+        @RequestBody CategoryRequestDto dto) {
         categoryService.updateCategory(id, dto);
         return ResponseEntity.ok().build();
     }

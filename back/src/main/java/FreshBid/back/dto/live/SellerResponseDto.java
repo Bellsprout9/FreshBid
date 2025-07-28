@@ -11,13 +11,13 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class SellerResponseDto {
-    
+
     @Schema(description = "판매자 ID", example = "301")
     private Long sellerId;
-    
+
     @Schema(description = "판매자 닉네임", example = "박봉팔")
     private String nickname;
-    
+
     public static SellerResponseDto from(User user) {
         SellerResponseDto dto = new SellerResponseDto();
         dto.sellerId = user.getId();

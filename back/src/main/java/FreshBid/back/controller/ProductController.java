@@ -23,12 +23,14 @@ public class ProductController {
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof FreshBidUserDetails) {
+        if (authentication != null
+            && authentication.getPrincipal() instanceof FreshBidUserDetails) {
             return ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
         } else {
             throw new RuntimeException("인증된 사용자가 없습니다.");
         }
     }
+
     // ✅ 상품 등록
     @PostMapping
     public ResponseEntity<Void> createProduct(@RequestBody ProductRequestDto dto) {
@@ -39,7 +41,8 @@ public class ProductController {
 
     // ✅ 상품 수정
     @PutMapping("/{id}")
-    public ResponseEntity<Void> updateProduct(@PathVariable Long id, @RequestBody ProductRequestDto dto) {
+    public ResponseEntity<Void> updateProduct(@PathVariable Long id,
+        @RequestBody ProductRequestDto dto) {
         productService.updateProduct(id, dto);
         return ResponseEntity.ok().build();
     }
@@ -62,9 +65,7 @@ public class ProductController {
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<ProductResponseDto>> getUserProducts(@PathVariable Long userId) {
         List<Product> products = productService.getProductsByUserId(userId);
-        List<ProductResponseDto> dtos = products.stream()
-                .map(ProductResponseDto::toDto)
-                .toList();
+        List<ProductResponseDto> dtos = products.stream().map(ProductResponseDto::toDto).toList();
         return ResponseEntity.ok(dtos);
     }
 }

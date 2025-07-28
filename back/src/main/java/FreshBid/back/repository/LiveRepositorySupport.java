@@ -1,11 +1,15 @@
 package FreshBid.back.repository;
 
+import static FreshBid.back.entity.QAuction.auction;
+import static FreshBid.back.entity.QLive.live;
+
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.entity.Live;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -13,21 +17,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
-
-import java.util.List;
-
-import static FreshBid.back.entity.QAuction.auction;
-import static FreshBid.back.entity.QLive.live;
-import static FreshBid.back.entity.QUser.user;
 // TODO: Product 개발 완료 후 주석 해제
 // import static FreshBid.back.entity.QProduct.product;
 
 /**
- * QueryDSL 사용
- * 기본적인 save, findById와 같은 jpaRepository에 없는 조회 쿼리 함수 작성 시 사용
+ * QueryDSL 사용 기본적인 save, findById와 같은 jpaRepository에 없는 조회 쿼리 함수 작성 시 사용
  */
 @Repository
-public class  LiveRepositorySupport extends QuerydslRepositorySupport {
+public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
     private final JPAQueryFactory queryFactory;
 
@@ -48,8 +45,7 @@ public class  LiveRepositorySupport extends QuerydslRepositorySupport {
 //    }
 
     /**
-     * Live 검색 및 페이징 조회
-     * 판매자 정보를 포함하여 조회하기 위해 auction과 user를 조인
+     * Live 검색 및 페이징 조회 판매자 정보를 포함하여 조회하기 위해 auction과 user를 조인
      */
     public Page<Live> searchLives(LiveSearchRequestDto searchRequest) {
         Pageable pageable = PageRequest.of(searchRequest.getPage(), searchRequest.getSize());
@@ -59,31 +55,31 @@ public class  LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 검색 쿼리 - distinct를 사용하여 중복 제거
         JPAQuery<Live> query = queryFactory
-                .selectFrom(live)
-                .distinct()
-                .leftJoin(live.auctions, auction)
-                // TODO: Product 개발 완료 후 다음과 같이 수정
-                // .leftJoin(auction.product, product)
-                // .leftJoin(product.seller, user)
-                .where(whereClause)
-                .orderBy(orderSpecifier);
+            .selectFrom(live)
+            .distinct()
+            .leftJoin(live.auctions, auction)
+            // TODO: Product 개발 완료 후 다음과 같이 수정
+            // .leftJoin(auction.product, product)
+            // .leftJoin(product.seller, user)
+            .where(whereClause)
+            .orderBy(orderSpecifier);
 
         // 페이징 적용하여 결과 조회
         List<Live> content = query
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
-                .fetch();
-        
+            .offset(pageable.getOffset())
+            .limit(pageable.getPageSize())
+            .fetch();
+
         // 총 개수 조회 - count 쿼리를 별도로 실행
         JPAQuery<Long> countQuery = queryFactory
-                .select(live.countDistinct())
-                .from(live)
-                .leftJoin(live.auctions, auction)
-                // TODO: Product 개발 완료 후 다음과 같이 수정
-                // .leftJoin(auction.product, product)
-                // .leftJoin(product.seller, user)
-                .where(whereClause);
-        
+            .select(live.countDistinct())
+            .from(live)
+            .leftJoin(live.auctions, auction)
+            // TODO: Product 개발 완료 후 다음과 같이 수정
+            // .leftJoin(auction.product, product)
+            // .leftJoin(product.seller, user)
+            .where(whereClause);
+
         Long total = countQuery.fetchOne();
         if (total == null) {
             total = 0L;
@@ -100,12 +96,12 @@ public class  LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 판매자 ID 필터
         if (searchRequest.getSellerId() != null) {
-             builder.and(live.seller.id.eq(searchRequest.getSellerId()));
+            builder.and(live.seller.id.eq(searchRequest.getSellerId()));
         }
 
         // 판매자 닉네임 검색 (부분 일치)
         if (StringUtils.hasText(searchRequest.getSellerNickname())) {
-             builder.and(live.seller.nickname.containsIgnoreCase(searchRequest.getSellerNickname()));
+            builder.and(live.seller.nickname.containsIgnoreCase(searchRequest.getSellerNickname()));
         }
 
         // 상품 카테고리 필터

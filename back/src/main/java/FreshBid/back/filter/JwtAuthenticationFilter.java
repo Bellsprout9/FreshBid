@@ -11,6 +11,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,8 +22,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
-
 @Component
 @Slf4j
 @RequiredArgsConstructor
@@ -31,15 +30,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
 
     private final FreshBidUserDetailsService freshBidUserDetailsService;
+
     @Override
     public void doFilterInternal(
-            @NonNull HttpServletRequest request,
-            @NonNull HttpServletResponse response,
-            @NonNull FilterChain filterChain
+        @NonNull HttpServletRequest request,
+        @NonNull HttpServletResponse response,
+        @NonNull FilterChain filterChain
     ) throws IOException, ServletException {
         String authorizationHeader = request.getHeader("Authorization");
         //JWT 헤더가 있을 경우
-        if(authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
+        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
             String token = authorizationHeader.substring(7);
             //JWT 유효성 검증
             try {
@@ -52,14 +52,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (userDetails != null) {
                     //UserDetails, Password, Role -> 접근 권한 인증 Token 생성
                     UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(
-                            userDetails, null, userDetails.getAuthorities());
+                        userDetails, null, userDetails.getAuthorities());
 
                     //현재 Request의 Security Context에 접근 권한 설정
                     SecurityContextHolder.getContext()
-                            .setAuthentication(usernamePasswordAuthenticationToken);
+                        .setAuthentication(usernamePasswordAuthenticationToken);
                     log.info("컨텍스트 설정됨: {}", userDetails.getUsername());
                 }
-            }  catch (SecurityException | MalformedJwtException e) {
+            } catch (SecurityException | MalformedJwtException e) {
                 log.info("Invalid JWT Token", e);
                 sendErrorResponse(response);
                 return;
@@ -87,10 +87,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         ObjectMapper objectMapper = new ObjectMapper();
 
         CommonResponse<Void> errorResponse = CommonResponse.<Void>builder()
-                .success(false)
-                .message("Internal Server Error")
-                .data(null)
-                .build();
+            .success(false)
+            .message("Internal Server Error")
+            .data(null)
+            .build();
 
         response.setStatus(401);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

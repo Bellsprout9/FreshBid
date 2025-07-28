@@ -3,13 +3,13 @@ package FreshBid.back.validation;
 import FreshBid.back.entity.Auction;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class StatusListValidator implements ConstraintValidator<ValidStatusList, List<Auction.Status>> {
+public class StatusListValidator implements
+    ConstraintValidator<ValidStatusList, List<Auction.Status>> {
 
     private Set<Auction.Status> validStatuses;
 
@@ -17,7 +17,7 @@ public class StatusListValidator implements ConstraintValidator<ValidStatusList,
     public void initialize(ValidStatusList constraintAnnotation) {
         // Enum의 모든 값을 동적으로 가져와서 하드코딩 방지
         validStatuses = Arrays.stream(Auction.Status.values())
-                .collect(Collectors.toSet());
+            .collect(Collectors.toSet());
     }
 
     @Override

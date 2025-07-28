@@ -28,40 +28,39 @@ public class AuctionControllerImpl implements AuctionController {
 
     @Override
     @GetMapping("")
-    public ResponseEntity<CommonResponse<Page<AuctionResponseDto>>> getAllAuctions(@Valid AuctionSearchRequestDto searchRequest) {
+    public ResponseEntity<CommonResponse<Page<AuctionResponseDto>>> getAllAuctions(
+        @Valid AuctionSearchRequestDto searchRequest) {
         log.info("경매 검색 요청 - 요청 정보 : {}", searchRequest.toString());
 
         // 검색 수행
         Page<AuctionResponseDto> searchResult = auctionService.searchAuctions(searchRequest);
-        log.info("경매 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(), searchResult.getNumberOfElements());
+        log.info("경매 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(),
+            searchResult.getNumberOfElements());
 
         CommonResponse<Page<AuctionResponseDto>> response = CommonResponse.<Page<AuctionResponseDto>>builder()
-                .success(true)
-                .message("경매 목록 조회에 성공했습니다.")
-                .data(searchResult)
-                .build();
+            .success(true).message("경매 목록 조회에 성공했습니다.").data(searchResult).build();
         return ResponseEntity.ok(response);
     }
 
     @Override
     @GetMapping("/{auctionId}")
-    public ResponseEntity<CommonResponse<AuctionResponseDto>> getAuction(@PathVariable("auctionId") Long auctionId) {
+    public ResponseEntity<CommonResponse<AuctionResponseDto>> getAuction(
+        @PathVariable("auctionId") Long auctionId) {
         log.info("경매 조회 요청 - 경매 ID: {}", auctionId);
 
         AuctionResponseDto auctionResponseDto = auctionService.getAuction(auctionId);
         log.debug("경매 조회 완료 - 경매 ID: {}", auctionId);
 
         CommonResponse<AuctionResponseDto> response = CommonResponse.<AuctionResponseDto>builder()
-                .success(true)
-                .message("경매 조회에 성공했습니다.")
-                .data(auctionResponseDto)
-                .build();
+            .success(true).message("경매 조회에 성공했습니다.").data(auctionResponseDto).build();
         return ResponseEntity.ok(response);
     }
 
     @Override
     @PutMapping("/{auctionId}")
-    public ResponseEntity<CommonResponse<Void>> updateAuction(@PathVariable("auctionId") Long auctionId, @RequestBody AuctionUpdateRequestDto auctionUpdateRequestDto) {
+    public ResponseEntity<CommonResponse<Void>> updateAuction(
+        @PathVariable("auctionId") Long auctionId,
+        @RequestBody AuctionUpdateRequestDto auctionUpdateRequestDto) {
         log.info("경매 수정 요청 - 경매 ID: {}", auctionId);
 
         Long currentUserId = getCurrentUser().getId();
@@ -69,17 +68,15 @@ public class AuctionControllerImpl implements AuctionController {
         auctionService.updateAuction(currentUserId, auctionId, auctionUpdateRequestDto);
         log.debug("경매 수정 완료 - 경매 ID: {}", auctionId);
 
-        CommonResponse<Void> response = CommonResponse.<Void>builder()
-                .success(true)
-                .message("경매 수정에 성공했습니다.")
-                .data(null)
-                .build();
+        CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
+            .message("경매 수정에 성공했습니다.").data(null).build();
         return ResponseEntity.ok(response);
     }
 
     @Override
     @DeleteMapping("/{auctionId}")
-    public ResponseEntity<CommonResponse<Void>> deleteAuction(@PathVariable("auctionId") Long auctionId) {
+    public ResponseEntity<CommonResponse<Void>> deleteAuction(
+        @PathVariable("auctionId") Long auctionId) {
         log.info("경매 삭제 요청 - 경매 ID: {}", auctionId);
 
         Long currentUserId = getCurrentUser().getId();
@@ -88,11 +85,8 @@ public class AuctionControllerImpl implements AuctionController {
 
         log.debug("경매 삭제 완료 - 경매 ID: {}", auctionId);
 
-        CommonResponse<Void> response = CommonResponse.<Void>builder()
-                .success(true)
-                .message("경매 삭제에 성공했습니다.")
-                .data(null)
-                .build();
+        CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
+            .message("경매 삭제에 성공했습니다.").data(null).build();
         return ResponseEntity.ok(response);
     }
 
@@ -102,7 +96,8 @@ public class AuctionControllerImpl implements AuctionController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         // 인증된 사용자 정보가 있는 경우 사용자 ID(PK) 가져오기
-        if (authentication != null && authentication.getPrincipal() instanceof FreshBidUserDetails) {
+        if (authentication != null
+            && authentication.getPrincipal() instanceof FreshBidUserDetails) {
             currentUser = ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
             log.debug("인증된 사용자 ID: {}", currentUser.getId());
         } else {
