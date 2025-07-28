@@ -1,4 +1,4 @@
-package FreshBid.back.dto.Product;
+package FreshBid.back.dto.product;
 
 import FreshBid.back.entity.Product;
 import lombok.Data;
