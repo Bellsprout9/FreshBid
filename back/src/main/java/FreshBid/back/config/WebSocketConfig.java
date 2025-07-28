@@ -27,7 +27,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Bean
     public KurentoClient kurentoClient() {
-        return KurentoClient.create("ws://"+address+":"+port+"/kurento");
+        return KurentoClient.create("ws://localhost:9999/kurento");
     }
 
     @Bean

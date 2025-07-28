@@ -1,38 +1,23 @@
 package FreshBid.back.socket;
 
+import lombok.Data;
 import lombok.Getter;
+import org.kurento.client.Composite;
+import org.kurento.client.HubPort;
 import org.kurento.client.MediaPipeline;
+import org.kurento.client.WebRtcEndpoint;
+import org.springframework.web.socket.WebSocketSession;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Getter
+@Data
 public class LiveRoom {
-    private final Long liveId;
-    private final MediaPipeline pipeline;
-    private UserSession hostSession;
-    private final ConcurrentHashMap<String, UserSession> participants = new ConcurrentHashMap<>();
-
-    public LiveRoom(Long liveId, MediaPipeline pipeline) {
-        this.liveId = liveId;
-        this.pipeline = pipeline;
-    }
-    public void setHostSession(UserSession hostSession) {
-        this.hostSession = hostSession;
-    }
-
-    public void addParticipant(UserSession participant) {
-        participants.put(participant.getSession().getId(), participant);
-    }
-
-    public void removeParticipant(String sessionId) {
-        UserSession p = participants.remove(sessionId);
-        if (p != null) p.release();
-    }
-
-    public void release() {
-        if (hostSession != null) hostSession.release();
-        participants.values().forEach(UserSession::release);
-        participants.clear();
-        pipeline.release();
-    }
+    private WebSocketSession hostSession;
+    private WebRtcEndpoint hostEndpoint;
+    private HubPort hostHubPort;
+    private MediaPipeline pipeline;
+    private Composite composite;
+    private Map<WebSocketSession, UserSession> participants = new HashMap<>();
 }
