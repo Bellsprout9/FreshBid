@@ -1,70 +1,64 @@
 package FreshBid.back.controller;
 
-import FreshBid.back.dto.Product.ProductRequestDto;
-import FreshBid.back.dto.Product.ProductResponseDto;
+import FreshBid.back.dto.product.ProductRequestDto;
+import FreshBid.back.dto.product.ProductResponseDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
-import FreshBid.back.entity.Product;
-import FreshBid.back.entity.User;
-import FreshBid.back.service.ProductService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.*;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 
-@RestController
+@Tag(name = "API 도메인 이름", description = "API 도메인 설명")
 @RequestMapping("/products")
-@RequiredArgsConstructor
-public class ProductController {
+public interface ProductController {
 
-    private final ProductService productService;
-
-    private User getCurrentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof FreshBidUserDetails) {
-            return ((FreshBidUserDetails) authentication.getPrincipal()).getUser();
-        } else {
-            throw new RuntimeException("인증된 사용자가 없습니다.");
-        }
-    }
     // ✅ 상품 등록
+    @Operation(summary = "API 동작 이름", description = "API 동작 설명")
+    @ApiResponses(value = {
+        // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
+    })
     @PostMapping
-    public ResponseEntity<Void> createProduct(@RequestBody ProductRequestDto dto) {
-        User currentUser = getCurrentUser(); // 혹은 authentication에서 user정보 추출
-        productService.createProduct(dto, currentUser.getId());
-        return ResponseEntity.ok().build();
-    }
+    ResponseEntity<Void> createProduct(@AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @RequestBody ProductRequestDto dto);
 
     // ✅ 상품 수정
+    @Operation(summary = "API 동작 이름", description = "API 동작 설명")
+    @ApiResponses(value = {
+        // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
+    })
     @PutMapping("/{id}")
-    public ResponseEntity<Void> updateProduct(@PathVariable Long id, @RequestBody ProductRequestDto dto) {
-        productService.updateProduct(id, dto);
-        return ResponseEntity.ok().build();
-    }
+    ResponseEntity<Void> updateProduct(@PathVariable Long id, @RequestBody ProductRequestDto dto);
 
     // ✅ 상품 삭제
+    @Operation(summary = "API 동작 이름", description = "API 동작 설명")
+    @ApiResponses(value = {
+        // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
+    })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
-        productService.deleteProduct(id);
-        return ResponseEntity.ok().build();
-    }
+    ResponseEntity<Void> deleteProduct(@PathVariable Long id);
 
     // ✅ 상품 단건 조회
+    @Operation(summary = "API 동작 이름", description = "API 동작 설명")
+    @ApiResponses(value = {
+        // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
+    })
     @GetMapping("/{id}")
-    public ResponseEntity<ProductResponseDto> getProduct(@PathVariable Long id) {
-        Product product = productService.getProductById(id);
-        return ResponseEntity.ok(ProductResponseDto.toDto(product));
-    }
+    ResponseEntity<ProductResponseDto> getProduct(@PathVariable Long id);
 
     // ✅ 유저별 상품 목록
+    @Operation(summary = "API 동작 이름", description = "API 동작 설명")
+    @ApiResponses(value = {
+        // TODO : API 반환코드, 설명 작성 (Exception 처리 포함)
+    })
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<ProductResponseDto>> getUserProducts(@PathVariable Long userId) {
-        List<Product> products = productService.getProductsByUserId(userId);
-        List<ProductResponseDto> dtos = products.stream()
-                .map(ProductResponseDto::toDto)
-                .toList();
-        return ResponseEntity.ok(dtos);
-    }
+    ResponseEntity<List<ProductResponseDto>> getUserProducts(@PathVariable Long userId);
 }

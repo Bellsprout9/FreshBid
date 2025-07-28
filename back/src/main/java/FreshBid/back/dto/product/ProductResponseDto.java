@@ -1,4 +1,4 @@
-package FreshBid.back.dto.Product;
+package FreshBid.back.dto.product;
 
 import FreshBid.back.entity.Product;
 import lombok.Data;
@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 
 @Data
 public class ProductResponseDto {
+
     private Long id;
     private String name;
     private String origin;
