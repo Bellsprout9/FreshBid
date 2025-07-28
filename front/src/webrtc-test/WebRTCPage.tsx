@@ -17,7 +17,7 @@ const WebRTCPage: React.FC = () => {
   const remoteHostVideoRef = useRef<HTMLVideoElement>(null);
 
   // 호스트가 참가자 화면을 볼 경우 (Kurento가 양방향 연결이므로 가능)
-  const [remoteStreams, setRemoteStreams] = useState<MediaStream[]>([]);
+  // const [remoteStreams, setRemoteStreams] = useState<{id: string | undefined, stream: MediaStream}[]>([]);
 
   const localStreamRef = useRef<MediaStream | null>(null);
 
@@ -45,9 +45,11 @@ const WebRTCPage: React.FC = () => {
         case "startResponse":
           await handleStartResponse(data);
           break;
-
         case "iceCandidate":
           handleRemoteIceCandidate(data);
+          break;
+        case "leaveParticipant":
+          removeParticipant(data);
           break;
 
         case "error":
@@ -73,7 +75,7 @@ const WebRTCPage: React.FC = () => {
   const startLocalMedia = async (isHost: boolean) => {
     const localStream = await navigator.mediaDevices.getUserMedia({
       video: true,
-      audio: true,
+      audio: false,
     });
     localStreamRef.current = localStream;
 
@@ -125,21 +127,28 @@ const WebRTCPage: React.FC = () => {
     // 서버에서 온 트랙(=상대방 미디어 스트림)
     pc.ontrack = (event) => {
       console.log("🎥 Remote stream received from server");
-
-      if (role === "host") {
-        // 호스트 → 참가자들의 영상이 올 수 있음
-        setRemoteStreams((prev) => [...prev, event.streams[0]]);
-      } else {
-        // 참가자 → 호스트 영상 1개만
+      const stream = event.streams[0];
+      // if (role === "host") {
+      //   const newStream = event.streams[0];
+      //   console.log("📥 ontrack fired - stream.id:", newStream.id);
+      //   setRemoteStreams((prev) => {
+      //     const alreadyExists = prev.some(p => p.stream.id === newStream.id);
+      //     if (!alreadyExists) {
+      //       return [...prev, { id: newStream.id, stream: newStream }];
+      //     }
+      //     return prev;
+      //   });
+      // } else {
+      //   // 참가자 → 호스트 영상 1개만
         if (remoteHostVideoRef.current) {
-          remoteHostVideoRef.current.srcObject = event.streams[0];
+          remoteHostVideoRef.current.srcObject = stream;
         }
-      }
+      // }
     };
 
     return pc;
   };
-
+  
   /** ✅ 서버가 보낸 SDP Answer 처리 */
   const handleStartResponse = async (data: any) => {
     const pc = pcRef.current;
@@ -182,8 +191,14 @@ const WebRTCPage: React.FC = () => {
       localStreamRef.current = null;
     }
 
-    setRemoteStreams([]);
+    remoteHostVideoRef.current = null;
   };
+
+  const removeParticipant = (data: any) => {
+    // if(role === "host") {
+    //   setRemoteStreams(prev => prev.filter(p => p.id !== data.userId));
+    // }
+  }
 
   return (
     <div style={{ padding: "20px" }}>
@@ -204,9 +219,9 @@ const WebRTCPage: React.FC = () => {
         </div>
 
         {/* 참가자가 보는 호스트 화면 */}
-        {role !== "host" && (
+        {/* {role !== "host" && ( */}
           <div>
-            <h3>Host Video</h3>
+            <h3>Remote Video</h3>
             <video
               ref={remoteHostVideoRef}
               autoPlay
@@ -214,27 +229,29 @@ const WebRTCPage: React.FC = () => {
               style={{ width: "300px", border: "2px solid blue" }}
             />
           </div>
-        )}
+        {/* )} */}
 
         {/* 호스트가 참가자들의 화면을 보는 경우 */}
-        {role === "host" && (
+        {/* {role === "host" && (
           <div>
             <h3>Participants</h3>
             <div style={{ display: "grid", gap: "10px" }}>
-              {remoteStreams.map((stream, idx) => (
+              {remoteStreams.map(({ id, stream }) => (
                 <video
-                  key={idx}
+                  key={id}
                   autoPlay
                   playsInline
                   style={{ width: "200px", border: "2px solid red" }}
                   ref={(el) => {
-                    if (el) el.srcObject = stream;
+                    if (el && el.srcObject !== stream) {
+                      el.srcObject = stream;
+                    }
                   }}
                 />
               ))}
             </div>
           </div>
-        )}
+        )} */}
       </div>
 
       <button onClick={leaveRoom}>Leave Room</button>
