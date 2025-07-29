@@ -10,7 +10,7 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean;
 
-@Configuration
+// @Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
@@ -40,6 +40,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(signalingHandler(), "/call")
-                .setAllowedOrigins("*"); ;
+                .setAllowedOrigins("*");
+        ;
     }
 }
