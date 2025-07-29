@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import InquiryCard from "./InquiryCard";
 
 type InquiryData = {
+<<<<<<< HEAD
 	no: number;
 	title: string;
 	content?: string;
@@ -13,6 +14,20 @@ type InquiryData = {
 	replyAuthor?: string;
 	replyDate?: string;
 };
+=======
+  no: number
+  title: string
+  content?: string
+  isPrivate: boolean
+  writer_id: number
+  writer_nickname: string
+  date: string
+  hasReply?: boolean
+  replyContent?: string
+  replyAuthor?: string
+  replyDate?: string
+}
+>>>>>>> 82cc8d9 (Front/Data)
 
 type InquiryProps = {
 	newInquiry?: InquiryData;
@@ -21,6 +36,7 @@ type InquiryProps = {
 const Inquiry = ({ newInquiry }: InquiryProps) => {
 	const { id } = useParams();
 
+<<<<<<< HEAD
 	const defaultInquiries: InquiryData[] = [
 		{
 			no: 1,
@@ -42,6 +58,9 @@ const Inquiry = ({ newInquiry }: InquiryProps) => {
 			hasReply: false,
 		})),
 	];
+=======
+  const defaultInquiries: InquiryData[] = []
+>>>>>>> 82cc8d9 (Front/Data)
 
 	const combinedInquiries = newInquiry ? [newInquiry, ...defaultInquiries] : defaultInquiries;
 
@@ -70,6 +89,7 @@ const Inquiry = ({ newInquiry }: InquiryProps) => {
 				<div className="text-center">등록일</div>
 			</div>
 
+<<<<<<< HEAD
 			{/* 문의 카드 목록 */}
 			{combinedInquiries.map((item, i) => (
 				<InquiryCard key={i} {...item} content={item.content ?? ""} />
@@ -77,5 +97,20 @@ const Inquiry = ({ newInquiry }: InquiryProps) => {
 		</div>
 	);
 };
+=======
+      {/* 문의 카드 목록 또는 없음 메시지 */}
+      {combinedInquiries.length === 0 ? (
+        <p className="text-center text-gray-400 mt-6 col-span-full">
+          현재 등록된 문의가 없습니다.
+        </p>
+      ) : (
+        combinedInquiries.map((item, i) => (
+          <InquiryCard key={i} {...item} />
+        ))
+      )}
+    </div>
+  )
+}
+>>>>>>> 82cc8d9 (Front/Data)
 
 export default Inquiry;
