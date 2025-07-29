@@ -53,7 +53,7 @@ public class AuctionServiceImpl implements AuctionService {
     @Transactional(readOnly = true)
     public AuctionResponseDto getAuction(Long auctionId) {
         log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
-        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
+        Auction auction = auctionRepositorySupport.findByIdWithProductsAndUser(auctionId);
         if (auction == null) {
             log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
             throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
@@ -68,7 +68,7 @@ public class AuctionServiceImpl implements AuctionService {
     public void updateAuction(Long sellerId, Long auctionId, AuctionUpdateRequestDto request) {
         // 1. auctionId로 경매 및 상품 조회
         log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
-        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
+        Auction auction = auctionRepositorySupport.findByIdWithProductsAndUser(auctionId);
         if (auction == null) {
             log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
             throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
@@ -105,7 +105,7 @@ public class AuctionServiceImpl implements AuctionService {
     public void deleteAuction(Long sellerId, Long auctionId) {
         // 1. auctionId로 경매 및 상품 조회
         log.debug("경매 및 연관 엔티티 조회 시작 - 경매 ID: {}", auctionId);
-        Auction auction = auctionRepositorySupport.findByIdWithProducts(auctionId);
+        Auction auction = auctionRepositorySupport.findByIdWithProductsAndUser(auctionId);
         if (auction == null) {
             log.warn("경매 조회 실패 - 존재하지 않는 경매 ID: {}", auctionId);
             throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
