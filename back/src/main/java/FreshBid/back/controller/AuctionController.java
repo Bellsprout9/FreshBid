@@ -103,15 +103,14 @@ public interface AuctionController {
 
     @Operation(summary = "입찰 제출", description = "해당 경매에 입찰가를 제출합니다.")
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "입찰 제출 성공"),
-        @ApiResponse(responseCode = "400", description = "잘못된 입찰 데이터 (유효성 검증 실패 등)"),
+        @ApiResponse(responseCode = "201", description = "입찰 제출 성공"),
+        @ApiResponse(responseCode = "400", description = "잘못된 입찰 데이터 (입찰 가격이 현재 최고가보다 낮음 등)"),
         @ApiResponse(responseCode = "403", description = "입찰 권한 없음 (구매자가 아님 / 경매 진행중이 아님 등)"),
         @ApiResponse(responseCode = "404", description = "존재하지 않는 경매"),
-        @ApiResponse(responseCode = "409", description = "입찰 가격이 현재 최고가보다 낮음"),
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
     @PostMapping("/{auctionId}/bid")
-    ResponseEntity<CommonResponse<BidResponseDto>> createBid(
+    ResponseEntity<CommonResponse<Void>> createBid(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId,
         @Valid @RequestBody BidRequestDto bidRequestDto);

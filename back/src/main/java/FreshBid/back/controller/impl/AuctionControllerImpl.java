@@ -5,7 +5,6 @@ import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import FreshBid.back.dto.bid.BidRequestDto;
-import FreshBid.back.dto.bid.BidResponseDto;
 import FreshBid.back.dto.bid.BidStatusDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.FreshBidUserDetails;
@@ -15,6 +14,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -121,21 +121,20 @@ public class AuctionControllerImpl implements AuctionController {
 
     @Override
     @PostMapping("/{auctionId}/bid")
-    public ResponseEntity<CommonResponse<BidResponseDto>> createBid(
+    public ResponseEntity<CommonResponse<Void>> createBid(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId,
         @Valid @RequestBody BidRequestDto bidRequestDto) {
 
         log.info("입찰 제출 요청 - 경매 ID: {}, 사용자: {}, 입찰가: {}",
-            auctionId, userDetails.getUsername(), bidRequestDto.getBidPrice());
+            auctionId, userDetails.getUser().getId(), bidRequestDto.getBidPrice());
 
-        BidResponseDto result = bidService.createBid(auctionId, userDetails.getUser().getId(),
-            bidRequestDto);
+        bidService.createBid(auctionId, userDetails.getUser(), bidRequestDto);
 
-        CommonResponse<BidResponseDto> response = CommonResponse.<BidResponseDto>builder()
-            .success(true).message("입찰이 성공적으로 제출되었습니다.").data(result).build();
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+            .success(true).message("입찰이 성공적으로 제출되었습니다.").data(null).build();
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Override

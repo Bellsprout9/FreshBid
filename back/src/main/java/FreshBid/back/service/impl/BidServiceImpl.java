@@ -1,0 +1,157 @@
+package FreshBid.back.service.impl;
+
+import FreshBid.back.dto.bid.BidRequestDto;
+import FreshBid.back.dto.bid.BidResponseDto;
+import FreshBid.back.dto.bid.BidStatusDto;
+import FreshBid.back.entity.Auction;
+import FreshBid.back.entity.AuctionHistory;
+import FreshBid.back.entity.BidRecord;
+import FreshBid.back.entity.User;
+import FreshBid.back.exception.ForbiddenException;
+import FreshBid.back.exception.NotFoundException;
+import FreshBid.back.repository.AuctionHistoryRepository;
+import FreshBid.back.repository.AuctionRepository;
+import FreshBid.back.repository.BidRedisRepository;
+import FreshBid.back.repository.UserRepository;
+import FreshBid.back.service.BidService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BidServiceImpl implements BidService {
+
+    private final BidRedisRepository bidRedisRepository;
+    private final AuctionRepository auctionRepository;
+    private final AuctionHistoryRepository auctionHistoryRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    @Transactional
+    public void createBid(Long auctionId, User user, BidRequestDto bidRequestDto) {
+        log.info("입찰 생성 시작 - 경매 ID: {}, 사용자 ID: {}, 입찰가: {}",
+            auctionId, user.getId(), bidRequestDto.getBidPrice());
+
+        // 1. 경매 존재 및 상태 확인
+        Auction auction = auctionRepository.findById(auctionId)
+            .orElseThrow(() -> new NotFoundException("존재하지 않는 경매입니다."));
+
+        if (auction.getStatus() != Auction.Status.IN_PROGRESS) {
+            throw new ForbiddenException("진행 중인 경매가 아닙니다.");
+        }
+
+        // 2. 현재 최고가 확인
+        BidRecord currentHighest = bidRedisRepository.findTopByAuctionIdOrderByBidPriceDescBidTimeAsc(
+            auctionId);
+        Long currentHighestPrice =
+            currentHighest != null ? currentHighest.getBidPrice() : auction.getStartPrice();
+
+        if (bidRequestDto.getBidPrice() <= currentHighestPrice) {
+            throw new IllegalArgumentException(
+                "입찰가가 현재 최고가보다 높아야 합니다. 현재 최고가: " + currentHighestPrice);
+        }
+
+        // 3. 입찰 레코드 생성 및 저장
+        BidRecord bidRecord = BidRecord.createBid(auctionId, user.getId(), user.getNickname(),
+            bidRequestDto.getBidPrice());
+        String bidId = bidRedisRepository.save(bidRecord).getBidId();
+
+        log.info("입찰 생성 완료 - 입찰 ID: {}", bidId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BidStatusDto getBidStatus(Long auctionId) {
+        log.info("입찰 현황 조회 시작 - 경매 ID: {}", auctionId);
+
+        // 1. 경매 존재 확인
+        Auction auction = auctionRepository.findById(auctionId)
+            .orElseThrow(() -> new NotFoundException("존재하지 않는 경매입니다."));
+
+        // 2. Redis에서 입찰 목록 조회
+        List<BidRecord> bidRecords =
+            bidRedisRepository.findByAuctionIdOrderByBidPriceDescBidTimeAsc(auctionId);
+
+        // 3. 응답 DTO 생성
+        List<BidResponseDto> bidList = bidRecords.stream()
+            .map(this::convertToBidResponseDto)
+            .toList();
+
+        BidResponseDto highestBid = !bidList.isEmpty() ? bidList.get(0) : null;
+        Long currentHighestPrice =
+            highestBid != null ? highestBid.getBidPrice() : auction.getStartPrice();
+
+        BidStatusDto response = BidStatusDto.builder()
+            .auctionId(auctionId)
+            .status(auction.getStatus().name())
+            .currentHighestPrice(currentHighestPrice)
+            .totalBidCount(bidRecords.size())
+            .bidList(bidList)
+            .highestBid(highestBid)
+            .build();
+
+        log.info("입찰 현황 조회 완료 - 총 입찰 수: {}, 최고가: {}", bidRecords.size(), currentHighestPrice);
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public BidResponseDto finalizeBid(Long auctionId) {
+        log.info("경매 낙찰 처리 시작 - 경매 ID: {}", auctionId);
+
+        // 1. 경매 존재 확인
+        Auction auction = auctionRepository.findById(auctionId)
+            .orElseThrow(() -> new NotFoundException("존재하지 않는 경매입니다."));
+
+        // 2. Redis에서 모든 입찰 데이터 조회
+        List<BidRecord> bidRecords = bidRedisRepository.findByAuctionIdOrderByBidPriceDescBidTimeAsc(
+            auctionId);
+
+        if (bidRecords.isEmpty()) {
+            log.info("입찰이 없는 경매 - 경매 ID: {}", auctionId);
+            return null;
+        }
+
+        // 3. 모든 입찰 기록을 MySQL로 이관
+        List<AuctionHistory> auctionHistories = bidRecords.stream()
+            .map(AuctionHistory::fromBidRecord)
+            .toList();
+        auctionHistoryRepository.saveAll(auctionHistories);
+
+        // 4. 최고가 입찰자 낙찰 처리
+        BidRecord highestBid = bidRecords.get(0);
+        AuctionHistory winningBid = AuctionHistory.builder()
+            .auctionId(auctionId)
+            .userId(highestBid.getUserId())
+            .action(AuctionHistory.Action.낙찰)
+            .actionTime(highestBid.getBidTime())
+            .price(highestBid.getBidPrice())
+            .build();
+        auctionHistoryRepository.save(winningBid);
+
+        // 5. Redis 데이터 정리
+        bidRedisRepository.deleteByAuctionId(auctionId);
+
+        // 6. 응답 생성
+        BidResponseDto response = convertToBidResponseDto(highestBid);
+
+        log.info("경매 낙찰 처리 완료 - 낙찰자: {}, 낙찰가: {}", highestBid.getUserNickName(),
+            highestBid.getBidPrice());
+        return response;
+    }
+
+    private BidResponseDto convertToBidResponseDto(BidRecord bidRecord) {
+        return BidResponseDto.builder()
+            .bidId(Long.parseLong(bidRecord.getBidId().split(":")[2])) // timestamp 부분 사용
+            .auctionId(bidRecord.getAuctionId())
+            .userId(bidRecord.getUserId())
+            .userNickName(bidRecord.getUserNickName())
+            .bidPrice(bidRecord.getBidPrice())
+            .bidTime(bidRecord.getBidTime())
+            .build();
+    }
+}
