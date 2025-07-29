@@ -1,6 +1,5 @@
 package FreshBid.back.dto.bid;
 
-import FreshBid.back.dto.live.SellerResponseDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
