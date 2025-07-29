@@ -2,7 +2,7 @@ package FreshBid.back.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
-import lombok.Builder;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @Table(name = "auction_history")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA는 기본 생성자를 필요로 합니다.
+@AllArgsConstructor
 public class AuctionHistory {
 
     @Id
@@ -41,13 +42,5 @@ public class AuctionHistory {
     // 아래 순서대로 정렬되므로 수정시 주의
     public enum AuctionAction {
         입찰, 낙찰, 포기, 결제완료
-    }
-
-    @Builder
-    public AuctionHistory(Auction auction, User user, AuctionAction action, Long price) {
-        this.auction = auction;
-        this.user = user;
-        this.action = action;
-        this.price = price;
     }
 }

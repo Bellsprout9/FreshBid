@@ -1,15 +1,16 @@
 package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.CartController;
+import FreshBid.back.dto.auth.FreshBidUserDetails;
 import FreshBid.back.dto.cart.CartProductDto;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.CartService;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -19,17 +20,12 @@ public class CartControllerImpl implements CartController {
     private final CartService cartService;
 
     @Override
-    public ResponseEntity<CommonResponse<List<CartProductDto>>> getWishlist(String authorizationHeader) {
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            throw new UnauthorizedException("유효하지 않은 토큰 형식입니다.");
-        }
-        String token = authorizationHeader.substring(7);
+    public ResponseEntity<CommonResponse<List<CartProductDto>>> getWishlist(
+            @AuthenticationPrincipal FreshBidUserDetails userDetails) {
 
-        if (token.isBlank()) {
-            throw new UnauthorizedException("토큰 내용이 비어있습니다.");
-        }
+        Long currentUserId = userDetails.getUser().getId();
 
-        List<CartProductDto> cartResponse = cartService.getCartlist(token);
+        List<CartProductDto> cartResponse = cartService.getCartlist(currentUserId);
 
         CommonResponse<List<CartProductDto>> response = CommonResponse.<List<CartProductDto>>builder()
                 .success(true)
