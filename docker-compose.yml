@@ -2,6 +2,7 @@ services:
   backend:
     build: ./back
     image: my-backend:web
+    container_name: backend
     ports:
       - "8088:8088"
     env_file:
@@ -9,14 +10,11 @@ services:
     volumes:
       - ./back/src/main/resources/keys/private.pem:/app/keys/private.pem
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
-  frontend:
-    build: ./front
-    image: my-frontend:web
-    ports:
-      - "10080:80"
   nginx:
-    build: ./front
-    image: my-frontend-nginx:latest
+    build:
+      context: ./front # nginx 설정을 위한 별도 디렉토리 사용
+      dockerfile: Dockerfile
+    image: my-app-nginx:latest
     container_name: nginx
     restart: always
     ports:
@@ -39,7 +37,7 @@ services:
     entrypoint: /bin/sh -c
     command: >
       "trap exit TERM;
-       while :; do sleep 6h & wait $${!}; certbot renew --webroot -w /var/www/certbot --quiet; done"
+      while :; do sleep 6h & wait $${!}; certbot renew --webroot -w /var/www/certbot --quiet; done"
 
 volumes:
   certbot-etc:
