@@ -1,12 +1,16 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
 import { SiKakaotalk } from "react-icons/si";
 import AuthInput from "../../../components/AuthInput";
+import axios from "axios";
 
 interface LoginForm {
   id: string;
   password: string;
 }
+
+
 
 const Login = () => {
   const [form, setForm] = useState<LoginForm>({ id: "", password: "" });
@@ -26,8 +30,35 @@ const Login = () => {
       return;
     }
 
+    const passwordRegEx = /^[A-Za-z0-9]{8,20}$/
+    if (password.match(passwordRegEx) === null) {
+      setError("비밀번호는 영문 또는 숫자 8자 이상 20자 이하로 입력해 주세요.");
+      return;
+    }
+
     console.log("로그인 시도:", form);
-    setError("");
+    // axios로 API 서버에 로그인 POST 요청 보내기
+    axios.post("http://localhost:8080/login", {
+      username: id,
+      password: password,
+    })
+    .then(res => {
+      if (res.status === 200) {
+        setError("");
+        window.alert("로그인 성공");
+        const accessToken = res.headers["Authorization"];
+        console.log(accessToken)
+        // 로컬 스토리지에 토큰 저장해야 함
+        const navigate = useNavigate();
+        navigate('/')
+      } else {
+        setError("아이디 혹은 비밀번호가 올바르지 않습니다.");
+      }
+    })
+    .catch(error => {
+      console.log(error)
+      setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
+    })
   };
 
   const handleSocialLogin = (provider: "google" | "kakao") => {
@@ -75,7 +106,6 @@ const Login = () => {
               name="id"
               value={form.id}
               onChange={handleChange}
-              required
             />
           </div>
 
@@ -86,7 +116,6 @@ const Login = () => {
               type="password"
               value={form.password}
               onChange={handleChange}
-              required
             />
           </div>
 
