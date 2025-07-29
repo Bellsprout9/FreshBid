@@ -35,9 +35,13 @@ services:
       - certbot-webroot:/var/www/certbot
     entrypoint: /bin/sh -c
     command: >
-      "trap exit TERM;
-      while :; do sleep 6h & wait $${!}; certbot renew --webroot -w /var/www/certbot --quiet; done"
-
+      sh -c "
+        sleep 15s;
+        certbot certonly --webroot --webroot-path /var/www/certbot \
+          -d i13a305.p.ssafy.io --email 000parkjs@gmail.com \
+          --agree-tos --no-eff-email --non-interactive --force-renewal || true;
+        while :; do sleep 12h & wait $${!}; certbot renew; done;
+      "
 volumes:
   certbot-etc:
   certbot-webroot:
