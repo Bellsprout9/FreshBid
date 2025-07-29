@@ -1,0 +1,4 @@
+pandas>=2.0
+matplotlib>=3.5
+prophet>=1.1
+openpyxl>=3.1

@@ -1,9 +1,5 @@
-# 4_test.py
-# YOLOv8 경매 손동작 모델 성능 평가 스크립트 (API 버전 호환 최종 수정)
-
 import yaml
 import torch
-import logging
 import pandas as pd
 import cv2
 import random
@@ -24,9 +20,6 @@ EVALUATION_SPLIT = "test"
 
 # =================================================================
 
-# 로깅 설정
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-
 class AuctionHandEvaluator:
     """
     훈련된 경매 손동작 인식 모델의 성능을 평가하고 결과를 시각화합니다.
@@ -41,19 +34,19 @@ class AuctionHandEvaluator:
             raise FileNotFoundError(f"데이터 YAML 파일을 찾을 수 없습니다: {self.data_yaml_path}")
             
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
-        logging.info(f"사용 디바이스: {self.device.upper()}")
+        print(f"사용 디바이스: {self.device.upper()}")
         
         self.model = YOLO(self.model_path)
-        logging.info(f"모델 로드 완료: {self.model_path}")
+        print(f"모델 로드 완료: {self.model_path}")
 
         with self.data_yaml_path.open('r', encoding='utf-8') as f:
             self.data_config = yaml.safe_load(f)
         self.class_names = self.data_config['names']
-        logging.info(f"클래스 정보 로드 완료: {self.class_names}")
+        print(f"클래스 정보 로드 완료: {self.class_names}")
 
     def run_evaluation(self, split='test'):
         """지정된 데이터셋 분할에 대해 모델 성능을 평가합니다."""
-        logging.info(f"===== '{split}' 데이터셋에 대한 모델 평가 시작 =====")
+        print(f"===== '{split}' 데이터셋에 대한 모델 평가 시작 =====")
         
         project_path = "./results"
         run_name = f"{self.model_path.stem}_on_{split}_set"
@@ -64,15 +57,15 @@ class AuctionHandEvaluator:
             project=project_path, name=run_name, exist_ok=True
         )
         
-        logging.info("모델 평가가 완료되었습니다.")
-        logging.info(f"결과 플롯과 JSON 파일이 '{metrics.save_dir}'에 저장되었습니다.")
+        print("모델 평가가 완료되었습니다.")
+        print(f"결과 플롯과 JSON 파일이 '{metrics.save_dir}'에 저장되었습니다.")
         return metrics
 
     def generate_performance_report(self, metrics):
         """
         평가 메트릭을 기반으로 상세한 성능 리포트를 생성합니다. (API 변경 최종 대응)
         """
-        logging.info("\n===== 성능 평가 리포트 =====")
+        print("\n===== 성능 평가 리포트 =====")
         summary = {
             "mAP50-95(B)": f"{metrics.box.map:.4f}",
             "mAP50(B)": f"{metrics.box.map50:.4f}",
@@ -84,14 +77,12 @@ class AuctionHandEvaluator:
         for key, value in summary.items():
             print(f"{key:<15}: {value}")
             
-        # --- 오류 수정 지점 ---
-        # .ap50과 .maps를 메서드가 아닌 속성으로 접근 (괄호 제거)
         report_data = []
         precisions = metrics.box.p
         recalls = metrics.box.r
-        map50s = metrics.box.ap50   # .ap50() -> .ap50
-        map_all = metrics.box.maps  # .maps() -> .maps
-        
+        map50s = metrics.box.ap50   
+        map_all = metrics.box.maps  
+
         for i, name in self.class_names.items():
             report_data.append({
                 'Class': name,
@@ -102,7 +93,6 @@ class AuctionHandEvaluator:
             })
         
         df = pd.DataFrame(report_data)
-        # --- 수정 완료 ---
         
         pd.set_option('display.max_rows', None)
         pd.set_option('display.width', 120)
@@ -122,10 +112,10 @@ def main():
         metrics = evaluator.run_evaluation(split=EVALUATION_SPLIT)
         evaluator.generate_performance_report(metrics)
         
-        logging.info("모든 평가 프로세스가 성공적으로 완료되었습니다.")
+        print("모든 평가 프로세스가 성공적으로 완료되었습니다.")
 
     except (FileNotFoundError, Exception) as e:
-        logging.error(f"오류가 발생했습니다: {e}")
+        print(f"오류가 발생했습니다: {e}")
 
 if __name__ == "__main__":
     main()

@@ -38,10 +38,10 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
   const isEnded = status === 'closed'
 
   const buttonStyle = isLive
-    ? 'bg-orange-500 hover:bg-orange-600 text-white'
+    ? 'bg-red-500 hover:bg-red-600 text-white' // 🔴 라이브 상태
     : isEnded
-    ? 'bg-gray-300 text-white cursor-not-allowed'
-    : 'bg-gray-300 text-white'
+    ? 'bg-green-200 text-green-800 cursor-not-allowed' // ✅ 종료 상태
+    : 'bg-gray-300 text-white' // 예정 상태
 
   const buttonText = isEnded
     ? '종료'

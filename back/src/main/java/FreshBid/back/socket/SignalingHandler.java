@@ -1,0 +1,230 @@
+package FreshBid.back.socket;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import lombok.extern.slf4j.Slf4j;
+import org.kurento.client.*;
+import org.kurento.jsonrpc.JsonUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Slf4j
+public class SignalingHandler extends TextWebSocketHandler {
+
+    private static final Gson gson = new GsonBuilder().create();
+
+    @Autowired
+    private KurentoClient kurento;
+
+    // roomId → liveRoom 매핑
+    private final ConcurrentHashMap<Long, LiveRoom> rooms = new ConcurrentHashMap<>();
+
+    @Override
+    public void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+        JsonObject jsonMessage = gson.fromJson(message.getPayload(), JsonObject.class);
+        log.debug("Incoming message from session '{}': {}", session.getId(), jsonMessage);
+
+        String type = jsonMessage.get("type").getAsString();
+        Long roomId = jsonMessage.get("roomId").getAsLong(); // 방 번호 받기
+
+        switch (type) {
+            case "host":
+                startHost(session, roomId, jsonMessage);
+                break;
+            case "participant":
+                startParticipant(session, roomId, jsonMessage);
+                break;
+            case "onIceCandidate":
+                JsonObject candidate = jsonMessage.getAsJsonObject("candidate");
+                onIceCandidate(session, roomId, candidate);
+                break;
+            case "stop":
+                stop(session, roomId);
+                break;
+            default:
+                log.warn("Unknown message type: {}", type);
+                break;
+        }
+    }
+
+    /**
+     * 경매 주최자(호스트) 시작
+     */
+    public void startHost(WebSocketSession session, Long roomId, JsonObject jsonObject) {
+        String sdpOffer = jsonObject.get("sdpOffer").getAsString();
+        LiveRoom room = new LiveRoom();
+        room.setHostSession(session);
+        room.setPipeline(kurento.createMediaPipeline());
+
+        Composite composite = new Composite.Builder(room.getPipeline()).build();
+        room.setComposite(composite);
+
+        WebRtcEndpoint hostEndpoint = new WebRtcEndpoint.Builder(room.getPipeline()).build();
+        HubPort hostHubPort = new HubPort.Builder(composite).build();
+
+        // Composite → Host 연결
+        hostHubPort.connect(hostEndpoint);
+
+        room.setHostEndpoint(hostEndpoint);
+        room.setHostHubPort(hostHubPort);
+
+        hostEndpoint.addIceCandidateFoundListener(event -> {
+            JsonObject response = new JsonObject();
+            response.addProperty("type", "iceCandidate");
+            response.add("candidate", JsonUtils.toJsonObject(event.getCandidate()));
+            sendMessage(session, response);
+        });
+
+        String sdpAnswer = hostEndpoint.processOffer(sdpOffer);
+
+        JsonObject response = new JsonObject();
+        response.addProperty("type", "startResponse");
+        response.addProperty("sdpAnswer", sdpAnswer);
+        sendMessage(session, response);
+        hostEndpoint.gatherCandidates();
+
+        rooms.put(roomId, room);
+    }
+
+    /**
+     * 참가자 시작
+     */
+    public void startParticipant(WebSocketSession session, Long roomId, JsonObject jsonMessage) throws IOException {
+        LiveRoom room = rooms.get(roomId);
+        if (room == null || room.getHostSession() == null) {
+            JsonObject response = new JsonObject();
+            response.addProperty("type", "error");
+            response.addProperty("message", "No host available in room.");
+            sendMessage(session, response);
+            return;
+        }
+
+        MediaPipeline pipeline = room.getPipeline();
+        WebRtcEndpoint participantEndpoint = new WebRtcEndpoint.Builder(pipeline).build();
+        HubPort participantHubPort = new HubPort.Builder(room.getComposite()).build();
+
+        // 참가자의 WebRtcEndpoint → Composite로 전송
+        participantEndpoint.connect(participantHubPort);
+
+        participantEndpoint.addIceCandidateFoundListener(event -> {
+            JsonObject response = new JsonObject();
+            response.addProperty("type", "iceCandidate");
+            response.add("candidate", JsonUtils.toJsonObject(event.getCandidate()));
+            sendMessage(session, response);
+        });
+
+        String sdpOffer = jsonMessage.get("sdpOffer").getAsString();
+        String sdpAnswer = participantEndpoint.processOffer(sdpOffer);
+
+        // ✅ 호스트의 WebRtcEndpoint → 참가자에게 연결
+        WebRtcEndpoint hostWebRtc = room.getHostEndpoint();
+        hostWebRtc.connect(participantEndpoint);  // 핵심: 호스트 미디어를 참가자에게 보냄
+
+        JsonObject response = new JsonObject();
+        response.addProperty("type", "startResponse");
+        response.addProperty("sdpAnswer", sdpAnswer);
+        sendMessage(session, response);
+        participantEndpoint.gatherCandidates();
+
+        // 참가자 정보를 저장
+        room.getParticipants().put(session, new UserSession(session, session.getId(), participantEndpoint, participantHubPort));
+
+        // 호스트에게 새 참가자 알림
+        JsonObject notifyHost = new JsonObject();
+        notifyHost.addProperty("type", "newParticipantArrived");
+        notifyHost.addProperty("userId", session.getId());
+        sendMessage(room.getHostSession(), notifyHost);
+    }
+
+    /**
+     * ICE Candidate 처리
+     */
+    private void onIceCandidate(WebSocketSession session, Long roomId, JsonObject candidateJson) {
+        LiveRoom room = rooms.get(roomId);
+        if (room == null) return;
+
+        IceCandidate candidate = new IceCandidate(
+                candidateJson.get("candidate").getAsString(),
+                candidateJson.get("sdpMid").getAsString(),
+                candidateJson.get("sdpMLineIndex").getAsInt()
+        );
+
+        if (session.equals(room.getHostSession())) {
+            room.getHostEndpoint().addIceCandidate(candidate);
+        } else {
+            UserSession ps = room.getParticipants().get(session);
+            if (ps != null) {
+                ps.getWebRtcEndpoint().addIceCandidate(candidate);
+            }
+        }
+    }
+
+    /**
+     * 연결 종료 처리
+     */
+    public void stop(WebSocketSession session, Long roomId) {
+        LiveRoom room = rooms.get(roomId);
+        if (room == null) return;
+
+        if (session.equals(room.getHostSession())) {
+            // 호스트 종료
+            room.getParticipants().keySet().forEach(s -> {
+                JsonObject stopMsg = new JsonObject();
+                stopMsg.addProperty("type", "leaveParticipant");
+                sendMessage(s, stopMsg);
+            });
+            room.getPipeline().release();
+            rooms.remove(roomId);
+        } else {
+            // 참가자 종료
+            UserSession ps = room.getParticipants().remove(session);
+            if (ps != null) {
+                // 연결 해제
+                ps.getHubPort().disconnect(ps.getWebRtcEndpoint());
+
+                // HubPort도 release 해야 Composite에서 제거됨
+                ps.getHubPort().release();
+                ps.getWebRtcEndpoint().release();
+
+                JsonObject notifyHost = new JsonObject();
+                notifyHost.addProperty("type", "leaveParticipant");
+                notifyHost.addProperty("userId", ps.getUserId());
+                sendMessage(room.getHostSession(), notifyHost);
+            }
+
+        }
+    }
+
+    private void sendIceCandidate(WebSocketSession session, IceCandidateFoundEvent event) {
+        if (!session.isOpen()) {
+            log.warn("Skipping ICE candidate because session is closed");
+            return;
+        }
+        JsonObject response = new JsonObject();
+        response.addProperty("type", "iceCandidate");
+        JsonObject candidate = JsonUtils.toJsonObject(event.getCandidate());
+        response.add("candidate", candidate);
+        sendMessage(session, response);
+    }
+
+    private void sendMessage(WebSocketSession session, JsonObject message) {
+        try {
+            if (session.isOpen()) {
+                synchronized (session) { // 동기화로 동시에 write 방지
+                    session.sendMessage(new TextMessage(message.toString()));
+                }
+            } else {
+                log.warn("❌ WebSocket session already closed, skipping message");
+            }
+        } catch (IOException e) {
+            log.error("Error sending message", e);
+        }
+    }
+}
