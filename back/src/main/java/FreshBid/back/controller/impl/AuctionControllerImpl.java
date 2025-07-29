@@ -4,22 +4,23 @@ import FreshBid.back.controller.AuctionController;
 import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
+import FreshBid.back.dto.bid.BidRequestDto;
+import FreshBid.back.dto.bid.BidResponseDto;
+import FreshBid.back.dto.bid.BidStatusDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.FreshBidUserDetails;
-import FreshBid.back.entity.User;
-import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.AuctionService;
+import FreshBid.back.service.BidService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auction")
 public class AuctionControllerImpl implements AuctionController {
 
+    private final BidService bidService;
     private final AuctionService auctionService;
 
     @Override
@@ -96,6 +98,58 @@ public class AuctionControllerImpl implements AuctionController {
 
         CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
             .message("경매 삭제에 성공했습니다.").data(null).build();
+        return ResponseEntity.ok(response);
+    }
+
+    // TODO : 경매 시작 구현
+    @Override
+    @PostMapping("{auctionId}/start")
+    public ResponseEntity<CommonResponse<Void>> startAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("auctionId") Long auctionId) {
+        return null;
+    }
+
+    // TODO : 경매 종료 구현
+    @Override
+    @PostMapping("/{auctionId}/end")
+    public ResponseEntity<CommonResponse<Void>> endAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("auctionId") Long auctionId) {
+        return null;
+    }
+
+    @Override
+    @PostMapping("/{auctionId}/bid")
+    public ResponseEntity<CommonResponse<BidResponseDto>> createBid(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("auctionId") Long auctionId,
+        @Valid @RequestBody BidRequestDto bidRequestDto) {
+
+        log.info("입찰 제출 요청 - 경매 ID: {}, 사용자: {}, 입찰가: {}",
+            auctionId, userDetails.getUsername(), bidRequestDto.getBidPrice());
+
+        BidResponseDto result = bidService.createBid(auctionId, userDetails.getUser().getId(),
+            bidRequestDto);
+
+        CommonResponse<BidResponseDto> response = CommonResponse.<BidResponseDto>builder()
+            .success(true).message("입찰이 성공적으로 제출되었습니다.").data(result).build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    @GetMapping("/{auctionId}/bid")
+    public ResponseEntity<CommonResponse<BidStatusDto>> getAllBids(
+        @PathVariable("auctionId") Long auctionId) {
+
+        log.info("입찰 현황 조회 요청 - 경매 ID: {}", auctionId);
+
+        BidStatusDto result = bidService.getBidStatus(auctionId);
+
+        CommonResponse<BidStatusDto> response = CommonResponse.<BidStatusDto>builder()
+            .success(true).message("입찰 현황을 성공적으로 조회하였습니다.").data(result).build();
+
         return ResponseEntity.ok(response);
     }
 }
