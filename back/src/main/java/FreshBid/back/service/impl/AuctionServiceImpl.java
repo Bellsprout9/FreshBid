@@ -89,8 +89,9 @@ public class AuctionServiceImpl implements AuctionService {
         validateAuctionRequest(request, sellerId);
 
         // 4. 새로운 정보로 경매 수정
-        auction.setStartPrice(request.getStartPrice());
-        auction.setAmount(request.getAmount());
+        auction.setStartPrice(
+            request.getStartPrice() == 0 ? auction.getStartPrice() : request.getStartPrice());
+        auction.setAmount(request.getAmount() == 0 ? auction.getAmount() : request.getAmount());
 
         // 상태 업데이트 (null이면 무시)
         Optional.ofNullable(request.getStatus()).ifPresent(auction::setStatus);

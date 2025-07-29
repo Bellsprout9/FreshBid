@@ -8,6 +8,7 @@ import FreshBid.back.dto.bid.BidRequestDto;
 import FreshBid.back.dto.bid.BidStatusDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.FreshBidUserDetails;
+import FreshBid.back.entity.Auction.Status;
 import FreshBid.back.service.AuctionService;
 import FreshBid.back.service.BidService;
 import jakarta.validation.Valid;
@@ -107,7 +108,18 @@ public class AuctionControllerImpl implements AuctionController {
     public ResponseEntity<CommonResponse<Void>> startAuction(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId) {
-        return null;
+        log.info("경매 시작 요청 - 경매 ID: {}", auctionId);
+
+        Long currentUserId = userDetails.getUser().getId();
+        AuctionUpdateRequestDto auctionUpdateRequestDto = new AuctionUpdateRequestDto();
+        auctionUpdateRequestDto.setStatus(Status.IN_PROGRESS);
+
+        auctionService.updateAuction(currentUserId, auctionId, auctionUpdateRequestDto);
+        log.debug("경매 시작 완료 - 경매 ID: {}", auctionId);
+
+        CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
+            .message("경매 시작에 성공했습니다.").data(null).build();
+        return ResponseEntity.ok(response);
     }
 
     // TODO : 경매 종료 구현
