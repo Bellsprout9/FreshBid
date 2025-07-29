@@ -23,7 +23,7 @@ FROM nginx:1.25-alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 # Nginx 포트 노출
-EXPOSE 10080
+EXPOSE 80
 
 # 컨테이너 시작 시 Nginx 실행
 CMD ["nginx", "-g", "daemon off;"]

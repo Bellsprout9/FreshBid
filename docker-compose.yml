@@ -13,4 +13,4 @@ services:
     build: ./front
     image: my-frontend:web
     ports:
-      - "80:80"
+      - "10080:80"
