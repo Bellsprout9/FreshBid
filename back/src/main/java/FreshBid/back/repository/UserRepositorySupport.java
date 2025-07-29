@@ -19,13 +19,20 @@ public class UserRepositorySupport extends QuerydslRepositorySupport {
 
     public User findByUsername(String username) {
         return queryFactory.selectFrom(user)
-            .where(user.username.eq(username))
-            .fetchOne();
+                .where(user.username.eq(username))
+                .fetchOne();
+    }
+
+    public User findById(Long userId) {
+        return queryFactory.selectFrom(user)
+                .where(user.id.eq(
+                        userId))
+                .fetchOne();
     }
 
     public User findByNickname(String nickname) {
         return queryFactory.selectFrom(user)
-            .where(user.nickname.eq(nickname))
-            .fetchOne();
+                .where(user.nickname.eq(nickname))
+                .fetchOne();
     }
 }
