@@ -9,6 +9,8 @@ import Register from './pages/Accounts/Register'
 import Mypage from './pages/Accounts/Mypage'
 import Detail from './pages/Auction/Detail'
 import LiveAuction from './pages/Live/LiveAuction'
+import RoomList from '../webrtc-test/RoomList'
+import WebRTCPage from '../webrtc-test/WebRTCPage'
 import SellerDetail from './pages/Seller/SellerDetail'
 import InquiryDetail from './pages/Seller/InquiryDetail'
 import InquiryCreate from './pages/Seller/InquiryCreate'
@@ -59,6 +61,13 @@ const router = createBrowserRouter([
     element: < SellerDetail/>
     },
     {
+      path: '/webrtc/intro',
+      element: <RoomList />
+    },
+    {
+      path: '/webrtc/:id',
+      element: <WebRTCPage />
+    },
       path: '/Inquiry/detail/:id',
       element: < InquiryDetail />
     },
