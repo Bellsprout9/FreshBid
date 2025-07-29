@@ -29,7 +29,7 @@ public class SignalingHandler extends TextWebSocketHandler {
     @Override
     public void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
         JsonObject jsonMessage = gson.fromJson(message.getPayload(), JsonObject.class);
-        log.info("Incoming message from session '{}': {}", session.getId(), jsonMessage);
+        log.debug("Incoming message from session '{}': {}", session.getId(), jsonMessage);
 
         String type = jsonMessage.get("type").getAsString();
         Long roomId = jsonMessage.get("roomId").getAsLong(); // 방 번호 받기
@@ -186,7 +186,11 @@ public class SignalingHandler extends TextWebSocketHandler {
             // 참가자 종료
             UserSession ps = room.getParticipants().remove(session);
             if (ps != null) {
+                // 연결 해제
                 ps.getHubPort().disconnect(ps.getWebRtcEndpoint());
+
+                // HubPort도 release 해야 Composite에서 제거됨
+                ps.getHubPort().release();
                 ps.getWebRtcEndpoint().release();
 
                 JsonObject notifyHost = new JsonObject();
@@ -194,6 +198,7 @@ public class SignalingHandler extends TextWebSocketHandler {
                 notifyHost.addProperty("userId", ps.getUserId());
                 sendMessage(room.getHostSession(), notifyHost);
             }
+
         }
     }
 
