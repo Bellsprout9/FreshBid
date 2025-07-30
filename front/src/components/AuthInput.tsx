@@ -21,6 +21,10 @@ const AuthInput: React.FC<AuthInputProps> = ({
     <div>
       <label htmlFor={name} className="block text-sm font-medium text-gray-700">
         {label}
+        <span className="text-red-500">
+        {required === true ? "*" : null}
+        </span>
+        
       </label>
       <input
         id={name}
