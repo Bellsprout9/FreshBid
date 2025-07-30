@@ -32,6 +32,18 @@ public class BidServiceImpl implements BidService {
 
     @Override
     @Transactional
+    public void createBid(Long auctionId, Long userId, Long bidPrice) {
+        User user = userRepository.findById(userId).orElseThrow(() -> {
+                log.warn("존재하지 않는 사용자 - 사용자 ID: {}", userId);
+                return new NotFoundException("존재하지 않는 사용자입니다");
+            }
+        );
+        BidRequestDto bidRequestDto = new BidRequestDto(bidPrice);
+        createBid(auctionId, user, bidRequestDto);
+    }
+
+    @Override
+    @Transactional
     public void createBid(Long auctionId, User user, BidRequestDto bidRequestDto) {
         log.info("입찰 생성 시작 - 경매 ID: {}, 사용자 ID: {}, 입찰가: {}",
             auctionId, user.getId(), bidRequestDto.getBidPrice());
@@ -65,16 +77,20 @@ public class BidServiceImpl implements BidService {
 
     @Override
     @Transactional(readOnly = true)
-    public BidStatusDto getBidStatus(Long auctionId) {
-        log.info("입찰 현황 조회 시작 - 경매 ID: {}", auctionId);
+    public BidStatusDto getBidStatus(Long auctionId, int limit) {
+        log.info("입찰 현황 조회 시작 - 경매 ID: {}, 제한: {}", auctionId, limit);
 
         // 1. 경매 존재 확인
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new NotFoundException("존재하지 않는 경매입니다."));
 
         // 2. Redis에서 입찰 목록 조회
-        List<BidRecord> bidRecords = bidRedisRepositorySupport.getAllBidsByAuctionId(auctionId);
-
+        List<BidRecord> bidRecords;
+        if (limit == 0) {
+            bidRecords = bidRedisRepositorySupport.getAllBidsByAuctionId(auctionId);
+        } else {
+            bidRecords = bidRedisRepositorySupport.getTopBids(auctionId, limit);
+        }
         // 3. 응답 DTO 생성
         List<BidResponseDto> bidList = bidRecords.stream()
             .map(this::convertToBidResponseDto)
@@ -88,12 +104,11 @@ public class BidServiceImpl implements BidService {
             .auctionId(auctionId)
             .status(auction.getStatus().name())
             .currentHighestPrice(currentHighestPrice)
-            .totalBidCount(bidRecords.size())
             .bidList(bidList)
             .highestBid(highestBid)
             .build();
 
-        log.info("입찰 현황 조회 완료 - 총 입찰 수: {}, 최고가: {}", bidRecords.size(), currentHighestPrice);
+        log.info("입찰 현황 조회 완료 - 조회한 입찰 수: {}, 최고가: {}", bidRecords.size(), currentHighestPrice);
         return response;
     }
 

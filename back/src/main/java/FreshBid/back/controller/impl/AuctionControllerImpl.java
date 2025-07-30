@@ -169,9 +169,9 @@ public class AuctionControllerImpl implements AuctionController {
     public ResponseEntity<CommonResponse<BidStatusDto>> getAllBids(
         @PathVariable("auctionId") Long auctionId) {
 
-        log.info("입찰 현황 조회 요청 - 경매 ID: {}", auctionId);
+        log.info("전체 입찰 현황 조회 요청 - 경매 ID: {}", auctionId);
 
-        BidStatusDto result = bidService.getBidStatus(auctionId);
+        BidStatusDto result = bidService.getBidStatus(auctionId, 0);
 
         CommonResponse<BidStatusDto> response = CommonResponse.<BidStatusDto>builder()
             .success(true).message("입찰 현황을 성공적으로 조회하였습니다.").data(result).build();

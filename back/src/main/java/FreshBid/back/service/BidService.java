@@ -7,9 +7,11 @@ import FreshBid.back.entity.User;
 
 public interface BidService {
 
+    void createBid(Long auctionId, Long userId, Long bidPrice);
+
     void createBid(Long auctionId, User user, BidRequestDto bidRequestDto);
 
-    BidStatusDto getBidStatus(Long auctionId);
+    BidStatusDto getBidStatus(Long auctionId, int limit);
 
     BidResponseDto finalizeBid(Long auctionId);
 }

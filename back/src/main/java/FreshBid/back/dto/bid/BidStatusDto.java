@@ -24,9 +24,6 @@ public class BidStatusDto {
     @Schema(description = "현재 최고 입찰가 (원)", example = "75000")
     private Long currentHighestPrice;
 
-    @Schema(description = "전체 입찰 횟수", example = "15")
-    private Integer totalBidCount;
-
     @Schema(description = "입찰 목록")
     private List<BidResponseDto> bidList;
 

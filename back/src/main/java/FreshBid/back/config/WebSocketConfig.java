@@ -41,6 +41,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(signalingHandler(), "/call")
                 .setAllowedOrigins("*");
-        ;
+        registry.addHandler(signalingHandler(), "/ws/bid")
+            .setAllowedOrigins("*");
     }
 }
