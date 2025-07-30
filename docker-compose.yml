@@ -1,11 +1,16 @@
 services:
   backend:
     build: ./back
-    image: my-backend:local
+    image: my-backend:web
     ports:
       - "8088:8088"
+    env_file:
+      - ./back/.env
+    volumes:
+      - ./back/src/main/resources/keys/private.pem:/app/keys/private.pem
+      - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
   frontend:
     build: ./front
-    image: my-frontend:local
+    image: my-frontend:web
     ports:
       - "80:80"
