@@ -20,8 +20,8 @@ services:
 
   nginx:
     build:
-      context: .
-      dockerfile: nginx/Dockerfile
+      context: ./nginx
+      dockerfile: Dockerfile
     image: nginx:latest
     container_name: nginx
     restart: always
