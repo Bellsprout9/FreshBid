@@ -36,7 +36,6 @@ services:
     entrypoint: /bin/sh -c
     command: >
       sh -c "
-        sleep 15s;
         certbot certonly --webroot --webroot-path /var/www/certbot \
           -d i13a305.p.ssafy.io --email 000parkjs@gmail.com \
           --agree-tos --no-eff-email --non-interactive --force-renewal || true;
