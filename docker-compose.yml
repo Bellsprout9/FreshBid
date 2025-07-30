@@ -28,6 +28,9 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    external_links:
+      - jenkins:jenkins
+      - portainer:portainer
     volumes:
       - certbot-etc:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot
