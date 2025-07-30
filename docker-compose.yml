@@ -12,27 +12,23 @@ services:
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
 
   init-certs:
-    image: alpine/openssl
+    image: alpine:latest
     container_name: init-certs
     volumes:
       - certbot-etc:/etc/letsencrypt
-    command: >
-      sh -c "
+    command: /bin/sh -c "
+      apk update &&
+      apk add --no-cache openssl &&
       mkdir -p /etc/letsencrypt/live/i13a305.p.ssafy.io &&
       if [ ! -f /etc/letsencrypt/live/i13a305.p.ssafy.io/fullchain.pem ]; then
-        openssl req -x509 -nodes -days 365 -newkey rsa:2048 
-        -keyout /etc/letsencrypt/live/i13a305.p.ssafy.io/privkey.pem 
-        -out /etc/letsencrypt/live/i13a305.p.ssafy.io/fullchain.pem 
-        -subj '/C=KR/ST=Seoul/L=Seoul/O=Temp/CN=i13a305.p.ssafy.io'
+      openssl req -x509 -nodes -days 365 -newkey rsa:2048
+      -keyout /etc/letsencrypt/live/i13a305.p.ssafy.io/privkey.pem
+      -out /etc/letsencrypt/live/i13a305.p.ssafy.io/fullchain.pem
+      -subj '/C=KR/ST=Seoul/L=Seoul/O=Temp/CN=i13a305.p.ssafy.io'
       fi &&
-      echo 'ssl_session_cache shared:le_nginx_SSL:10m;
-      ssl_session_timeout 1440m;
-      ssl_session_tickets off;
-      ssl_protocols TLSv1.2 TLSv1.3;
-      ssl_prefer_server_ciphers off;
-      ssl_ciphers \"ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256\";' > /etc/letsencrypt/options-ssl-nginx.conf &&
-            openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
-            "
+      echo 'ssl_session_cache shared:le_nginx_SSL:10m;' > /etc/letsencrypt/options-ssl-nginx.conf &&
+      openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
+      "
 
   nginx:
     build:
