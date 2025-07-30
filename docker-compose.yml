@@ -10,23 +10,33 @@ services:
     volumes:
       - ./back/src/main/resources/keys/private.pem:/app/keys/private.pem
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
-  init-letsencrypt:
-    image: certbot/certbot
-    container_name: init-letsencrypt
+
+  init-certs:
+    image: alpine/openssl
+    container_name: init-certs
     volumes:
       - certbot-etc:/etc/letsencrypt
-    entrypoint: /bin/sh
-    command: -c "mkdir -p /etc/letsencrypt &&
+    command: >
+      sh -c "
+      mkdir -p /etc/letsencrypt/live/i13a305.p.ssafy.io &&
+      if [ ! -f /etc/letsencrypt/live/i13a305.p.ssafy.io/fullchain.pem ]; then
+        openssl req -x509 -nodes -days 365 -newkey rsa:2048 
+        -keyout /etc/letsencrypt/live/i13a305.p.ssafy.io/privkey.pem 
+        -out /etc/letsencrypt/live/i13a305.p.ssafy.io/fullchain.pem 
+        -subj '/C=KR/ST=Seoul/L=Seoul/O=Temp/CN=i13a305.p.ssafy.io'
+      fi &&
       echo 'ssl_session_cache shared:le_nginx_SSL:10m;
       ssl_session_timeout 1440m;
       ssl_session_tickets off;
       ssl_protocols TLSv1.2 TLSv1.3;
       ssl_prefer_server_ciphers off;
       ssl_ciphers \"ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256\";' > /etc/letsencrypt/options-ssl-nginx.conf &&
-      openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048"
+            openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
+            "
+
   nginx:
     build:
-      context: ./front # nginx 설정을 위한 별도 디렉토리 사용
+      context: ./front
       dockerfile: Dockerfile
     image: my-app-nginx:latest
     container_name: nginx
@@ -39,8 +49,7 @@ services:
       - certbot-webroot:/var/www/certbot
     depends_on:
       - backend
-      - certbot
-      - init-letsencrypt
+      - init-certs
 
   certbot:
     image: certbot/certbot
@@ -51,11 +60,13 @@ services:
     entrypoint: /bin/sh -c
     command: >
       sh -c "
-        certbot certonly --webroot --webroot-path /var/www/certbot \
-          -d i13a305.p.ssafy.io --email 000parkjs@gmail.com \
-          --agree-tos --no-eff-email --non-interactive --force-renewal || true;
-        while :; do sleep 12h & wait $${!}; certbot renew; done;
+      sleep 30;
+      certbot certonly --webroot --webroot-path /var/www/certbot \
+      -d i13a305.p.ssafy.io --email 000parkjs@gmail.com \
+      --agree-tos --no-eff-email --non-interactive --force-renewal || true;
+      while :; do sleep 12h & wait $${!}; certbot renew; done;
       "
+
 volumes:
   certbot-etc:
   certbot-webroot:
