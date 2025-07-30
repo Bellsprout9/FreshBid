@@ -28,6 +28,7 @@ public class BidRecord {
 
     private LocalDateTime bidTime; // auction_history.action_time 매핑
 
+    @Builder.Default
     private String action = "입찰"; // auction_history.action 매핑 (기본값: '입찰')
 
     private Integer rank; // 현재 입찰 순위 (Redis에서만 사용)
