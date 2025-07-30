@@ -27,6 +27,7 @@ WORKDIR /app
 
 # 빌드 스테이지('builder')에서 생성된 JAR 파일을 복사해옵니다.
 COPY --from=builder /build/build/libs/*.jar app.jar
+COPY .env ./
 
 # 애플리케이션 포트 노출
 EXPOSE 8088

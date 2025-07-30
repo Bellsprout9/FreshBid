@@ -1,29 +1,22 @@
-# --- 1. 빌드(Build) 스테이지 ---
-# Node.js 이미지를 사용하여 프로젝트 빌드
+# --- 1. 프론트엔드 빌드 스테이지 ---
+# node 이미지를 사용해 프론트엔드 소스코드를 빌드합니다.
 FROM node:18-alpine as builder
-
 WORKDIR /app
 
-# package.json 파일 복사 및 의존성 설치
+# 의존성 관련 파일을 먼저 복사하여 캐시를 활용합니다.
 COPY package.json .
 COPY package-lock.json .
 RUN npm install
 
-# 소스코드 전체 복사
+# 전체 소스코드를 복사하고 빌드를 실행합니다.
 COPY . .
-
-# 프로덕션용으로 빌드
 RUN npm run build
 
-# --- 2. 서비스(Serve) 스테이지 ---
-# Nginx 이미지를 기반으로 새로운 스테이지 시작
-FROM nginx:1.25-alpine
+# --- 2. Nginx 실행 스테이지 ---
+# 최종적으로 사용할 nginx 이미지를 가져옵니다.
+FROM nginx:alpine
 
-# 빌드 스테이지에서 생성된 결과물(정적 파일)을 Nginx의 기본 경로로 복사
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Nginx 포트 노출
-EXPOSE 10080
-
-# 컨테이너 시작 시 Nginx 실행
+EXPOSE 80 443
 CMD ["nginx", "-g", "daemon off;"]
