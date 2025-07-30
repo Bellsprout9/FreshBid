@@ -9,17 +9,22 @@ export default function InquiryCreate() {
   const [content, setContent] = useState("")
   const [isPrivate, setIsPrivate] = useState(false)
 
+  const dummyUser = {
+    writer_id: 1004,
+    writer_nickname: "싸피"
+  }
+
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
-
 
   const handleSubmit = () => {
     const newInquiry = {
       no: Date.now(),
       title,
-      content, 
-      author: "윤승주",
+      content,
+      writer_id: dummyUser.writer_id,
+      writer_nickname: dummyUser.writer_nickname,
       date: new Date().toISOString().slice(0, 10).replace(/-/g, "."),
       isPrivate,
       hasReply: false,
@@ -32,8 +37,6 @@ export default function InquiryCreate() {
       },
     })
   }
-
-
 
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-6">
@@ -71,7 +74,7 @@ export default function InquiryCreate() {
             <span>공개</span>
           </label>
           <label className="flex items-center space-x-1 cursor-pointer">
-          <input
+            <input
               type="radio"
               checked={isPrivate}
               onChange={() => setIsPrivate(true)}

@@ -21,27 +21,7 @@ type InquiryProps = {
 const Inquiry = ({ newInquiry }: InquiryProps) => {
 	const { id } = useParams();
 
-	const defaultInquiries: InquiryData[] = [
-		{
-			no: 1,
-			title: "사과 얼마나 맛있나요?",
-			author: "윤승주",
-			date: "2025.07.18",
-			isPrivate: false,
-			hasReply: true,
-			replyAuthor: "싸피 농장",
-			replyDate: "2025-07-18 12:11:00",
-			replyContent: "돌이 먹다 하나가 죽어도 모를 맛!",
-		},
-		...Array.from({ length: 13 }, (_, i) => ({
-			no: i + 2,
-			title: "사과 얼마나 맛있나요?",
-			author: "윤승주",
-			date: "2025.07.18",
-			isPrivate: true,
-			hasReply: false,
-		})),
-	];
+	const defaultInquiries: InquiryData[] = [];
 
 	const combinedInquiries = newInquiry ? [newInquiry, ...defaultInquiries] : defaultInquiries;
 
@@ -70,10 +50,14 @@ const Inquiry = ({ newInquiry }: InquiryProps) => {
 				<div className="text-center">등록일</div>
 			</div>
 
-			{/* 문의 카드 목록 */}
-			{combinedInquiries.map((item, i) => (
-				<InquiryCard key={i} {...item} content={item.content ?? ""} />
-			))}
+			{/* 문의 카드 목록 또는 비어 있을 경우 문구 */}
+			{combinedInquiries.length === 0 ? (
+				<p className="text-center text-sm text-gray-400 py-4">작성된 문의가 없습니다.</p>
+			) : (
+				combinedInquiries.map((item, i) => (
+					<InquiryCard key={i} {...item} content={item.content ?? ""} />
+				))
+			)}
 		</div>
 	);
 };
