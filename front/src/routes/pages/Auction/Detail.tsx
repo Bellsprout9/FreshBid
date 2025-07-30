@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import ProductCard from "../../../components/ProductCard";
-import CountDownButton from "../../../components/CountDownButton";
+import AuctionCard from "../../../components/Auction/AuctionCard";
+import CountDownButton from "../../../components/Auction/CountDownButton";
 
 type AuctionStatus = "scheduled" | "active" | "closed";
 
@@ -142,7 +142,7 @@ export default function AuctionDetail() {
 				<div className="mt-6 space-y-6">
 					{products.map((product, idx) => (
 						<div key={product.id}>
-							<ProductCard {...product} auctionDate={auction?.auctionDate} />
+							<AuctionCard {...product} auctionDate={auction?.auctionDate} />
 							{idx === products.length - 1 && <hr className="my-6 border-black-300" />}
 						</div>
 					))}
