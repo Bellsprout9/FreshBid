@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import CountDownButton from "./CountDownButton";
+import CountDownButton from "./Auction/CountDownButton";
 
 export type AuctionStatus = "active" | "scheduled" | "closed";
 type AuctionCardProps = {

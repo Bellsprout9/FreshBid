@@ -7,7 +7,7 @@ import dayjs from "dayjs"
 type AuctionStatus = "scheduled" | "active" | "closed"
 
 type Auction = {
-  id: number
+  auctionId: number
   startPrice: number
   currentPrice: number
   likeCount: number
@@ -38,7 +38,7 @@ type Live = {
   auctions: Auction[]
 }
 
-// ✅ 하드코딩된 라이브 데이터
+// ✅ 하드코딩된 라이브 데이터 (auctionId로 수정)
 const dummyLives: Live[] = [
   {
     id: 1,
@@ -48,7 +48,7 @@ const dummyLives: Live[] = [
     seller: { sellerId: 301, nickname: "박봉팔" },
     auctions: [
       {
-        id: 100,
+        auctionId: 100,
         startPrice: 20000,
         currentPrice: 27500,
         likeCount: 12,
@@ -73,7 +73,7 @@ const dummyLives: Live[] = [
     seller: { sellerId: 302, nickname: "이사과" },
     auctions: [
       {
-        id: 101,
+        auctionId: 101,
         startPrice: 15000,
         currentPrice: 18000,
         likeCount: 8,
@@ -98,7 +98,7 @@ const dummyLives: Live[] = [
     seller: { sellerId: 303, nickname: "김치왕" },
     auctions: [
       {
-        id: 102,
+        auctionId: 102,
         startPrice: 10000,
         currentPrice: 10000,
         likeCount: 3,
@@ -123,7 +123,7 @@ const dummyLives: Live[] = [
     seller: { sellerId: 304, nickname: "배사랑" },
     auctions: [
       {
-        id: 103,
+        auctionId: 103,
         startPrice: 22000,
         currentPrice: 22000,
         likeCount: 5,
@@ -141,7 +141,6 @@ const dummyLives: Live[] = [
     ]
   }
 ]
-
 
 export default function LiveDetail() {
   const { id } = useParams<{ id: string }>()
@@ -212,9 +211,9 @@ export default function LiveDetail() {
           <h2 className="text-xl font-bold text-gray-900">{live.title}</h2>
 
           <CountDownButton
-            auctionDate={live.startDate} 
+            auctionDate={live.startDate}
             status={liveStatus}
-            auctionId={live.id}         
+            auctionId={live.id}
           />
         </div>
 
@@ -231,7 +230,7 @@ export default function LiveDetail() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
           {live.auctions.map((auction) => (
             <AuctionCard
-              key={auction.id}
+              key={auction.auctionId}
               auctionDate={auction.startTime}
               imageUrl={auction.product.imageUrl}
               name={auction.product.title}

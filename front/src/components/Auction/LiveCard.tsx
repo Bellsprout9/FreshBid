@@ -3,7 +3,7 @@ import dayjs from "dayjs"
 import CountDownButton from "./CountDownButton"
 
 type AuctionInLive = {
-  id: number
+  auctionId: number
   startPrice: number
   currentPrice: number
   likeCount: number
@@ -139,7 +139,7 @@ export default function LiveCard({ live }: LiveProps) {
             <CountDownButton
               auctionDate={firstAuction.startTime}
               status={firstAuction.status}
-              auctionId={firstAuction.id}
+              auctionId={firstAuction.auctionId}
             />
           </div>
         )}

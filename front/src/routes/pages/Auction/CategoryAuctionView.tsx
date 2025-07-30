@@ -3,7 +3,7 @@ import LiveCard from "../../../components/Auction/LiveCard"
 import SearchBar from "../../../components/Auction/SearchBar"
 
 type Auction = {
-  id: number
+  auctionId: number
   startPrice: number
   currentPrice: number
   likeCount: number
