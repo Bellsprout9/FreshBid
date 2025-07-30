@@ -22,7 +22,7 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
     public List<Product> findAllNotDeleted() {
         return queryFactory
             .selectFrom(product)
-            .where(product.isDeleted.eq(false))
+            .where(product.deleted.eq(false))
             .fetch();
     }
 
@@ -31,7 +31,7 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
         return queryFactory
             .selectFrom(product)
             .where(product.user.id.eq(userId)
-                .and(product.isDeleted.eq(false)))
+                .and(product.deleted.eq(false)))
             .fetch();
     }
 }

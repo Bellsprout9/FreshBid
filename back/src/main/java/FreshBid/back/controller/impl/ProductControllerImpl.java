@@ -1,69 +1,103 @@
 package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.ProductController;
-import FreshBid.back.dto.product.ProductRequestDto;
-import FreshBid.back.dto.product.ProductResponseDto;
+import FreshBid.back.dto.common.CommonResponse;
+import FreshBid.back.dto.product.*;
 import FreshBid.back.dto.user.FreshBidUserDetails;
-import FreshBid.back.entity.Product;
 import FreshBid.back.entity.User;
 import FreshBid.back.service.ProductService;
-import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+@Slf4j
+@Tag(name = "상품 관리 API")
 @RestController
-@RequestMapping("/products")
 @RequiredArgsConstructor
+@RequestMapping("/auction/product")
 public class ProductControllerImpl implements ProductController {
 
     private final ProductService productService;
 
-    // ✅ 상품 등록
-    @PostMapping
-    public ResponseEntity<Void> createProduct(
-        @AuthenticationPrincipal FreshBidUserDetails userDetails,
-        @RequestBody ProductRequestDto dto) {
-        User currentUser = userDetails.getUser(); // 혹은 authentication에서 user정보 추출
-        productService.createProduct(dto, currentUser.getId());
-        return ResponseEntity.ok().build();
+    @Override
+    @PostMapping("")
+    public ResponseEntity<CommonResponse<ProductResponseDto>> createProduct(
+            @AuthenticationPrincipal FreshBidUserDetails userDetails,
+            @RequestBody ProductCreateRequestDto createDto
+    ) {
+        User currentUser = userDetails.getUser();
+        ProductResponseDto result = productService.createProduct(createDto, currentUser);
+        CommonResponse<ProductResponseDto> response = CommonResponse.<ProductResponseDto>builder()
+                .success(true)
+                .message("상품 등록에 성공했습니다.")
+                .data(result)
+                .build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // ✅ 상품 수정
-    @PutMapping("/{id}")
-    public ResponseEntity<Void> updateProduct(@PathVariable Long id,
-        @RequestBody ProductRequestDto dto) {
-        productService.updateProduct(id, dto);
-        return ResponseEntity.ok().build();
+    @Override
+    @GetMapping("")
+    public ResponseEntity<CommonResponse<Page<ProductResponseDto>>> searchProducts(
+            ProductSearchRequestDto searchRequest
+    ) {
+        Page<ProductResponseDto> page = productService.searchProducts(searchRequest);
+        CommonResponse<Page<ProductResponseDto>> response = CommonResponse.<Page<ProductResponseDto>>builder()
+                .success(true)
+                .message("상품 목록 조회에 성공했습니다.")
+                .data(page)
+                .build();
+        return ResponseEntity.ok(response);
     }
 
-    // ✅ 상품 삭제
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
-        productService.deleteProduct(id);
-        return ResponseEntity.ok().build();
+    @Override
+    @GetMapping("/{productId}")
+    public ResponseEntity<CommonResponse<ProductResponseDto>> getProduct(
+            @PathVariable("productId") Long productId
+    ) {
+        ProductResponseDto dto = productService.getProduct(productId);
+        CommonResponse<ProductResponseDto> response = CommonResponse.<ProductResponseDto>builder()
+                .success(true)
+                .message("상품 조회에 성공했습니다.")
+                .data(dto)
+                .build();
+        return ResponseEntity.ok(response);
     }
 
-    // ✅ 상품 단건 조회
-    @GetMapping("/{id}")
-    public ResponseEntity<ProductResponseDto> getProduct(@PathVariable Long id) {
-        Product product = productService.getProductById(id);
-        return ResponseEntity.ok(ProductResponseDto.toDto(product));
+    @Override
+    @PutMapping("/{productId}")
+    public ResponseEntity<CommonResponse<Void>> updateProduct(
+            @AuthenticationPrincipal FreshBidUserDetails userDetails,
+            @PathVariable("productId") Long productId,
+            @RequestBody ProductUpdateRequestDto updateDto
+    ) {
+        Long sellerId = userDetails.getUser().getId();
+        productService.updateProduct(sellerId, productId, updateDto);
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(true)
+                .message("상품 수정에 성공했습니다.")
+                .data(null)
+                .build();
+        return ResponseEntity.ok(response);
     }
 
-    // ✅ 유저별 상품 목록
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<ProductResponseDto>> getUserProducts(@PathVariable Long userId) {
-        List<Product> products = productService.getProductsByUserId(userId);
-        List<ProductResponseDto> dtos = products.stream().map(ProductResponseDto::toDto).toList();
-        return ResponseEntity.ok(dtos);
+    @Override
+    @DeleteMapping("/{productId}")
+    public ResponseEntity<CommonResponse<Void>> deleteProduct(
+            @AuthenticationPrincipal FreshBidUserDetails userDetails,
+            @PathVariable("productId") Long productId
+    ) {
+        Long sellerId = userDetails.getUser().getId();
+        productService.deleteProduct(sellerId, productId);
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+                .success(true)
+                .message("상품 삭제에 성공했습니다.")
+                .data(null)
+                .build();
+        return ResponseEntity.ok(response);
     }
 }

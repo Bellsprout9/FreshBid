@@ -1,46 +1,69 @@
 package FreshBid.back.dto.product;
 
 import FreshBid.back.entity.Product;
-import lombok.Data;
-import java.math.BigDecimal;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+import java.time.LocalDateTime;
+
+@Schema(description = "상품 조회 응답 DTO")
+@Getter @Setter @NoArgsConstructor
 public class ProductResponseDto {
 
+    @Schema(description = "상품 ID", example = "101")
     private Long id;
-    private String name;
-    private String origin;
-    private BigDecimal weight;
-    private String reprImgSrc;
-    private String description;
-    private String grade;         // '특','상','중','하'
-    private String createdAt;
 
+    @Schema(description = "상품명", example = "신선한 사과")
+    private String name;
+
+    @Schema(description = "원산지", example = "국내산")
+    private String origin;
+
+    @Schema(description = "중량 (kg)", example = "1.500")
+    private String weight;
+
+    @Schema(description = "대표 이미지 URL")
+    private String reprImgSrc;
+
+    @Schema(description = "상품 설명")
+    private String description;
+
+    @Schema(description = "등급", example = "특")
+    private String grade;
+
+    @Schema(description = "등록 일시")
+    private LocalDateTime createdAt;
+
+    @Schema(description = "판매자 ID", example = "301")
     private Long userId;
+
+    @Schema(description = "판매자 사용자명", example = "fresh_farmer")
     private String username;
 
+    @Schema(description = "카테고리 ID", example = "3")
     private Integer categoryId;
+
+    @Schema(description = "카테고리명", example = "과일")
     private String categoryName;
 
     public static ProductResponseDto toDto(Product product) {
         ProductResponseDto dto = new ProductResponseDto();
-        dto.setId(product.getId());
-        dto.setName(product.getName());
-        dto.setOrigin(product.getOrigin());
-        dto.setWeight(product.getWeight());
-        dto.setReprImgSrc(product.getReprImgSrc());
-        dto.setDescription(product.getDescription());
-        dto.setGrade(product.getGrade() != null ? product.getGrade().name() : null);
-        dto.setCreatedAt(product.getCreatedAt() != null ? product.getCreatedAt().toString() : null);
+        dto.id = product.getId();
+        dto.name = product.getName();
+        dto.origin = product.getOrigin();
+        dto.weight = product.getWeight().toString();
+        dto.reprImgSrc = product.getReprImgSrc();
+        dto.description = product.getDescription();
+        dto.grade = product.getGrade() != null ? product.getGrade().name() : null;
+        dto.createdAt = product.getCreatedAt();
 
-        // User 정보
-        dto.setUserId(product.getUser() != null ? product.getUser().getId() : null);
-        dto.setUsername(product.getUser() != null ? product.getUser().getUsername() : null);
+        dto.userId = product.getUser().getId();
+        dto.username = product.getUser().getUsername();
 
-        // Category 정보
-        dto.setCategoryId(product.getCategory() != null ? product.getCategory().getId() : null);
-        dto.setCategoryName(product.getCategory() != null ? product.getCategory().getName() : null);
+        dto.categoryId = product.getCategory().getId();
+        dto.categoryName = product.getCategory().getName();
         return dto;
     }
-
 }
