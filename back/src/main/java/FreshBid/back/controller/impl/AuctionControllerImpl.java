@@ -5,10 +5,11 @@ import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import FreshBid.back.dto.bid.BidRequestDto;
+import FreshBid.back.dto.bid.BidResponseDto;
 import FreshBid.back.dto.bid.BidStatusDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.FreshBidUserDetails;
-import FreshBid.back.entity.Auction.Status;
+import FreshBid.back.entity.Auction;
 import FreshBid.back.service.AuctionService;
 import FreshBid.back.service.BidService;
 import jakarta.validation.Valid;
@@ -102,7 +103,6 @@ public class AuctionControllerImpl implements AuctionController {
         return ResponseEntity.ok(response);
     }
 
-    // TODO : 경매 시작 구현
     @Override
     @PostMapping("{auctionId}/start")
     public ResponseEntity<CommonResponse<Void>> startAuction(
@@ -111,10 +111,9 @@ public class AuctionControllerImpl implements AuctionController {
         log.info("경매 시작 요청 - 경매 ID: {}", auctionId);
 
         Long currentUserId = userDetails.getUser().getId();
-        AuctionUpdateRequestDto auctionUpdateRequestDto = new AuctionUpdateRequestDto();
-        auctionUpdateRequestDto.setStatus(Status.IN_PROGRESS);
 
-        auctionService.updateAuction(currentUserId, auctionId, auctionUpdateRequestDto);
+        auctionService.validateAndChangeAuctionStatus(Auction.Status.SCHEDULED,
+            Auction.Status.IN_PROGRESS, currentUserId, auctionId);
         log.debug("경매 시작 완료 - 경매 ID: {}", auctionId);
 
         CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
@@ -122,13 +121,29 @@ public class AuctionControllerImpl implements AuctionController {
         return ResponseEntity.ok(response);
     }
 
-    // TODO : 경매 종료 구현
     @Override
     @PostMapping("/{auctionId}/end")
-    public ResponseEntity<CommonResponse<Void>> endAuction(
+    public ResponseEntity<CommonResponse<BidResponseDto>> endAuction(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId) {
-        return null;
+        log.info("경매 종료 요청 - 경매 ID: {}", auctionId);
+
+        Long currentUserId = userDetails.getUser().getId();
+
+        auctionService.validateAndChangeAuctionStatus(Auction.Status.IN_PROGRESS,
+            Auction.Status.ENDED, currentUserId, auctionId);
+        log.debug("경매 종료 완료 - 경매 ID: {}", auctionId);
+
+        BidResponseDto result = bidService.finalizeBid(auctionId);
+        StringBuilder message = new StringBuilder("경매 종료에 성공했습니다.");
+        if (result == null) {
+            message.append(" 입찰 내역이 존재하지 않습니다.");
+        }
+
+        CommonResponse<BidResponseDto> response = CommonResponse.<BidResponseDto>builder()
+            .success(true)
+            .message(message.toString()).data(result).build();
+        return ResponseEntity.ok(response);
     }
 
     @Override

@@ -89,7 +89,7 @@ public interface AuctionController {
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId);
 
-    @Operation(summary = "경매 시작", description = "경매를 종료합니다. 경매 상태를 ENDED로 변경합니다.")
+    @Operation(summary = "경매 시작", description = "경매를 종료합니다. 경매 상태를 ENDED로 변경합니다. 낙찰 정보를 반환합니다.")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "경매 시작 성공"),
         @ApiResponse(responseCode = "403", description = "권한 없음 (본인 경매가 아님 / 경매 진행중이 아님 등)"),
@@ -97,7 +97,7 @@ public interface AuctionController {
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
     @PostMapping("/{auctionId}/end")
-    ResponseEntity<CommonResponse<Void>> endAuction(
+    ResponseEntity<CommonResponse<BidResponseDto>> endAuction(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @PathVariable("auctionId") Long auctionId);
 
