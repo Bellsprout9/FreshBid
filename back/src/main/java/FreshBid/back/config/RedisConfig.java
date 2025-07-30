@@ -29,7 +29,7 @@ public class RedisConfig {
     private String port;
 
     // Redis 서버 패스워드
-    @Value("${spring.data.redis.pasword}")
+    @Value("${spring.data.redis.password}")
     private String password;
 
     /**
