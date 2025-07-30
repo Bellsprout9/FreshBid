@@ -1,11 +1,8 @@
 package FreshBid.back.service.impl;
 
-import FreshBid.back.dto.bookmark.LiveBookmarkResponseDto;
-import FreshBid.back.dto.bookmark.SellerBookmarkResponseDto;
-import FreshBid.back.entity.Live;
-import FreshBid.back.entity.LiveBookmark;
-import FreshBid.back.entity.SellerBookmark;
-import FreshBid.back.entity.User;
+import FreshBid.back.dto.live.LiveResponseDto;
+import FreshBid.back.dto.user.SellerBasicInfoDto;
+import FreshBid.back.entity.*;
 import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.*;
 import FreshBid.back.service.BookmarkService;
@@ -42,14 +39,14 @@ public class BookmarkServiceImpl implements BookmarkService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<LiveBookmarkResponseDto> getLiveBookmarks(Long userId) {
+    public List<LiveResponseDto> getLiveBookmarks(Long userId) {
         return liveBookmarkRepositorySupport.findByUserId(userId);
     }
 
     @Override
     @Transactional
-    public void deleteLiveBookmark(Long bookmarkId) {
-        LiveBookmark bookmark = liveBookmarkRepository.findById(bookmarkId)
+    public void deleteLiveBookmark(Long userId, Long liveId) {
+        LiveBookmark bookmark = liveBookmarkRepository.findById(new LiveBookmarkKey(liveId, userId))
                 .orElseThrow(() -> new NotFoundException("해당 아이디의 라이브 찜이 존재하지 않습니다."));
 
         liveBookmarkRepository.delete(bookmark);
@@ -67,14 +64,14 @@ public class BookmarkServiceImpl implements BookmarkService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SellerBookmarkResponseDto> getSellerBookmarks(Long userId) {
+    public List<SellerBasicInfoDto> getSellerBookmarks(Long userId) {
         return sellerBookmarkRepositorySupport.findByUserId(userId);
     }
 
     @Override
     @Transactional
-    public void deleteSellerBookmark(Long bookmarkId) {
-        SellerBookmark sellerBookmark = sellerBookmarkRepository.findById(bookmarkId)
+    public void deleteSellerBookmark(Long sellerId, Long userId) {
+        SellerBookmark sellerBookmark = sellerBookmarkRepository.findById(new SellerBookmarkKey(sellerId, userId))
                 .orElseThrow(() -> new NotFoundException("해당 아이디의 판매자 찜이 존재하지 않습니다."));
 
         sellerBookmarkRepository.delete(sellerBookmark);

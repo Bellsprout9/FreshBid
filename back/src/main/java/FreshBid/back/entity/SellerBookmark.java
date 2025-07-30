@@ -12,17 +12,18 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class SellerBookmark {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+    @EmbeddedId
+    private SellerBookmarkKey key;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(referencedColumnName = "id", name = "seller_id", nullable = false)
+    @MapsId("sellerId")
     private User seller;
 
     //찜한 소비자
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(referencedColumnName = "id", name = "user_id", nullable = false)
+    @MapsId("userId")
     private User user;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -36,6 +37,7 @@ public class SellerBookmark {
     public static SellerBookmark of(User seller, User user) {
         SellerBookmark sellerBookmark = new SellerBookmark();
 
+        sellerBookmark.key = new SellerBookmarkKey(seller.getId(), user.getId());
         sellerBookmark.seller = seller;
         sellerBookmark.user = user;
 

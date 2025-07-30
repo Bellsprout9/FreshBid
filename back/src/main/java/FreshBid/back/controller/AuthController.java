@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-@Tag(name = "API 도메인 이름", description = "API 도메인 설명")
+@Tag(name = "사용자 인증 API", description = "로그인, 회원가입을 위한 API입니다.")
 @RequestMapping("/auth")
 public interface AuthController {
 

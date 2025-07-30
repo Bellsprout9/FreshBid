@@ -1,10 +1,10 @@
 package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.BookmarkController;
-import FreshBid.back.dto.bookmark.LiveBookmarkResponseDto;
-import FreshBid.back.dto.bookmark.SellerBookmarkResponseDto;
 import FreshBid.back.dto.common.CommonResponse;
+import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
+import FreshBid.back.dto.user.SellerBasicInfoDto;
 import FreshBid.back.entity.User;
 import FreshBid.back.service.BookmarkService;
 import lombok.RequiredArgsConstructor;
@@ -22,9 +22,9 @@ public class BookmarkControllerImpl implements BookmarkController {
     public ResponseEntity<?> getFavoriteSellers(FreshBidUserDetails userDetails) {
         Long currentUserId = userDetails.getUser().getId();
 
-        List<SellerBookmarkResponseDto> sellerBookmarks = bookmarkService.getSellerBookmarks(currentUserId);
-        CommonResponse<List<SellerBookmarkResponseDto>> response
-                = CommonResponse.<List<SellerBookmarkResponseDto>>builder()
+        List<SellerBasicInfoDto> sellerBookmarks = bookmarkService.getSellerBookmarks(currentUserId);
+        CommonResponse<List<SellerBasicInfoDto>> response
+                = CommonResponse.<List<SellerBasicInfoDto>>builder()
                 .success(true).message("찜한 판매자 조회 완료")
                 .data(sellerBookmarks).build();
 
@@ -44,8 +44,9 @@ public class BookmarkControllerImpl implements BookmarkController {
     }
 
     @Override
-    public ResponseEntity<?> removeFavoriteSeller(FreshBidUserDetails userDetails, Long sellerBookmarkId) {
-        bookmarkService.deleteLiveBookmark(sellerBookmarkId);
+    public ResponseEntity<?> removeFavoriteSeller(FreshBidUserDetails userDetails, Long sellerId) {
+        Long currentUserId = userDetails.getUser().getId();
+        bookmarkService.deleteSellerBookmark(sellerId, currentUserId);
 
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(true).message("판매자 찜 삭제 성공")
@@ -58,9 +59,9 @@ public class BookmarkControllerImpl implements BookmarkController {
     public ResponseEntity<?> getFavoriteAuctionLives(FreshBidUserDetails userDetails) {
         Long currentUserId = userDetails.getUser().getId();
 
-        List<LiveBookmarkResponseDto> liveBookmarks = bookmarkService.getLiveBookmarks(currentUserId);
-        CommonResponse<List<LiveBookmarkResponseDto>> response
-                = CommonResponse.<List<LiveBookmarkResponseDto>>builder()
+        List<LiveResponseDto> liveBookmarks = bookmarkService.getLiveBookmarks(currentUserId);
+        CommonResponse<List<LiveResponseDto>> response
+                = CommonResponse.<List<LiveResponseDto>>builder()
                 .success(true).message("찜한 경매 라이브 조회 완료")
                 .data(liveBookmarks).build();
 
@@ -80,8 +81,9 @@ public class BookmarkControllerImpl implements BookmarkController {
     }
 
     @Override
-    public ResponseEntity<?> removeFavoriteAuctionLive(FreshBidUserDetails userDetails, Long liveBookmarkId) {
-        bookmarkService.deleteSellerBookmark(liveBookmarkId);
+    public ResponseEntity<?> removeFavoriteAuctionLive(FreshBidUserDetails userDetails, Long liveId) {
+        Long currentUserId = userDetails.getUser().getId();
+        bookmarkService.deleteLiveBookmark(currentUserId, liveId);
 
         CommonResponse<Void> response = CommonResponse.<Void>builder()
                 .success(true).message("경매 라이브 찜 삭제 성공")

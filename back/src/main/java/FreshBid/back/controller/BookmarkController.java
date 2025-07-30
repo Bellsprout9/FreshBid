@@ -40,7 +40,7 @@ public interface BookmarkController {
     })
     @DeleteMapping("/seller/{id}")
     public ResponseEntity<?> removeFavoriteSeller(@AuthenticationPrincipal FreshBidUserDetails userDetails,
-                                               @PathVariable("id") Long sellerBookmarkId);
+                                               @PathVariable("id") Long sellerId);
 
     @Operation(summary = "경매 라이브 찜 조회", description = "찜한 경매 라이브를 보여줍니다.")
     @ApiResponses({
@@ -69,5 +69,5 @@ public interface BookmarkController {
     })
     @DeleteMapping("/live/{id}")
     public ResponseEntity<?> removeFavoriteAuctionLive(@AuthenticationPrincipal FreshBidUserDetails userDetails,
-                                                       @PathVariable("id") Long liveBookmarkId);
+                                                       @PathVariable("id") Long liveId);
 }

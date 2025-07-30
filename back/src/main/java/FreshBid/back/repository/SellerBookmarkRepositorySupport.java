@@ -1,6 +1,6 @@
 package FreshBid.back.repository;
 
-import FreshBid.back.dto.bookmark.SellerBookmarkResponseDto;
+import FreshBid.back.dto.user.SellerBasicInfoDto;
 import FreshBid.back.entity.SellerBookmark;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -22,19 +22,19 @@ public class SellerBookmarkRepositorySupport extends QuerydslRepositorySupport {
         this.queryFactory = queryFactory;
     }
 
-    public List<SellerBookmarkResponseDto> findByUserId(Long userId) {
+    public List<SellerBasicInfoDto> findByUserId(Long userId) {
         return queryFactory
-                .select(Projections.fields(SellerBookmarkResponseDto.class,
-                        sellerBookmark.id.as("id"),
-                        sellerBookmark.user.id.as("userId"),
-                        sellerBookmark.user.username.as("userInfo.username"),
-                        sellerBookmark.user.nickname.as("userInfo.nickname"),
-                        sellerBookmark.user.phoneNumber.as("userInfo.phoneNumber"),
-                        sellerBookmark.user.email.as("userInfo.email"),
-                        sellerBookmark.user.address.as("userInfo.address")
+                .select(Projections.fields(SellerBasicInfoDto.class,
+                        sellerBookmark.seller.id,
+                        sellerBookmark.seller.profileImage,
+                        sellerBookmark.seller.username,
+                        sellerBookmark.seller.nickname,
+                        sellerBookmark.seller.address,
+                        sellerBookmark.seller.phoneNumber,
+                        sellerBookmark.seller.introduction
                         ))
                 .from(sellerBookmark)
-                .join(sellerBookmark.user, user)
+                .join(sellerBookmark.seller, user)
                 .where(sellerBookmark.user.id.eq(userId))
                 .fetch();
     }

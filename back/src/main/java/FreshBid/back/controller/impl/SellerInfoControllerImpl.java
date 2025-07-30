@@ -29,6 +29,7 @@ public class SellerInfoControllerImpl implements SellerInfoController {
         return ResponseEntity.ok(response);
     }
 
+    //TODO: 판매자 등록 상품들 조회 (Product CRUD 완료 후)
     @Override
     public ResponseEntity<?> getProducts(Long sellerId) {
         return null;
@@ -47,6 +48,7 @@ public class SellerInfoControllerImpl implements SellerInfoController {
         return ResponseEntity.ok(response);
     }
 
+    //TODO: 판매자 리뷰 조회
     @Override
     public ResponseEntity<?> getReviews(Long sellerId) {
         return null;
