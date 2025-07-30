@@ -16,7 +16,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
-@Tag(name = "상품 관리 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/auction/product")

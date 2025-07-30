@@ -11,6 +11,13 @@ import FreshBid.back.repository.ProductCategoryRepository;
 import FreshBid.back.repository.ProductRepository;
 import FreshBid.back.repository.ProductRepositorySupport;
 import FreshBid.back.service.ProductService;
+import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.types.Order;
+import com.querydsl.core.types.OrderSpecifier;
+import com.querydsl.core.types.dsl.PathBuilder;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.*;
@@ -32,6 +39,20 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductResponseDto createProduct(ProductCreateRequestDto dto, User seller) {
         log.info("상품 등록 요청 - 판매자 ID: {}, 요청 데이터: {}", seller.getId(), dto);
+
+        if (dto.getName() == null || dto.getName().isBlank()) {
+            throw new IllegalArgumentException("상품 이름은 필수입니다.");
+        }
+        if (dto.getWeight() == null) {
+            throw new IllegalArgumentException("상품 무게는 필수입니다.");
+        }
+        if (dto.getOrigin() == null || dto.getOrigin().isBlank()) {
+            throw new IllegalArgumentException("원산지는 필수입니다.");
+        }
+        if (dto.getCategoryId() == null) {
+            throw new IllegalArgumentException("카테고리 ID는 필수입니다.");
+        }
+
         ProductCategory category = categoryRepository.findById(dto.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 카테고리입니다: " + dto.getCategoryId()));
         Product product = Product.of(dto, seller, category);
@@ -53,14 +74,18 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public Page<ProductResponseDto> searchProducts(ProductSearchRequestDto req) {
         log.info("상품 검색 요청 - {}", req);
+
         Pageable pageable = PageRequest.of(
                 req.getPage(),
                 req.getSize(),
                 Sort.by(Sort.Direction.fromString(req.getSortDirection()), req.getSortBy())
         );
-        Page<Product> page = productRepository.findAll(pageable);
+
+        Page<Product> page = productRepositorySupport.searchProductsByCondition(req, pageable);
+
         return page.map(ProductResponseDto::toDto);
     }
+
 
     @Override
     @Transactional
