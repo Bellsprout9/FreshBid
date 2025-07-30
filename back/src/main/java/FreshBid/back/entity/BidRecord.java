@@ -31,10 +31,6 @@ public class BidRecord {
     @Builder.Default
     private String action = "입찰"; // auction_history.action 매핑 (기본값: '입찰')
 
-    private Integer rank; // 현재 입찰 순위 (Redis에서만 사용)
-
-    private Boolean isHighest; // 현재 최고가 여부 (Redis에서만 사용)
-
     public static BidRecord createBid(Long auctionId, Long userId, String userNickName,
         Long bidPrice) {
         String bidId = String.format("%d:%d:%d", auctionId, userId, System.currentTimeMillis());
