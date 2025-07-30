@@ -11,8 +11,14 @@ services:
       - ./back/src/main/resources/keys/private.pem:/app/keys/private.pem
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
 
-  nginx:
+  frontend:
     build: ./front
+    image: my-frontend:web
+    container_name: frontend
+    ports:
+      - "10080:80"
+
+  nginx:
     image: nginx:latest
     container_name: nginx
     restart: always
@@ -20,6 +26,7 @@ services:
       - "80:80"
       - "443:443"
     volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - certbot-etc:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot
     depends_on:
