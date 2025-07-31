@@ -2,7 +2,7 @@ package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.BookmarkController;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.LiveResponseDto;
+import FreshBid.back.dto.live.LiveBasicResponseDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.dto.user.SellerBasicInfoDto;
 import FreshBid.back.entity.User;
@@ -59,9 +59,9 @@ public class BookmarkControllerImpl implements BookmarkController {
     public ResponseEntity<?> getFavoriteAuctionLives(FreshBidUserDetails userDetails) {
         Long currentUserId = userDetails.getUser().getId();
 
-        List<LiveResponseDto> liveBookmarks = bookmarkService.getLiveBookmarks(currentUserId);
-        CommonResponse<List<LiveResponseDto>> response
-                = CommonResponse.<List<LiveResponseDto>>builder()
+        List<LiveBasicResponseDto> liveBookmarks = bookmarkService.getLiveBookmarks(currentUserId);
+        CommonResponse<List<LiveBasicResponseDto>> response
+                = CommonResponse.<List<LiveBasicResponseDto>>builder()
                 .success(true).message("찜한 경매 라이브 조회 완료")
                 .data(liveBookmarks).build();
 

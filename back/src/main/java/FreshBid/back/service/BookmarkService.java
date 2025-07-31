@@ -1,5 +1,6 @@
 package FreshBid.back.service;
 
+import FreshBid.back.dto.live.LiveBasicResponseDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.user.SellerBasicInfoDto;
 import FreshBid.back.entity.User;
@@ -10,7 +11,7 @@ public interface BookmarkService {
 
     public void addLiveBookmark(Long liveId, User user);
 
-    public List<LiveResponseDto> getLiveBookmarks(Long userId);
+    public List<LiveBasicResponseDto> getLiveBookmarks(Long userId);
 
     public void deleteLiveBookmark(Long userId, Long liveId);
 

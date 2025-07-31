@@ -1,5 +1,6 @@
 package FreshBid.back.service.impl;
 
+import FreshBid.back.dto.live.LiveBasicResponseDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.user.SellerBasicInfoDto;
 import FreshBid.back.entity.*;
@@ -39,7 +40,7 @@ public class BookmarkServiceImpl implements BookmarkService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<LiveResponseDto> getLiveBookmarks(Long userId) {
+    public List<LiveBasicResponseDto> getLiveBookmarks(Long userId) {
         return liveBookmarkRepositorySupport.findByUserId(userId);
     }
 

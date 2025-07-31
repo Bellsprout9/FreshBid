@@ -1,8 +1,8 @@
 package FreshBid.back.repository;
 
-import FreshBid.back.dto.live.LiveResponseDto;
-import FreshBid.back.entity.Live;
+import FreshBid.back.dto.live.LiveBasicResponseDto;
 import FreshBid.back.entity.LiveBookmark;
+import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
 import org.springframework.stereotype.Repository;
@@ -22,14 +22,19 @@ public class LiveBookmarkRepositorySupport extends QuerydslRepositorySupport {
         this.queryFactory = queryFactory;
     }
 
-    public List<LiveResponseDto> findByUserId(Long userId) {
-        List<Live> lives = queryFactory
-                .select(liveBookmark.live)
+    public List<LiveBasicResponseDto> findByUserId(Long userId) {
+        List<LiveBasicResponseDto> lives = queryFactory
+                .select(Projections.fields(LiveBasicResponseDto.class,
+                        liveBookmark.live.id,
+                        liveBookmark.live.title,
+                        liveBookmark.live.startDate,
+                        liveBookmark.live.endDate
+                ))
                 .from(liveBookmark)
                 .leftJoin(liveBookmark.live, live).fetchJoin()
                 .where(liveBookmark.user.id.eq(userId))
                 .fetch();
 
-        return lives.stream().map(LiveResponseDto::from).toList();
+        return lives;
     }
 }

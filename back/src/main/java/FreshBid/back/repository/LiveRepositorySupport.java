@@ -96,7 +96,8 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                         live.id,live.title,live.startDate,live.endDate
                         ))
                 .from(live)
-                .where(filterLiveStatus(filterRequest.getStatus()))
+                .where(filterLiveStatus(filterRequest.getStatus())
+                        .and(live.seller.id.eq(filterRequest.getSellerId())))
                 .fetch();
 
         Long count = queryFactory
