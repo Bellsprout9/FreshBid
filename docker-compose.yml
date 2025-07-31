@@ -10,6 +10,8 @@ services:
     volumes:
       - ./back/src/main/resources/keys/private.pem:/app/keys/private.pem
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
+    networks:
+      - freshbid_network
 
   frontend:
     build: ./front
@@ -17,6 +19,8 @@ services:
     container_name: frontend
     ports:
       - "10080:80"
+    networks:
+      - freshbid_network
 
   nginx:
     build:
@@ -28,11 +32,16 @@ services:
     ports:
       - "80:80"
       - "443:443"
+
     volumes:
       - certbot-etc:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot
     depends_on:
       - certbot
+    networks:
+      - freshbid_network
+      - jenkins_network # Jenkins가 있는 네트워크
+      - portainer_network # Portainer가 있는 네트워크
 
   certbot:
     image: certbot/certbot
@@ -45,7 +54,19 @@ services:
       "trap exit TERM;
        while :; do sleep 6h & wait $${!}; certbot renew --webroot -w /var/www/certbot --quiet; done"
     user: "0:0"
+    networks:
+      - freshbid_network
 
+networks:
+  freshbid_network:
+    name: freshbid_network
+    driver: bridge
+  jenkins_network:
+    driver: bridge
+    external: true
+  portainer_network:
+    driver: bridge
+    external: true
 volumes:
   certbot-etc:
   certbot-webroot:
