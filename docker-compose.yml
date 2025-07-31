@@ -39,8 +39,8 @@ services:
       - certbot
     networks:
       - freshbid_network
-      - jenkins_default # Jenkins가 있는 네트워크
-      - portainer_default # Portainer가 있는 네트워크
+      - jenkins_network # Jenkins가 있는 네트워크
+      - portainer_network # Portainer가 있는 네트워크
 
   certbot:
     image: certbot/certbot
@@ -58,10 +58,10 @@ networks:
   freshbid_network:
     name: freshbid_network
     driver: bridge
-  jenkins_default:
+  jenkins_network:
     driver: bridge
     external: true
-  portainer_default:
+  portainer_network:
     driver: bridge
     external: true
 volumes:
