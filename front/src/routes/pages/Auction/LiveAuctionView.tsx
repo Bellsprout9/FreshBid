@@ -1,6 +1,10 @@
-import { useEffect, useState, useMemo } from "react"
-import LiveCard from "../../../components/Auction/LiveCard"
-import SearchBar from "../../../components/Auction/SearchBar"
+import { useEffect, useState } from 'react'
+import axiosInstance from '../../../api/axiosInstance'
+import LiveCard from '../../../components/Auction/LiveCard'
+import SearchBar from '../../../components/Auction/SearchBar'
+import dayjs from 'dayjs'
+
+type AuctionStatus = 'scheduled' | 'active' | 'closed'
 
 type AuctionInLive = {
   auctionId: number
@@ -9,7 +13,7 @@ type AuctionInLive = {
   likeCount: number
   startTime: string
   endTime: string
-  status: "scheduled" | "active" | "closed"
+  status?: AuctionStatus
   product: {
     title: string
     imageUrl: string
@@ -34,81 +38,95 @@ type LiveListItem = {
   auctions: AuctionInLive[]
 }
 
-type Page<T> = {
-  content: T[]
-}
-
 type ApiResponse<T> = {
   success: boolean
   message: string
-  data: T
+  data: {
+    content: T[]
+  }
 }
 
-export default function LiveListView() {
-  const [lives, setLives] = useState<LiveListItem[]>([])
-  const [searchQuery, setSearchQuery] = useState("")
+function getStatusByTime(startTime: string, endTime: string): AuctionStatus {
+  const now = dayjs()
+  if (now.isBefore(dayjs(startTime))) return 'scheduled'
+  if (now.isAfter(dayjs(endTime))) return 'closed'
+  return 'active'
+}
+
+export default function LiveAuctionView() {
+  const [liveList, setLiveList] = useState<LiveListItem[]>([])
+  const [searchQuery, setSearchQuery] = useState<string>('')
   const [visibleCount, setVisibleCount] = useState(9)
 
   useEffect(() => {
-    fetch("/data/liveListMock.json")
-      .then((res) => res.json())
-      .then((res: ApiResponse<Page<LiveListItem>>) => {
-        setLives(res.data.content)
+    axiosInstance
+      .get<ApiResponse<LiveListItem>>('/auction/live', {
+        params: {
+          page: 0,
+          size: 30,
+        },
       })
-      .catch((err) => console.error("불러오기 실패:", err))
+      .then((res) => {
+        const normalized = res.data.data.content.map((live) => ({
+          ...live,
+          auctions: live.auctions.map((a) => ({
+            ...a,
+            status: getStatusByTime(a.startTime, a.endTime),
+          })),
+        }))
+        setLiveList(normalized)
+      })
+      .catch((err) => {
+        console.error('❌ 라이브 불러오기 실패:', err)
+      })
   }, [])
 
-  const filteredLives = useMemo(() => {
-    return lives.filter((live) => {
-      // ✅ auction 중 하나라도 active 상태인지 확인
-      const isLiveActive = live.auctions.some((a) => a.status === "active")
-      if (!isLiveActive) return false
+  const searchLower = searchQuery.trim().toLowerCase()
 
-      if (!searchQuery) return true
-
-      const inTitle = live.title.includes(searchQuery)
-      const inSeller = live.seller.nickname.includes(searchQuery)
-      const inAuctions = live.auctions.some((a) =>
-        a.product.title.includes(searchQuery)
-      )
-
-      return inTitle || inSeller || inAuctions
+  const filtered = liveList
+    .map((live) => {
+      const auctionsWithStatus = live.auctions.map((a) => ({
+        ...a,
+        status: getStatusByTime(a.startTime, a.endTime)
+      }))
+      return { ...live, auctions: auctionsWithStatus }
     })
-  }, [lives, searchQuery])
+    .filter((live) => {
+      const isLiveActive = dayjs().isAfter(dayjs(live.startDate)) && dayjs().isBefore(dayjs(live.endDate))
 
-  const visibleLives = filteredLives.slice(0, visibleCount)
-  const hasMore = visibleCount < filteredLives.length
+      const matchesSearch =
+        searchLower === '' ||
+        (live.title ?? '').toLowerCase().includes(searchLower) ||
+        (live.seller.nickname ?? '').toLowerCase().includes(searchLower) ||
+        live.auctions.some((a) => (a.product.title ?? '').toLowerCase().includes(searchLower))
 
-  useEffect(() => {
-    setVisibleCount(9)
-  }, [searchQuery])
+      return matchesSearch && isLiveActive
+    })
+
+  const visibleLives = filtered.slice(0, visibleCount)
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
       <h1 className="text-2xl font-bold text-gray-800 text-center">라이브 목록</h1>
-      <p className="text-gray-800 text-center">라이브 방송을 확인해보세요!</p>
+      <p className="text-gray-800 text-center">진행 중인 라이브 방송을 확인해보세요!</p>
 
       <div className="mt-6">
         <SearchBar onSearch={setSearchQuery} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-center px-2 mt-10">
-        {visibleLives.length > 0 ? (
-          visibleLives.map((live) => (
-            <LiveCard key={live.id} live={live} />
-          ))
+        {filtered.length === 0 ? (
+          <p className="col-span-full text-center text-gray-400 mt-4">진행 중인 라이브가 없습니다.</p>
         ) : (
-          <p className="col-span-full text-center text-gray-400 mt-4">
-            검색 결과가 없습니다.
-          </p>
+          visibleLives.map((live) => <LiveCard key={live.id} live={live} />)
         )}
       </div>
 
-      {hasMore && (
+      {visibleCount < filtered.length && (
         <div className="flex justify-center mt-8">
           <button
             onClick={() => setVisibleCount((prev) => prev + 9)}
-            className="px-6 py-2 bg-orange-500 text-white rounded-full hover:bg-orange-600 transition"
+            className="px-6 py-2 bg-green-500 text-white rounded-full hover:bg-orange-600 transition"
           >
             더보기
           </button>
