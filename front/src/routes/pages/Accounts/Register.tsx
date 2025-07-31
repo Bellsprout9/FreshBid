@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthInput from "../../../components/AuthInput";
 import AuthRadioInput from "../../../components/AuthRadioInput"
+import { useUserStore } from "../../../stores/useUserStore";
 import axios from "axios";
 
 interface RegisterForm {
@@ -74,9 +75,31 @@ const Register = () => {
     .then(res => {
       if (res.status === 200) {
         setError("");
-        window.alert("회원가입 성공. 로그인해 주세요");
-        // 회원가입 성공 후에도 다시 로그인해야 한다. 자동 로그인 구현 할지는 모르겠음?
-        navigate('/login')
+        window.alert("회원가입 성공!");
+
+        // axios로 API 서버에 로그인 POST 요청 보내기
+        axios.post("/auth/login", {
+          username: id,
+          password: password
+        })
+        .then(response => {
+          if (response.status === 200) {
+            setError("");
+            const accessToken = response.headers.authorization;
+            if (accessToken && accessToken.startsWith('Bearer ')) {
+                const token = accessToken.split(' ')[1]
+                useUserStore.getState().login(token)
+                navigate('/')
+              }
+          } else {
+            console.log(response)
+            setError("통신 에러 발생. 잠시 후 다시 시도해주세요")
+          }
+        })
+        .catch(error => {
+          console.log(error)
+          setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
+        })
       } else {
         // 비밀번호, 이메일 정규식은 프론트 단에서 처리하니 필수 컬럼 unique 통과 실패시 이 에러가 뜰 것이다.
         setError("res.statusText");

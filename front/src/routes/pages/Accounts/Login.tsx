@@ -48,8 +48,10 @@ const Login = () => {
         if (accessToken && accessToken.startsWith('Bearer ')) {
             const token = accessToken.split(' ')[1]
             useUserStore.getState().login(token)
+            window.alert("로그인 성공!")
+            navigate('/')
           }
-        navigate('/')
+        
       } else {
         setError("아이디 혹은 비밀번호가 올바르지 않습니다.");
       }
