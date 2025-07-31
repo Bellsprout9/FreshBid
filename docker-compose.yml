@@ -11,7 +11,7 @@ services:
       - ./back/src/main/resources/keys/private.pem:/app/keys/private.pem
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
     networks:
-      - freshbid-network
+      - freshbid_network
 
   frontend:
     build: ./front
@@ -20,7 +20,7 @@ services:
     ports:
       - "10080:80"
     networks:
-      - freshbid-network
+      - freshbid_network
 
   nginx:
     build:
@@ -38,9 +38,9 @@ services:
     depends_on:
       - certbot
     networks:
-      - freshbid-network
-      - jenkins-default # Jenkins가 있는 네트워크
-      - portainer-default # Portainer가 있는 네트워크
+      - freshbid_network
+      - jenkins_default # Jenkins가 있는 네트워크
+      - portainer_default # Portainer가 있는 네트워크
 
   certbot:
     image: certbot/certbot
@@ -55,12 +55,14 @@ services:
     user: "0:0"
 
 networks:
-  freshbid-network:
-    name: freshbid-network
+  freshbid_network:
+    name: freshbid_network
     driver: bridge
-  jenkins-network:
+  jenkins_default:
+    driver: bridge
     external: true
-  portainer-network:
+  portainer_default:
+    driver: bridge
     external: true
 volumes:
   certbot-etc:
