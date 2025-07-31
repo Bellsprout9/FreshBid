@@ -4,16 +4,16 @@ import { FcGoogle } from "react-icons/fc";
 import { SiKakaotalk } from "react-icons/si";
 import AuthInput from "../../../components/AuthInput";
 import axios from "axios";
+import { useUserStore } from "../../../stores/useUserStore";
 
 interface LoginForm {
-  id: string;
+  username: string;
   password: string;
 }
 
-
-
 const Login = () => {
-  const [form, setForm] = useState<LoginForm>({ id: "", password: "" });
+  const navigate = useNavigate();
+  const [form, setForm] = useState<LoginForm>({ username: "", password: "" });
   const [error, setError] = useState<string>("");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -23,9 +23,9 @@ const Login = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const { id, password } = form;
+    const { username, password } = form;
 
-    if (!id || !password) {
+    if (!username || !password) {
       setError("이메일과 비밀번호를 모두 입력해주세요.");
       return;
     }
@@ -35,21 +35,20 @@ const Login = () => {
       setError("비밀번호는 영문 또는 숫자 8자 이상 20자 이하로 입력해 주세요.");
       return;
     }
-
-    console.log("로그인 시도:", form);
+    
     // axios로 API 서버에 로그인 POST 요청 보내기
-    axios.post("http://localhost:8080/login", {
-      username: id,
-      password: password,
+    axios.post("/auth/login", {
+      username: username,
+      password: password
     })
     .then(res => {
       if (res.status === 200) {
         setError("");
-        window.alert("로그인 성공");
-        const accessToken = res.headers["Authorization"];
-        console.log(accessToken)
-        // 로컬 스토리지에 토큰 저장해야 함
-        const navigate = useNavigate();
+        const accessToken = res.headers.authorization;
+        if (accessToken && accessToken.startsWith('Bearer ')) {
+            const token = accessToken.split(' ')[1]
+            useUserStore.getState().login(token)
+          }
         navigate('/')
       } else {
         setError("아이디 혹은 비밀번호가 올바르지 않습니다.");
@@ -103,8 +102,8 @@ const Login = () => {
           <div>
             <AuthInput
               label="아이디"
-              name="id"
-              value={form.id}
+              name="username"
+              value={form.username}
               onChange={handleChange}
             />
           </div>

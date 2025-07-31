@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthInput from "../../../components/AuthInput";
+import AuthRadioInput from "../../../components/AuthRadioInput"
 import axios from "axios";
 
 interface RegisterForm {
+  role: string;
   id: string;
   password: string;
   confirmPassword: string;
@@ -15,6 +17,7 @@ interface RegisterForm {
 
 const Register = () => {
   const [form, setForm] = useState<RegisterForm>({
+    role: "",
     id: "",
     password: "",
     confirmPassword: "",
@@ -35,8 +38,8 @@ const Register = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const { id, password, confirmPassword, nickname, email, phone, address } = form;
-    if (!id || !password || !confirmPassword || !nickname || !email || !phone) {
+    const { role, id, password, confirmPassword, nickname, email, phone, address } = form;
+    if (!role || !id || !password || !confirmPassword || !nickname || !email || !phone) {
       setError("필수 항목을 입력해주세요.");
       return;
     }
@@ -59,7 +62,8 @@ const Register = () => {
 
     console.log("회원가입 시도", form);
     // axios로 REST API 서버에 POST 요청 보내기
-    axios.post("http://localhost:8080/login", {
+    axios.post("/auth/signup", {
+      role: role,
       username: id,
       password: password,
       nickname: nickname,
@@ -85,11 +89,19 @@ const Register = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100">
-      <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-md">
+    <div className="flex items-center justify-center bg-gray-100">
+      <div className="w-full my-5 max-w-md bg-white p-8 rounded-2xl shadow-md">
         <h2 className="text-2xl font-bold text-center">회원가입</h2>
         <p className="text-sm text-center text-red-400 mb-6">*표는 필수 항목입니다.</p>
         <form onSubmit={handleSubmit} className="space-y-4">
+          <AuthRadioInput
+            label="회원 유형"
+            name="role"
+            type="radio"
+            value={form.role}
+            onChange={handleChange}
+            required
+          />
           <AuthInput
             label="아이디"
             name="id"
