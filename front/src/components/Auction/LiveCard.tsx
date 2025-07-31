@@ -1,25 +1,13 @@
+// components/Auction/LiveCard.tsx
 import { useNavigate } from "react-router-dom"
 import dayjs from "dayjs"
 import CountDownButton from "./CountDownButton"
 
-type AuctionInLive = {
-  auctionId: number
-  startPrice: number
-  currentPrice: number
-  likeCount: number
+type AuctionStatus = "scheduled" | "active" | "closed"
+
+type Auction = {
   startTime: string
   endTime: string
-  status: "scheduled" | "active" | "closed"
-  product: {
-    title: string
-    imageUrl: string
-    category: string
-    deliveryDate: string
-  }
-  farm: {
-    id: number
-    name: string
-  }
 }
 
 type LiveProps = {
@@ -32,15 +20,17 @@ type LiveProps = {
       sellerId: number
       nickname: string
     }
-    auctions: AuctionInLive[]
+    auctions: {
+      product: {
+        imageUrl: string
+      }
+    }[]
   }
 }
 
 export default function LiveCard({ live }: LiveProps) {
   const navigate = useNavigate()
   const thumb = live.auctions?.[0]?.product.imageUrl ?? "/default.jpg"
-  const auctionCount = live.auctions?.length ?? 0
-  const firstAuction = live.auctions?.[0]
 
   const handleSellerClick = (e: React.MouseEvent<HTMLSpanElement>) => {
     e.stopPropagation()
@@ -63,7 +53,13 @@ export default function LiveCard({ live }: LiveProps) {
     })
   }
 
-  const liveStatus = firstAuction?.status ?? "scheduled"
+  const now = dayjs()
+  const start = dayjs(live.startDate)
+  const end = dayjs(live.endDate)
+
+  const liveStatus: AuctionStatus =
+    now.isBefore(start) ? "scheduled" : now.isAfter(end) ? "closed" : "active"
+
   const statusLabel = {
     scheduled: "예정",
     active: "진행중",
@@ -95,7 +91,7 @@ export default function LiveCard({ live }: LiveProps) {
 
       {/* 본문 */}
       <div className="p-4 space-y-2">
-        {/* 판매자 + 상태 + 경매 개수 */}
+        {/* 판매자 + 상태 */}
         <div className="flex justify-between items-center">
           <div className="flex items-center space-x-2">
             <span
@@ -108,7 +104,6 @@ export default function LiveCard({ live }: LiveProps) {
               {statusLabel}
             </span>
           </div>
-          <span className="text-xs text-gray-400">경매 {auctionCount}개</span>
         </div>
 
         {/* 제목 */}
@@ -131,18 +126,16 @@ export default function LiveCard({ live }: LiveProps) {
         </div>
 
         {/* 카운트다운 버튼 */}
-        {firstAuction && (
-          <div
-            onClick={firstAuction.status === "active" ? handleCountDownClick : undefined}
-            className={firstAuction.status !== "active" ? "cursor-not-allowed opacity-60" : ""}
-          >
-            <CountDownButton
-              auctionDate={firstAuction.startTime}
-              status={firstAuction.status}
-              auctionId={firstAuction.auctionId}
-            />
-          </div>
-        )}
+        <div
+          onClick={liveStatus === "active" ? handleCountDownClick : undefined}
+          className={liveStatus !== "active" ? "cursor-not-allowed opacity-60" : ""}
+        >
+          <CountDownButton
+            auctionDate={live.startDate}
+            status={liveStatus}
+            auctionId={live.id}
+          />
+        </div>
       </div>
     </div>
   )
