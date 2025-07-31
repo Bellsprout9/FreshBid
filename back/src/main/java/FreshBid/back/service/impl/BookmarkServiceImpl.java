@@ -57,6 +57,10 @@ public class BookmarkServiceImpl implements BookmarkService {
     public void addSellerBookmark(Long sellerId, User user) {
         User seller = userRepository.findById(sellerId)
                 .orElseThrow(() -> new NotFoundException("해당 아이디의 유저가 존재하지 않습니다."));
+        //판매자 유저여야 함.
+        if(seller.getRole() != User.Role.ROLE_SELLER) {
+            throw new NotFoundException("해당 아이디의 판매자가 존재하지 않습니다.");
+        }
 
         SellerBookmark sellerBookmark = SellerBookmark.of(seller, user);
         sellerBookmarkRepository.save(sellerBookmark);
