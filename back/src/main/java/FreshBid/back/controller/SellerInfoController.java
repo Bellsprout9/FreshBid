@@ -40,8 +40,7 @@ public interface SellerInfoController {
     @GetMapping("/{id}/lives")
     public ResponseEntity<?> getLives(@PathVariable("id") Long sellerId,
                                       @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo,
-                                      @RequestParam(value = "pageSize", defaultValue = "10") Integer pageSize,
-                                      @RequestParam(value = "status") LiveStatus status);
+                                      @RequestParam(value = "status", required = false) LiveStatus status);
 
     @GetMapping("/{id}/reviews")
     public ResponseEntity<?> getReviews(@PathVariable("id") Long sellerId);

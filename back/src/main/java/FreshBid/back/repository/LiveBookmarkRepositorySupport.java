@@ -26,7 +26,7 @@ public class LiveBookmarkRepositorySupport extends QuerydslRepositorySupport {
         List<Live> lives = queryFactory
                 .select(liveBookmark.live)
                 .from(liveBookmark)
-                .join(liveBookmark.live, live)
+                .leftJoin(liveBookmark.live, live).fetchJoin()
                 .where(liveBookmark.user.id.eq(userId))
                 .fetch();
 

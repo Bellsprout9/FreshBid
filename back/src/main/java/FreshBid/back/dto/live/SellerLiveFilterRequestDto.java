@@ -7,8 +7,12 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class SellerLiveFilterRequestDto {
-    private Long userId;
+
+    private Long sellerId;
+
     private Integer pageNo;
+
     private Integer pageSize;
+
     private LiveStatus status;
 }
