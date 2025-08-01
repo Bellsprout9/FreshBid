@@ -55,7 +55,14 @@ const Inquiry = ({ newInquiry }: InquiryProps) => {
 				<p className="text-center text-sm text-gray-400 py-4">작성된 문의가 없습니다.</p>
 			) : (
 				combinedInquiries.map((item, i) => (
-					<InquiryCard key={i} {...item} content={item.content ?? ""} />
+					<InquiryCard
+						key={i}
+						{...item}
+						content={item.content ?? ""}
+						writer_id={123}
+						writer_nickname="작성자"
+					/>
+
 				))
 			)}
 		</div>

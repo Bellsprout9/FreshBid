@@ -13,7 +13,6 @@ const AuthInput: React.FC<AuthInputProps> = ({
   label,
   name,
   type = "radio",
-  value,
   onChange,
   required = false,
 }) => {

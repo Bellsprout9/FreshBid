@@ -5,11 +5,6 @@ import CountDownButton from "./CountDownButton"
 
 type AuctionStatus = "scheduled" | "active" | "closed"
 
-type Auction = {
-  startTime: string
-  endTime: string
-}
-
 type LiveProps = {
   live: {
     id: number

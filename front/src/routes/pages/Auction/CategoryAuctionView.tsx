@@ -73,7 +73,7 @@ export default function CategoryLiveView() {
     }
 
     axiosInstance
-      .get<ApiResponse<LiveListItem[]>>('/auction/live', { params })
+      .get<ApiResponse<LiveListItem>>('/auction/live', { params })
       .then((res) => {
         const normalized = res.data.data.content.map((live) => ({
           ...live,
@@ -98,7 +98,7 @@ export default function CategoryLiveView() {
   }, [selectedCategory])
 
   const filteredLives = useMemo(() => {
-    const statusPriority = { active: 0, scheduled: 1, closed: 2 }
+    const statusPriority = { active: 0, scheduled: 1, closed: 2, failed: 3  }
 
     return lives
       .filter((live) => {
