@@ -105,7 +105,17 @@ const SellerDetail = () => {
 					<>
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
 							{auctionData.slice(0, visibleCount).map((auction) => (
-								<AuctionCard key={auction.auctionId} {...auction} />
+								<AuctionCard
+									product={{
+										name: "",
+										origin: "",
+										weight: 0,
+										description: "",
+										grade: "",
+									}}
+									key={auction.auctionId}
+									{...auction}
+								/>
 							))}
 						</div>
 
