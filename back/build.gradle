@@ -55,6 +55,8 @@ dependencies {
 	implementation 'org.kurento:kurento-client:7.2.0'
 	// JSON 직렬화 (Kurento 메시지 처리에 필요)
 	implementation 'com.google.code.gson:gson:2.11.0'
+	// Tomcat WebSocket 지원
+	implementation 'org.apache.tomcat.embed:tomcat-embed-websocket'
 
     // Redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'

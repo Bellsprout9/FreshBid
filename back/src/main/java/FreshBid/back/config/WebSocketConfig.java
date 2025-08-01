@@ -1,5 +1,6 @@
 package FreshBid.back.config;
 
+import FreshBid.back.socket.BidHandler;
 import FreshBid.back.socket.SignalingHandler;
 import org.kurento.client.KurentoClient;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,7 +11,7 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean;
 
-// @Configuration
+@Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
@@ -26,22 +27,27 @@ public class WebSocketConfig implements WebSocketConfigurer {
     }
 
     @Bean
-    public KurentoClient kurentoClient() {
-        return KurentoClient.create("ws://localhost:9999/kurento");
+    public BidHandler bidHandler() {
+        return new BidHandler();
     }
 
     @Bean
-    public ServletServerContainerFactoryBean createServletServerContainerFactoryBean() {
-        ServletServerContainerFactoryBean container = new ServletServerContainerFactoryBean();
-        container.setMaxTextMessageBufferSize(32768);
-        return container;
+    public KurentoClient kurentoClient() {
+        return KurentoClient.create("ws://localhost:8888/kurento");
     }
+
+//    @Bean
+//    public ServletServerContainerFactoryBean createServletServerContainerFactoryBean() {
+//        ServletServerContainerFactoryBean container = new ServletServerContainerFactoryBean();
+//        container.setMaxTextMessageBufferSize(32768);
+//        return container;
+//    }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(signalingHandler(), "/call")
-                .setAllowedOrigins("*");
-        registry.addHandler(signalingHandler(), "/ws/bid")
+            .setAllowedOrigins("*");
+        registry.addHandler(bidHandler(), "/ws/bid")
             .setAllowedOrigins("*");
     }
 }

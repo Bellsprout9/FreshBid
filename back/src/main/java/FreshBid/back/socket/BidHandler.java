@@ -9,11 +9,14 @@ import FreshBid.back.service.BidService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.io.IOException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -21,12 +24,18 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class BidHandler extends TextWebSocketHandler {
 
-    private final BidService bidService;
-    private final AuctionService auctionService;
-    private static final Gson gson = new GsonBuilder().create();
+    @Autowired
+    private BidService bidService;
+
+    @Autowired
+    private AuctionService auctionService;
+
+    private static final Gson gson = new GsonBuilder()
+        .registerTypeAdapter(LocalDateTime.class, (com.google.gson.JsonSerializer<LocalDateTime>) 
+            (src, typeOfSrc, context) -> context.serialize(src.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)))
+        .create();
 
     // roomId -> 참가자 세션 매핑
     private final ConcurrentHashMap<Long, Set<WebSocketSession>> auctionRooms = new ConcurrentHashMap<>();
@@ -65,16 +74,26 @@ public class BidHandler extends TextWebSocketHandler {
             Long bidPrice = jsonMessage.get("bidPrice").getAsLong();
 
             // 2. 입찰 시도
+            log.info("입찰 시도 - 사용자 ID: {}, 경매 ID: {}, 입찰가: {}", userId, auctionId, bidPrice);
             bidService.createBid(auctionId, userId, bidPrice);
+            log.info("입찰 성공 - 사용자 ID: {}, 경매 ID: {}, 입찰가: {}", userId, auctionId, bidPrice);
             sendResponse(session, "bidResult", true, "입찰 성공", null);
 
             // 3. 입찰 성공 -> 입찰 현황 브로드캐스트(Top 10)
-            BidStatusDto bidStatusDto = bidService.getBidStatus(auctionId, 10);
-            JsonObject status = new JsonObject();
-            status.addProperty("type", "bidStatus");
-            status.addProperty("success", true);
-            status.add("bidStatus", gson.toJsonTree(bidStatusDto));
-            broadcastToRoom(roomId, status);
+            try {
+                log.info("브로드캐스트 준비 시작 - 경매 ID: {}", auctionId);
+                BidStatusDto bidStatusDto = bidService.getBidStatus(auctionId, 10);
+                log.info("입찰 현황 조회 성공, 브로드캐스트 메시지 생성 시작");
+                JsonObject status = new JsonObject();
+                status.addProperty("type", "bidStatus");
+                status.addProperty("success", true);
+                status.add("bidStatus", gson.toJsonTree(bidStatusDto));
+                log.info("브로드캐스트 메시지 생성 완료 - 타입: {}, 방 ID: {}", status.get("type").getAsString(), roomId);
+                broadcastToRoom(roomId, status);
+                log.info("브로드캐스트 완료");
+            } catch (Exception e) {
+                log.error("브로드캐스트 중 오류 발생: {}", e.getMessage(), e);
+            }
 
         } catch (RuntimeException e) {
             // SpringBoot의 globalExceptionHandler 사용 불가 -> 직접 처리
@@ -138,9 +157,12 @@ public class BidHandler extends TextWebSocketHandler {
             return;
         }
 
+        log.info("경매방 입장 시도 - 세션 ID: {}, 경매 ID: {}, 현재 세션 수: {}", 
+            session.getId(), roomId, sessionsInRoom.size());
         sessionsInRoom.add(session);
+        log.info("경매방 입장 완료 - 세션 ID: {}, 경매 ID: {}, 현재 세션 수: {}", 
+            session.getId(), roomId, sessionsInRoom.size());
         sendResponse(session, "joinResult", true, "경매방 입장 성공", roomId);
-        log.info("경매방 입장 완료 - 세션 ID: {}, 경매 ID: {}", session.getId(), roomId);
     }
 
     private void leaveAuctionRoom(WebSocketSession session, Long roomId) {
@@ -198,8 +220,14 @@ public class BidHandler extends TextWebSocketHandler {
         Set<WebSocketSession> sessionsInRoom = auctionRooms.get(roomId);
 
         if (sessionsInRoom != null) {
+            log.info("브로드캐스트 시작 - 방 ID: {}, 세션 수: {}, 메시지 타입: {}", 
+                roomId, sessionsInRoom.size(), message.get("type").getAsString());
             // 해당 방의 모든 세션에 대해 메시지 전송
-            sessionsInRoom.forEach(session -> sendMessage(session, message));
+            sessionsInRoom.forEach(session -> {
+                log.info("브로드캐스트 전송 - 세션 ID: {}, 메시지 타입: {}", 
+                    session.getId(), message.get("type").getAsString());
+                sendMessage(session, message);
+            });
         } else {
             log.warn("다른 세션이 존재하지 않습니다. Room ID: {}", roomId);
         }
