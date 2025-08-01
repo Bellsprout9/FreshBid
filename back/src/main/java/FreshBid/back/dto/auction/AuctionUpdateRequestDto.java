@@ -2,6 +2,7 @@ package FreshBid.back.dto.auction;
 
 import FreshBid.back.entity.Auction;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

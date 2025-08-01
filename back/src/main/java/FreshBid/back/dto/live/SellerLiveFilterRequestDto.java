@@ -1,0 +1,18 @@
+package FreshBid.back.dto.live;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+//특정 판매자 페이지에 들어갔을 때 경매 filter
+@Data
+@AllArgsConstructor
+public class SellerLiveFilterRequestDto {
+
+    private Long sellerId;
+
+    private Integer pageNo;
+
+    private Integer pageSize;
+
+    private LiveStatus status;
+}

@@ -4,21 +4,23 @@ import { Link } from "react-router-dom"
 type InquiryCardProps = {
   no: number
   title: string
-  author: string
+  content: string
+  writer_id: number
+  writer_nickname: string
   date: string
   isPrivate?: boolean
   hasReply?: boolean
   replyContent?: string
   replyAuthor?: string
   replyDate?: string
-  content: string
 }
 
 export default function InquiryCard({
   no,
-  content,
   title,
-  author,
+  content,
+  writer_id,
+  writer_nickname,
   date,
   isPrivate = false,
   hasReply = false,
@@ -36,14 +38,15 @@ export default function InquiryCard({
             to={`/inquiry/detail/${no}`}
             state={{
               title,
-              author,
+              writer_nickname,
+              writer_id,
               date,
               isPrivate,
               hasReply,
               replyContent,
               replyAuthor,
               replyDate,
-              content
+              content,
             }}
             className="text-gray-800 hover:underline"
           >
@@ -51,7 +54,7 @@ export default function InquiryCard({
           </Link>
           {isPrivate && <FaLock className="text-gray-400 text-xs" />}
         </div>
-        <div className="text-center text-gray-700">{author}</div>
+        <div className="text-center text-gray-700">{writer_nickname}</div>
         <div className="text-center text-gray-500">{date}</div>
       </div>
 

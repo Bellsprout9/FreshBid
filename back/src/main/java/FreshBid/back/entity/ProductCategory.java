@@ -27,4 +27,12 @@ public class ProductCategory {
     @Builder.Default
     @Column(name = "is_deleted", nullable = false)
     private boolean isDeleted = false;
+
+    public static ProductCategory of(String name, ProductCategory superCategory) {
+        return ProductCategory.builder()
+                .name(name)
+                .superCategory(superCategory)
+                .isDeleted(false)
+                .build();
+    }
 }
