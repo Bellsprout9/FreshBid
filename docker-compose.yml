@@ -12,6 +12,8 @@ services:
       - ./back/src/main/resources/keys/public.pem:/app/keys/public.pem
     networks:
       - freshbid_network
+      - redis_network
+      - kms_network
 
   frontend:
     build: ./front
@@ -23,14 +25,14 @@ services:
       - freshbid_network
 
   redis:
-      image: redis:latest
-      container_name: redis
-      ports:
-        - "6379:6379"
-      restart: unless-stopped
-      command: redis-server
-      networks:
-        - freshbid_network
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    command: redis-server
+    networks:
+      - freshbid_network
 
   nginx:
     build:
@@ -75,6 +77,12 @@ networks:
     driver: bridge
     external: true
   portainer_network:
+    driver: bridge
+    external: true
+  redis_network:
+    driver: bridge
+    external: true
+  kms_network:
     driver: bridge
     external: true
 volumes:

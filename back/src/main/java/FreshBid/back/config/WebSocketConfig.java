@@ -33,7 +33,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Bean
     public KurentoClient kurentoClient() {
-        return KurentoClient.create("ws://localhost:8888/kurento");
+        return KurentoClient.create("ws://i13a305.p.ssafy.io:8888/kurento");
     }
 
 //    @Bean
