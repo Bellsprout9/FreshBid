@@ -24,16 +24,6 @@ services:
     networks:
       - freshbid_network
 
-  redis:
-    image: redis:latest
-    container_name: redis
-    ports:
-      - "6379:6379"
-    restart: unless-stopped
-    command: redis-server
-    networks:
-      - freshbid_network
-
   nginx:
     build:
       context: ./nginx
