@@ -24,12 +24,6 @@ public class BidHandler {
     @Autowired
     private AuctionService auctionService;
 
-    private static final Gson gson = new GsonBuilder()
-        .registerTypeAdapter(LocalDateTime.class, (com.google.gson.JsonSerializer<LocalDateTime>)
-            (src, typeOfSrc, context) -> context.serialize(
-                src.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)))
-        .create();
-
     public JsonObject submitBid(JsonObject jsonMessage) {
         try {
             // 1. 입찰 정보 추출
