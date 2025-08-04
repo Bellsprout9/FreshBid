@@ -14,6 +14,7 @@ services:
       - freshbid_network
       - redis_network
       - kms_network
+      - minio_network
 
   frontend:
     build: ./front
@@ -42,8 +43,8 @@ services:
       - certbot
     networks:
       - freshbid_network
-      - jenkins_network # Jenkins가 있는 네트워크
-      - portainer_network # Portainer가 있는 네트워크
+      - jenkins_network
+      - portainer_network
 
   certbot:
     image: certbot/certbot
@@ -73,6 +74,9 @@ networks:
     driver: bridge
     external: true
   kms_network:
+    driver: bridge
+    external: true
+  minio_network:
     driver: bridge
     external: true
 volumes:
