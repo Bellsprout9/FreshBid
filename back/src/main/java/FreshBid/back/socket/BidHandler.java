@@ -79,10 +79,10 @@ public class BidHandler {
             }
 
             log.info("경매방 삭제 완료 - 경매 ID: {}, 판매자 ID: {}", auctionId, sellerId);
-            return createResponse("auctionEnded", true, message.toString());
+            return createResponse("stopAuctionResult", true, message.toString());
 
         } catch (RuntimeException e) {
-            return createResponse("deleteAuctionResult", false, e.toString());
+            return createResponse("stopAuctionResult", false, e.toString());
         }
     }
 
