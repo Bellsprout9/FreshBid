@@ -65,7 +65,7 @@ public class AuthServiceImpl implements AuthService {
             //jwt 토큰 발행
             String accessToken = jwtTokenProvider.generateAccessToken(user.getUsername());
             //refreshToken Redis에 저장
-            String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUsername(), accessToken);
+            String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUsername());
             authTokenRedisRepository.saveToken(user.getUsername(), refreshToken);
 
             Map<String, String> tokens = new HashMap<>();

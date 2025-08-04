@@ -164,13 +164,12 @@ public class JwtTokenProvider {
             .signWith(privateKey, RS256)
             .compact();
     }
-    public String generateRefreshToken(String username, String accessToken) {
+    public String generateRefreshToken(String username) {
 
         String jwtId = UUID.randomUUID().toString();
 
         Map<String, Object> claims = new HashMap<>();
         claims.put("username", username);
-        claims.put("accessToken", accessToken);
 
         Date now = new Date();
 
