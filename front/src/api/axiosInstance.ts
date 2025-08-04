@@ -10,6 +10,7 @@ const axiosInstance = axios.create({
 	headers: {
 		"Content-Type": "application/json",
 		Authorization: `Bearer ${testToken}`,
+		allowAbsoluteUrls: false,
 	},
 });
 

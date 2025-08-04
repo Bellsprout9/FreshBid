@@ -4,6 +4,7 @@ import FreshBid.back.filter.JwtAuthenticationFilter;
 import FreshBid.back.service.FreshBidUserDetailsService;
 import FreshBid.back.util.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -52,12 +53,14 @@ public class WebSecurityConfig {
 
         return httpSecurity.build();
     }
-
+    
+    @Value("${FRONT_URL}")
+    private String frontUrl;
     // Preflight 요청 OPTIONS Method: GET, POST, PUT ... 를 확인
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173", "http://localhost:8080")); // 프론트엔드와 테스트 포트 허용
+        configuration.setAllowedOrigins(Arrays.asList(frontUrl, "http://localhost:8080")); // 프론트엔드와 테스트 포트 허용
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")); // 허용할 HTTP 메서드
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With")); // 허용할 헤더
         configuration.setAllowCredentials(true); // 자격 증명 허용 (쿠키 등)
