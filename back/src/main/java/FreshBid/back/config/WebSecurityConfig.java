@@ -32,7 +32,7 @@ public class WebSecurityConfig {
 
     private final FreshBidUserDetailsService freshBidUserDetailsService;
 
-    private static String[] NO_AUTH_URL = {"/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "index.html", "/call/**", "/ws/**"};
+    private static String[] NO_AUTH_URL = {"/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "index.html", "/call/**"};
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
 

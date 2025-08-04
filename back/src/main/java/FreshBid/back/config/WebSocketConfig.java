@@ -27,11 +27,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
     }
 
     @Bean
-    public BidHandler bidHandler() {
-        return new BidHandler();
-    }
-
-    @Bean
     public KurentoClient kurentoClient() {
         return KurentoClient.create("ws://localhost:8888/kurento");
     }
@@ -46,8 +41,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(signalingHandler(), "/call")
-            .setAllowedOrigins("*");
-        registry.addHandler(bidHandler(), "/ws/bid")
             .setAllowedOrigins("*");
     }
 }
