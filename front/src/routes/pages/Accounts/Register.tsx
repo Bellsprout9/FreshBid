@@ -64,7 +64,7 @@ const Register = () => {
 		console.log("회원가입 시도", form);
 		// axiosInstance로 REST API 서버에 POST 요청 보내기
 		axiosInstance
-			.post("/auth/signup", {
+			.post("auth/signup", {
 				role: role,
 				username: id,
 				password: password,
@@ -80,7 +80,7 @@ const Register = () => {
 
 					// axiosInstance로 API 서버에 로그인 POST 요청 보내기
 					axiosInstance
-						.post("/auth/login", {
+						.post("auth/login", {
 							username: id,
 							password: password,
 						})

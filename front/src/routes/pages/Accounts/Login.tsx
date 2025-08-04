@@ -38,7 +38,7 @@ const Login = () => {
 
 		// axios로 API 서버에 로그인 POST 요청 보내기
 		axiosInstance
-			.post("/auth/login", {
+			.post("auth/login", {
 				username: username,
 				password: password,
 			})
