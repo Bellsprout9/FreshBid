@@ -30,10 +30,15 @@ public class WebSocketConfig implements WebSocketConfigurer {
     public BidHandler bidHandler() {
         return new BidHandler();
     }
-
+    
+    @Value("${SOCKET_ADDRESS}")
+    private String socketAddress;
+    @Value("${SOCKET_PORT}")
+    private String socketPort;
+    
     @Bean
     public KurentoClient kurentoClient() {
-        return KurentoClient.create("ws://i13a305.p.ssafy.io:8888/kurento");
+        return KurentoClient.create(String.format("ws://%s:%s/kurento", socketAddress, socketPort));
     }
 
 //    @Bean
