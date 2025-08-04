@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
-const SIGNALING_SERVER_URL = "ws://localhost:8080/call"; // WebSocket 서버
+const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+const SERVER_URL = import.meta.env.VITE_SERVER_URL;
+const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`; // WebSocket 서버
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 
 const WebRTCPage: React.FC = () => {
