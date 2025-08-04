@@ -3,17 +3,21 @@ package FreshBid.back.socket;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
-import org.kurento.client.*;
+import org.kurento.client.Composite;
+import org.kurento.client.HubPort;
+import org.kurento.client.IceCandidate;
+import org.kurento.client.IceCandidateFoundEvent;
+import org.kurento.client.KurentoClient;
+import org.kurento.client.MediaPipeline;
+import org.kurento.client.WebRtcEndpoint;
 import org.kurento.jsonrpc.JsonUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
-
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 public class SignalingHandler extends TextWebSocketHandler {
@@ -22,6 +26,9 @@ public class SignalingHandler extends TextWebSocketHandler {
 
     @Autowired
     private KurentoClient kurento;
+
+    @Autowired
+    private BidHandler bidHandler;
 
     // roomId → liveRoom 매핑
     private final ConcurrentHashMap<Long, LiveRoom> rooms = new ConcurrentHashMap<>();
@@ -47,6 +54,15 @@ public class SignalingHandler extends TextWebSocketHandler {
                 break;
             case "stop":
                 stop(session, roomId);
+                break;
+            case "startAuction":
+                startAuction(session, roomId, jsonMessage);
+                break;
+            case "stopAuction":
+                stopAuction(session, roomId, jsonMessage);
+                break;
+            case "submitBid":
+                submitBid(session, roomId, jsonMessage);
                 break;
             default:
                 log.warn("Unknown message type: {}", type);
@@ -96,7 +112,8 @@ public class SignalingHandler extends TextWebSocketHandler {
     /**
      * 참가자 시작
      */
-    public void startParticipant(WebSocketSession session, Long roomId, JsonObject jsonMessage) throws IOException {
+    public void startParticipant(WebSocketSession session, Long roomId, JsonObject jsonMessage)
+        throws IOException {
         LiveRoom room = rooms.get(roomId);
         if (room == null || room.getHostSession() == null) {
             JsonObject response = new JsonObject();
@@ -134,7 +151,8 @@ public class SignalingHandler extends TextWebSocketHandler {
         participantEndpoint.gatherCandidates();
 
         // 참가자 정보를 저장
-        room.getParticipants().put(session, new UserSession(session, session.getId(), participantEndpoint, participantHubPort));
+        room.getParticipants().put(session,
+            new UserSession(session, session.getId(), participantEndpoint, participantHubPort));
 
         // 호스트에게 새 참가자 알림
         JsonObject notifyHost = new JsonObject();
@@ -148,12 +166,14 @@ public class SignalingHandler extends TextWebSocketHandler {
      */
     private void onIceCandidate(WebSocketSession session, Long roomId, JsonObject candidateJson) {
         LiveRoom room = rooms.get(roomId);
-        if (room == null) return;
+        if (room == null) {
+            return;
+        }
 
         IceCandidate candidate = new IceCandidate(
-                candidateJson.get("candidate").getAsString(),
-                candidateJson.get("sdpMid").getAsString(),
-                candidateJson.get("sdpMLineIndex").getAsInt()
+            candidateJson.get("candidate").getAsString(),
+            candidateJson.get("sdpMid").getAsString(),
+            candidateJson.get("sdpMLineIndex").getAsInt()
         );
 
         if (session.equals(room.getHostSession())) {
@@ -171,7 +191,9 @@ public class SignalingHandler extends TextWebSocketHandler {
      */
     public void stop(WebSocketSession session, Long roomId) {
         LiveRoom room = rooms.get(roomId);
-        if (room == null) return;
+        if (room == null) {
+            return;
+        }
 
         if (session.equals(room.getHostSession())) {
             // 호스트 종료
@@ -202,6 +224,57 @@ public class SignalingHandler extends TextWebSocketHandler {
         }
     }
 
+    public void startAuction(WebSocketSession session, Long roomId, JsonObject jsonMessage) {
+        LiveRoom room = rooms.get(roomId);
+        if (room == null || room.getHostSession() == null) {
+            JsonObject response = new JsonObject();
+            response.addProperty("type", "error");
+            response.addProperty("message", "No host available in room.");
+            sendMessage(session, response);
+            return;
+        }
+
+        JsonObject result = bidHandler.startAuction(jsonMessage);
+        sendMessage(session, result);       // 호스트에게 처리 정보 전달
+        if (result.get("success").getAsBoolean()) {
+            broadcastToParticipants(room, result);
+        }
+    }
+
+    public void stopAuction(WebSocketSession session, Long roomId, JsonObject jsonMessage) {
+        LiveRoom room = rooms.get(roomId);
+        if (room == null || room.getHostSession() == null) {
+            JsonObject response = new JsonObject();
+            response.addProperty("type", "error");
+            response.addProperty("message", "No host available in room.");
+            sendMessage(session, response);
+            return;
+        }
+
+        JsonObject result = bidHandler.stopAuction(jsonMessage);
+        sendMessage(session, result);       // 호스트에게 처리 정보 전달
+        if (result.get("success").getAsBoolean()) {
+            broadcastToParticipants(room, result);      // 전체 참여자에게 정보 전달
+        }
+    }
+
+    public void submitBid(WebSocketSession session, Long roomId, JsonObject jsonMessage) {
+        LiveRoom room = rooms.get(roomId);
+        if (room == null || room.getHostSession() == null) {
+            JsonObject response = new JsonObject();
+            response.addProperty("type", "error");
+            response.addProperty("message", "No host available in room.");
+            sendMessage(session, response);
+            return;
+        }
+
+        JsonObject result = bidHandler.submitBid(jsonMessage);
+        sendMessage(session, result);   // 입찰자에게 입찰 처리 정보 전달
+        if (result.get("success").getAsBoolean()) {
+            sendMessage(room.getHostSession(), result); // 호스트에게 입찰 처리 정보 전달
+        }
+    }
+
     private void sendIceCandidate(WebSocketSession session, IceCandidateFoundEvent event) {
         if (!session.isOpen()) {
             log.warn("Skipping ICE candidate because session is closed");
@@ -225,6 +298,12 @@ public class SignalingHandler extends TextWebSocketHandler {
             }
         } catch (IOException e) {
             log.error("Error sending message", e);
+        }
+    }
+
+    private void broadcastToParticipants(LiveRoom room, JsonObject message) {
+        for (WebSocketSession session : room.getParticipants().keySet()) {
+            sendMessage(session, message);
         }
     }
 }

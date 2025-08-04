@@ -7,6 +7,7 @@ import FreshBid.back.entity.Auction;
 import FreshBid.back.entity.AuctionHistory;
 import FreshBid.back.entity.BidRecord;
 import FreshBid.back.entity.User;
+import FreshBid.back.entity.User.Role;
 import FreshBid.back.exception.ForbiddenException;
 import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.AuctionHistoryRepository;
@@ -38,6 +39,9 @@ public class BidServiceImpl implements BidService {
                 return new NotFoundException("존재하지 않는 사용자입니다");
             }
         );
+        if (user.getRole() != Role.ROLE_CUSTOMER) {
+            throw new ForbiddenException("소비자가 아니므로 경매에 참여할 수 없습니다.");
+        }
         BidRequestDto bidRequestDto = new BidRequestDto(bidPrice);
         createBid(auctionId, user, bidRequestDto);
     }
