@@ -6,7 +6,7 @@ const testToken =
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || "http://localhost:8080";
 const axiosInstance = axios.create({
-	baseURL: `http://${SERVER_URL}/api`,
+	baseURL: `${SERVER_URL}/api`,
 	headers: {
 		"Content-Type": "application/json",
 		Authorization: `Bearer ${testToken}`,
