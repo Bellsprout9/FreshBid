@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import AuthInput from "../../../components/AuthInput";
 import AuthRadioInput from "../../../components/AuthRadioInput";
 import { useUserStore } from "../../../stores/useUserStore";
-import axios from "axios";
+import axiosInstance from "../../../api/axiosInstance";
 
 interface RegisterForm {
 	role: string;
@@ -62,9 +62,9 @@ const Register = () => {
 		}
 
 		console.log("회원가입 시도", form);
-		// axios로 REST API 서버에 POST 요청 보내기
-		axios
-			.post("/auth/signup", {
+		// axiosInstance로 REST API 서버에 POST 요청 보내기
+		axiosInstance
+			.post("auth/signup", {
 				role: role,
 				username: id,
 				password: password,
@@ -78,9 +78,9 @@ const Register = () => {
 					setError("");
 					window.alert("회원가입 성공!");
 
-					// axios로 API 서버에 로그인 POST 요청 보내기
-					axios
-						.post("/auth/login", {
+					// axiosInstance로 API 서버에 로그인 POST 요청 보내기
+					axiosInstance
+						.post("auth/login", {
 							username: id,
 							password: password,
 						})

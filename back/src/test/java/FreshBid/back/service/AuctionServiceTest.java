@@ -178,7 +178,7 @@ class AuctionServiceTest {
     @DisplayName("경매 조회 성공")
     void getAuction_Success() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(1L)).willReturn(testAuction);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(1L)).willReturn(testAuction);
 
         // when
         AuctionResponseDto result = auctionService.getAuction(1L);
@@ -187,14 +187,14 @@ class AuctionServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.getStartPrice()).isEqualTo(10000L);
-        then(auctionRepositorySupport).should().findByIdWithProducts(1L);
+        then(auctionRepositorySupport).should().findByIdWithProductsAndUser(1L);
     }
 
     @Test
     @DisplayName("경매 조회 실패 - 존재하지 않는 경매")
     void getAuction_NotFound() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(999L)).willReturn(null);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(999L)).willReturn(null);
 
         // when & then
         assertThatThrownBy(() -> auctionService.getAuction(999L))
@@ -206,14 +206,14 @@ class AuctionServiceTest {
     @DisplayName("경매 수정 성공")
     void updateAuction_Success() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(1L)).willReturn(testAuction);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(1L)).willReturn(testAuction);
         given(auctionRepository.save(any(Auction.class))).willReturn(testAuction);
 
         // when
         auctionService.updateAuction(testSeller.getId(), 1L, auctionUpdateRequestDto);
 
         // then
-        then(auctionRepositorySupport).should().findByIdWithProducts(1L);
+        then(auctionRepositorySupport).should().findByIdWithProductsAndUser(1L);
         then(auctionRepository).should().save(testAuction);
         assertThat(testAuction.getStartPrice()).isEqualTo(15000L);
         assertThat(testAuction.getAmount()).isEqualTo(15);
@@ -223,7 +223,7 @@ class AuctionServiceTest {
     @DisplayName("경매 수정 실패 - 존재하지 않는 경매")
     void updateAuction_NotFound() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(999L)).willReturn(null);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(999L)).willReturn(null);
 
         // when & then
         assertThatThrownBy(
@@ -238,7 +238,7 @@ class AuctionServiceTest {
     @DisplayName("경매 수정 실패 - 권한 없는 사용자")
     void updateAuction_Forbidden() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(1L)).willReturn(testAuction);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(1L)).willReturn(testAuction);
 
         // when & then
         assertThatThrownBy(
@@ -254,7 +254,7 @@ class AuctionServiceTest {
     void updateAuction_InvalidStartPrice() {
         // given
         auctionUpdateRequestDto.setStartPrice(-1000L);
-        given(auctionRepositorySupport.findByIdWithProducts(1L)).willReturn(testAuction);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(1L)).willReturn(testAuction);
 
         // when & then
         assertThatThrownBy(
@@ -270,7 +270,7 @@ class AuctionServiceTest {
     void updateAuction_InvalidAmount() {
         // given
         auctionUpdateRequestDto.setAmount(-5);
-        given(auctionRepositorySupport.findByIdWithProducts(1L)).willReturn(testAuction);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(1L)).willReturn(testAuction);
 
         // when & then
         assertThatThrownBy(
@@ -285,14 +285,14 @@ class AuctionServiceTest {
     @DisplayName("경매 삭제 성공")
     void deleteAuction_Success() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(1L)).willReturn(testAuction);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(1L)).willReturn(testAuction);
         doNothing().when(auctionRepository).delete(testAuction);
 
         // when
         auctionService.deleteAuction(testSeller.getId(), 1L);
 
         // then
-        then(auctionRepositorySupport).should().findByIdWithProducts(1L);
+        then(auctionRepositorySupport).should().findByIdWithProductsAndUser(1L);
         then(auctionRepository).should().delete(testAuction);
     }
 
@@ -300,7 +300,7 @@ class AuctionServiceTest {
     @DisplayName("경매 삭제 실패 - 존재하지 않는 경매")
     void deleteAuction_NotFound() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(999L)).willReturn(null);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(999L)).willReturn(null);
 
         // when & then
         assertThatThrownBy(() -> auctionService.deleteAuction(testSeller.getId(), 999L))
@@ -314,7 +314,7 @@ class AuctionServiceTest {
     @DisplayName("경매 삭제 실패 - 권한 없는 사용자")
     void deleteAuction_Forbidden() {
         // given
-        given(auctionRepositorySupport.findByIdWithProducts(1L)).willReturn(testAuction);
+        given(auctionRepositorySupport.findByIdWithProductsAndUser(1L)).willReturn(testAuction);
 
         // when & then
         assertThatThrownBy(() -> auctionService.deleteAuction(otherSeller.getId(), 1L))

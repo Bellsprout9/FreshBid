@@ -5,13 +5,16 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.containsString;
 
 import FreshBid.back.dto.auction.AuctionRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
+import FreshBid.back.dto.bid.BidRequestDto;
 import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
@@ -21,6 +24,7 @@ import FreshBid.back.entity.Product;
 import FreshBid.back.entity.ProductCategory;
 import FreshBid.back.entity.User;
 import FreshBid.back.repository.AuctionRepository;
+import FreshBid.back.repository.BidRedisRepositorySupport;
 import FreshBid.back.repository.LiveRepository;
 import FreshBid.back.repository.ProductCategoryRepository;
 import FreshBid.back.repository.ProductRepository;
@@ -74,12 +78,16 @@ class AuctionControllerTest {
     private LiveServiceImpl liveService;
 
     @Autowired
+    private BidRedisRepositorySupport bidRedisRepositorySupport;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     private MockMvc mockMvc;
 
     private User testSeller;
     private User otherSeller;
+    private User testBuyer;
     private ProductCategory testCategory;
     private List<Product> testProducts;
     private Live testLive;
@@ -96,10 +104,14 @@ class AuctionControllerTest {
         // 테스트 데이터 생성
         testSeller = createTestUser();
         otherSeller = createOtherUser();
+        testBuyer = createTestBuyer();
         testCategory = createTestCategory();
         testProducts = createTestProducts();
         testLive = createTestLive();
         testAuction = createTestAuction();
+
+        // Redis 데이터 정리 (각 테스트 전에 해당 경매의 입찰 데이터 정리)
+        bidRedisRepositorySupport.deleteByAuctionId(testAuction.getId());
 
         // 경매 수정 요청 DTO
         auctionUpdateRequestDto = new AuctionUpdateRequestDto();
@@ -133,6 +145,20 @@ class AuctionControllerTest {
         user.setIntroduction("신선한 농산물을 판매합니다2");
         user.setAccountNumber("123-456-789");
         user.setAddress("경기도 수원시");
+        return userRepository.save(user);
+    }
+
+    private User createTestBuyer() {
+        User user = new User();
+        user.setUsername("testbuyer");
+        user.setPassword("{bcrypt}$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.");
+        user.setRole(User.Role.ROLE_CUSTOMER);
+        user.setNickname("테스트구매자");
+        user.setEmail("buyer@test.com");
+        user.setPhoneNumber("010-9876-5432");
+        user.setIntroduction("신선한 농산물을 구매합니다");
+        user.setAccountNumber("987-654-321");
+        user.setAddress("서울시 강남구");
         return userRepository.save(user);
     }
 
@@ -421,5 +447,351 @@ class AuctionControllerTest {
 
         // 삭제되지 않았는지 확인
         assertThat(auctionRepository.findById(auctionId)).isPresent();
+    }
+
+    // =================== 경매 시작 테스트 ===================
+    
+    @Test
+    @DisplayName("경매 시작 성공")
+    void startAuction_Success() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/start", auctionId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.message").value("경매 시작에 성공했습니다."));
+
+        // 상태 변경 확인
+        Auction updatedAuction = auctionRepository.findById(auctionId).orElse(null);
+        assertThat(updatedAuction).isNotNull();
+        assertThat(updatedAuction.getStatus()).isEqualTo(Auction.Status.IN_PROGRESS);
+    }
+
+    @Test
+    @DisplayName("경매 시작 실패 - 존재하지 않는 경매")
+    void startAuction_NotFound() throws Exception {
+        // given
+        Long nonExistentId = 999999L;
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/start", nonExistentId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("존재하지 않는 경매입니다: " + nonExistentId));
+    }
+
+    @Test
+    @DisplayName("경매 시작 실패 - 권한 없는 사용자")
+    void startAuction_Forbidden() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(otherSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/start", auctionId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("경매 상품 판매자가 일치하지 않습니다"));
+    }
+
+    @Test
+    @DisplayName("경매 시작 실패 - 잘못된 상태")
+    void startAuction_WrongStatus() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        // 경매를 IN_PROGRESS 상태로 변경
+        testAuction.setStatus(Auction.Status.IN_PROGRESS);
+        auctionRepository.save(testAuction);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/start", auctionId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value(containsString("현재 경매 상태에서 진행할 수 없는 작업입니다")));
+    }
+
+    // =================== 경매 종료 테스트 ===================
+
+    @Test  
+    @DisplayName("경매 종료 성공 - 입찰 없음")
+    void endAuction_Success_NoBids() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        // 경매를 IN_PROGRESS 상태로 변경
+        testAuction.setStatus(Auction.Status.IN_PROGRESS);
+        auctionRepository.save(testAuction);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/end", auctionId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.message").value(containsString("경매 종료에 성공했습니다")))
+            .andExpect(jsonPath("$.data").isEmpty());
+
+        // 상태 변경 확인
+        Auction updatedAuction = auctionRepository.findById(auctionId).orElse(null);
+        assertThat(updatedAuction).isNotNull();
+        assertThat(updatedAuction.getStatus()).isEqualTo(Auction.Status.ENDED);
+    }
+
+    @Test
+    @DisplayName("경매 종료 실패 - 존재하지 않는 경매")
+    void endAuction_NotFound() throws Exception {
+        // given
+        Long nonExistentId = 999999L;
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/end", nonExistentId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("존재하지 않는 경매입니다: " + nonExistentId));
+    }
+
+    @Test
+    @DisplayName("경매 종료 실패 - 권한 없는 사용자")
+    void endAuction_Forbidden() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        testAuction.setStatus(Auction.Status.IN_PROGRESS);
+        auctionRepository.save(testAuction);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(otherSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/end", auctionId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("경매 상품 판매자가 일치하지 않습니다"));
+    }
+
+    @Test
+    @DisplayName("경매 종료 실패 - 잘못된 상태")
+    void endAuction_WrongStatus() throws Exception {
+        // given - 경매가 SCHEDULED 상태
+        Long auctionId = testAuction.getId();
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testSeller);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/end", auctionId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value(containsString("현재 경매 상태에서 진행할 수 없는 작업입니다")));
+    }
+
+    // =================== 입찰 제출 테스트 ===================
+
+    @Test
+    @DisplayName("입찰 제출 성공")
+    void createBid_Success() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        // 경매를 IN_PROGRESS 상태로 변경
+        testAuction.setStatus(Auction.Status.IN_PROGRESS);
+        auctionRepository.save(testAuction);
+
+        BidRequestDto bidRequest = new BidRequestDto();
+        bidRequest.setBidPrice(15000L);
+        String requestBody = objectMapper.writeValueAsString(bidRequest);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testBuyer);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/bid", auctionId)
+                .with(authentication(auth))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+            .andDo(print())
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.message").value("입찰이 성공적으로 제출되었습니다."));
+    }
+
+    @Test
+    @DisplayName("입찰 제출 실패 - 존재하지 않는 경매")
+    void createBid_NotFound() throws Exception {
+        // given
+        Long nonExistentId = 999999L;
+        BidRequestDto bidRequest = new BidRequestDto();
+        bidRequest.setBidPrice(15000L);
+        String requestBody = objectMapper.writeValueAsString(bidRequest);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testBuyer);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/bid", nonExistentId)
+                .with(authentication(auth))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+            .andDo(print())
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("존재하지 않는 경매입니다."));
+    }
+
+    @Test
+    @DisplayName("입찰 제출 실패 - 경매 진행중이 아님")
+    void createBid_ForbiddenStatus() throws Exception {
+        // given - 경매가 SCHEDULED 상태
+        Long auctionId = testAuction.getId();
+        BidRequestDto bidRequest = new BidRequestDto();
+        bidRequest.setBidPrice(15000L);
+        String requestBody = objectMapper.writeValueAsString(bidRequest);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testBuyer);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/bid", auctionId)
+                .with(authentication(auth))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+            .andDo(print())
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("진행 중인 경매가 아닙니다."));
+    }
+
+    @Test
+    @DisplayName("입찰 제출 실패 - 입찰가가 너무 낮음")
+    void createBid_BidTooLow() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        testAuction.setStatus(Auction.Status.IN_PROGRESS);
+        auctionRepository.save(testAuction);
+
+        BidRequestDto bidRequest = new BidRequestDto();
+        bidRequest.setBidPrice(5000L); // 시작가(10000L)보다 낮음
+        String requestBody = objectMapper.writeValueAsString(bidRequest);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testBuyer);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/bid", auctionId)
+                .with(authentication(auth))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+            .andDo(print())
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value(containsString("입찰가가 현재 최고가보다 높아야 합니다")));
+    }
+
+    @Test
+    @DisplayName("입찰 제출 실패 - 잘못된 입찰가")
+    void createBid_InvalidBidPrice() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        testAuction.setStatus(Auction.Status.IN_PROGRESS);
+        auctionRepository.save(testAuction);
+
+        BidRequestDto bidRequest = new BidRequestDto();
+        bidRequest.setBidPrice(500L); // 최소 입찰가(1000L)보다 낮음
+        String requestBody = objectMapper.writeValueAsString(bidRequest);
+
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testBuyer);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(post("/auction/{auctionId}/bid", auctionId)
+                .with(authentication(auth))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+            .andDo(print())
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("입찰 가격은 최소 1,000원 이상이어야 합니다."));
+    }
+
+    // =================== 입찰 현황 조회 테스트 ===================
+
+    @Test
+    @DisplayName("입찰 현황 조회 성공 - 입찰 없음")
+    void getAllBids_Success_NoBids() throws Exception {
+        // given
+        Long auctionId = testAuction.getId();
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testBuyer);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(get("/auction/{auctionId}/bid", auctionId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.message").value("입찰 현황을 성공적으로 조회하였습니다."))
+            .andExpect(jsonPath("$.data.auctionId").value(auctionId))
+            .andExpect(jsonPath("$.data.status").value("SCHEDULED"))
+            .andExpect(jsonPath("$.data.currentHighestPrice").value(10000L)) // 시작가
+            .andExpect(jsonPath("$.data.bidList").isArray())
+            .andExpect(jsonPath("$.data.bidList").isEmpty())
+            .andExpect(jsonPath("$.data.highestBid").isEmpty());
+    }
+
+    @Test
+    @DisplayName("입찰 현황 조회 실패 - 존재하지 않는 경매")
+    void getAllBids_NotFound() throws Exception {
+        // given
+        Long nonExistentId = 999999L;
+        FreshBidUserDetails userDetails = new FreshBidUserDetails(testBuyer);
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
+
+        // when & then
+        mockMvc.perform(get("/auction/{auctionId}/bid", nonExistentId)
+                .with(authentication(auth)))
+            .andDo(print())
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("존재하지 않는 경매입니다."));
     }
 }
