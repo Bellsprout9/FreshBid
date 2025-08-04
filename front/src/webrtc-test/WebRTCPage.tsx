@@ -1,8 +1,24 @@
 import React, { useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
-const SIGNALING_SERVER_URL = "ws://localhost:8088/api/call"; // WebSocket 서버
-const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
+
+const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+const SERVER_URL = import.meta.env.VITE_SERVER_URL;
+const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`; // WebSocket 서버
+
+const EC2_PUBLIC_IP = import.meta.env.VITE_EC2_PUBLIC_IP;
+const TURNUSER = import.meta.env.VITE_TURNUSER;
+const TURNPASS = import.meta.env.VITE_TURNPASS;
+const ICE_SERVERS: RTCIceServer[] = [
+	{ urls: "stun:stun.l.google.com:19302" },
+	{ urls: "stun:stun1.l.google.com:19302" },
+	{ urls: "stun:stun2.l.google.com:19302" },
+	{
+		urls: [`turn:${EC2_PUBLIC_IP}:3478?transport=udp`, `turn:${EC2_PUBLIC_IP}:3478?transport=tcp`],
+		username: `${TURNUSER}`,
+		credential: `${TURNPASS}`,
+	},
+];
 
 const WebRTCPage: React.FC = () => {
 	const { id } = useParams(); // roomId
