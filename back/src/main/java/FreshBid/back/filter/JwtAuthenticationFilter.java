@@ -84,7 +84,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 if(refreshToken != null && authTokenRedisRepository.isRefreshTokenValid(username, refreshToken)) {
                     String newAccessToken = jwtTokenProvider.generateAccessToken(username);
-                    log.info("new Access Token: "+newAccessToken);
                     //newAccessToken Response Header에 저장
                     response.setHeader("Authorization", "Bearer "+newAccessToken);
 
@@ -93,8 +92,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     UsernamePasswordAuthenticationToken authenticationToken =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     SecurityContextHolder.getContext().setAuthentication(authenticationToken);
-
-                    log.info("RefreshToken으로 새 AccessToken 발급: {}", newAccessToken);
                 }
             }
             catch (SecurityException | MalformedJwtException |UnsupportedJwtException | IllegalArgumentException e) {
