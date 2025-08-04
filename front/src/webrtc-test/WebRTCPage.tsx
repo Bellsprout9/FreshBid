@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
+
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
 const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`; // WebSocket 서버
