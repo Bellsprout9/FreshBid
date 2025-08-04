@@ -12,6 +12,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Arrays;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
 
     private final FreshBidUserDetailsService freshBidUserDetailsService;
-
+    
+    private static final String[] NO_AUTH_PATTERNS = {
+        "/api/auth/**", "/swagger-ui/**", "/v3/api-docs/**",
+        "/index.html", "/call/**", "/ws/**"
+    };
+    
     @Override
     public void doFilterInternal(
         @NonNull HttpServletRequest request,
@@ -39,6 +45,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws IOException, ServletException {
         String authorizationHeader = request.getHeader("Authorization");
         //JWT 헤더가 있을 경우
+        
+        if (isPermitAllPath(request.getRequestURI())) {
+            log.info(request.getRequestURI());
+            filterChain.doFilter(request, response);
+            return;
+        }
+        
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
             String token = authorizationHeader.substring(7);
             //JWT 유효성 검증
@@ -80,6 +93,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response); //다음 필터로 넘김
+    }
+    
+    private boolean isPermitAllPath(String requestURI) {
+        return Arrays.stream(NO_AUTH_PATTERNS)
+            .anyMatch(pattern -> requestURI.matches(pattern.replace("/**", "/.*")));
     }
 
     private void sendErrorResponse(HttpServletResponse response) throws IOException {
