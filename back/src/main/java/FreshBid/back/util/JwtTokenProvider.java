@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -37,6 +38,9 @@ public class JwtTokenProvider {
 
     @Value("${jwt.access-token.expiration}")
     private long jwtAccessTokenExpiration;
+
+    @Value("${jwt.refresh-token.expiration}")
+    private long jwtRefreshTokenExpiration;
 
     /**
      * Key 파일 읽어 실제 데이터 추출.
@@ -142,25 +146,40 @@ public class JwtTokenProvider {
 
     }
 
-    public String generateAccessToken(User user) {
+    public String generateAccessToken(String username) {
 
         String jwtId = UUID.randomUUID().toString();
 
         Map<String, Object> claims = new HashMap<>();
-        claims.put("id", user.getId());
-        claims.put("username", user.getUsername());
-        claims.put("name", user.getNickname());
+        claims.put("username", username);
 
         Date now = new Date();
 
         return Jwts.builder()
             .claims(claims)
-            .subject(user.getUsername())
+            .subject(username)
             .issuedAt(now)
             .expiration(new Date(now.getTime() + jwtAccessTokenExpiration))
             .id(jwtId)
             .signWith(privateKey, RS256)
             .compact();
     }
+    public String generateRefreshToken(String username, String accessToken) {
 
+        String jwtId = UUID.randomUUID().toString();
+
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("username", username);
+        claims.put("accessToken", accessToken);
+
+        Date now = new Date();
+
+        return Jwts.builder()
+                .claims(claims)
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + jwtRefreshTokenExpiration))
+                .id(jwtId)
+                .signWith(privateKey, RS256)
+                .compact();
+    }
 }

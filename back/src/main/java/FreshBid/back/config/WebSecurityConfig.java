@@ -1,6 +1,7 @@
 package FreshBid.back.config;
 
 import FreshBid.back.filter.JwtAuthenticationFilter;
+import FreshBid.back.repository.AuthTokenRedisRepository;
 import FreshBid.back.service.FreshBidUserDetailsService;
 import FreshBid.back.util.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class WebSecurityConfig {
 
     private final FreshBidUserDetailsService freshBidUserDetailsService;
 
+    private final AuthTokenRedisRepository authTokenRedisRepository;
     private static String[] NO_AUTH_URL = {"/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "index.html", "/call/**", "/ws/**"};
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
@@ -42,7 +44,7 @@ public class WebSecurityConfig {
         httpSecurity.cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정
                 .csrf(AbstractHttpConfigurer::disable) // CSRF: XSS랑 혼동 X
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Session 사용 안함
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, freshBidUserDetailsService),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, freshBidUserDetailsService, authTokenRedisRepository),
                         UsernamePasswordAuthenticationFilter.class)
                 .formLogin(AbstractHttpConfigurer::disable) // Spring Security 기본 로그인 비활성화.
                 .authorizeHttpRequests(
