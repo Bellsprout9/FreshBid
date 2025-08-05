@@ -1,0 +1,18 @@
+package FreshBid.back.controller.impl;
+
+import FreshBid.back.controller.ImageTestController;
+import FreshBid.back.service.ImageService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+@RequiredArgsConstructor
+@RestController
+public class ImageTestControllerImpl implements ImageTestController {
+    private final ImageService imageService;
+    @Override
+    public ResponseEntity<String> uploadImage(MultipartFile file) {
+        return ResponseEntity.ok(imageService.uploadImage(file));
+    }
+}
