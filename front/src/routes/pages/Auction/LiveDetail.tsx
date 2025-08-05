@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../../../api/axiosInstance'
 import AuctionCard from '../../../components/Auction/AuctionCard'
@@ -85,9 +85,11 @@ export default function LiveDetail() {
 
   const handleEnterLive = () => {
     if (liveStatus === 'active') {
-      navigate(`/live/${live.id}`, {
-        state: { liveId: live.id }
-      })
+      // 🔐 하드코딩된 사용자 ID
+      const userId = 301
+      const type = userId === live.seller.sellerId ? 'host' : 'participant'
+
+      navigate(`/webrtc/${live.id}?type=${type}`)
     }
   }
 
@@ -120,7 +122,12 @@ export default function LiveDetail() {
             onClick={handleEnterLive}
             className={`mt-4 sm:mt-0 ${liveStatus !== 'active' ? 'cursor-not-allowed opacity-60' : ''}`}
           >
-            <CountDownButton auctionDate={live.startDate} status={liveStatus} auctionId={live.id} />
+            <CountDownButton
+              auctionDate={live.startDate}
+              status={liveStatus}
+              auctionId={live.id}
+              sellerId={live.seller.sellerId}
+            />
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+// components/Auction/CountDownButton.tsx
 import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
 
@@ -5,9 +6,10 @@ type CounterProps = {
   auctionDate: string
   status: 'scheduled' | 'active' | 'closed'
   auctionId: number
+  sellerId: number
 }
 
-export default function CountDownButton({ auctionDate, status, auctionId }: CounterProps) {
+export default function CountDownButton({ auctionDate, status, auctionId, sellerId }: CounterProps) {
   const [remaining, setRemaining] = useState<number>(dayjs(auctionDate).diff(dayjs(), 'second'))
 
   useEffect(() => {
@@ -38,10 +40,10 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
   const isEnded = status === 'closed'
 
   const buttonStyle = isLive
-    ? 'bg-red-500 hover:bg-red-600 text-white' // 🔴 라이브 상태
+    ? 'bg-red-500 hover:bg-red-600 text-white'
     : isEnded
-    ? 'bg-green-200 text-green-800 cursor-not-allowed' // ✅ 종료 상태
-    : 'bg-gray-300 text-white' // 예정 상태
+    ? 'bg-green-200 text-green-800 cursor-not-allowed'
+    : 'bg-gray-300 text-white'
 
   const buttonText = isEnded
     ? '종료'
@@ -49,9 +51,14 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
     ? `경매 시작 ${formatTime(remaining)}`
     : '라이브 입장'
 
+  // 🔐 하드코딩된 사용자 ID
+  const userId = 30
+
+  const targetUrl = `/webrtc/${auctionId}?type=${userId === sellerId ? 'host' : 'participant'}`
+
   return (
     <a
-      href={isLive ? `/live/${auctionId}` : undefined}
+      href={isLive ? targetUrl : undefined}
       className={`block text-center px-4 py-2 rounded-full text-base font-semibold transition-colors mt-3 ${buttonStyle}`}
       onClick={(e) => {
         if (!isLive) e.preventDefault()
