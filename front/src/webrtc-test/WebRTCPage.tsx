@@ -37,20 +37,16 @@ const WebRTCParticipantView: React.FC = () => {
 	const remoteVideoRef = useRef<HTMLVideoElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const cameraRef = useRef<Camera | null>(null);
+	const handsRef = useRef<Hands | null>(null);
 
 	const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
-
-	// Mediapipe Hands 인스턴스 생성
-	const handsRef = useRef<Hands | null>(null);
 
 	useEffect(() => {
 		const ws = new WebSocket(SIGNALING_SERVER_URL);
 		wsRef.current = ws;
-
 		ws.onopen = async () => {
 			await startLocalMedia();
 		};
-
 		ws.onmessage = async (msg) => {
 			const data = JSON.parse(msg.data);
 			switch (data.type) {
@@ -66,14 +62,9 @@ const WebRTCParticipantView: React.FC = () => {
 						await pcRef.current?.addIceCandidate(new RTCIceCandidate(data.candidate));
 					}
 					break;
-				default:
-					break;
 			}
 		};
-
-		return () => {
-			cleanupRoom();
-		};
+		return () => cleanupRoom();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -85,8 +76,6 @@ const WebRTCParticipantView: React.FC = () => {
 			ws.addEventListener("open", send, { once: true });
 		} else if (ws.readyState === WebSocket.OPEN) {
 			send();
-		} else {
-			console.warn("WebSocket is not open or connecting. Message not sent.");
 		}
 	};
 
@@ -94,34 +83,24 @@ const WebRTCParticipantView: React.FC = () => {
 		const isHost = role === "host";
 		const localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
 		localStreamRef.current = localStream;
-
 		const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
 		pcRef.current = pc;
 		localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
-
-		pc.onicecandidate = (event) => {
-			if (event.candidate) {
-				sendWhenReady({ type: "onIceCandidate", roomId, candidate: event.candidate });
-			}
+		pc.onicecandidate = (e) => {
+			if (e.candidate) sendWhenReady({ type: "onIceCandidate", roomId, candidate: e.candidate });
 		};
-
-		pc.ontrack = (event) => {
-			const stream = event.streams[0];
+		pc.ontrack = (e) => {
+			const stream = e.streams[0];
 			setRemoteStream(stream);
 			if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
 				remoteVideoRef.current.srcObject = stream;
 			}
 		};
-
 		const offer = await pc.createOffer();
 		await pc.setLocalDescription(offer);
 		sendWhenReady({ type: isHost ? "host" : "participant", roomId, sdpOffer: offer.sdp });
+		if (localVideoRef.current) localVideoRef.current.srcObject = localStream;
 
-		if (localVideoRef.current) {
-			localVideoRef.current.srcObject = localStream;
-		}
-
-		// Mediapipe Hands 세팅
 		handsRef.current = new Hands({
 			locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
 		});
@@ -133,7 +112,6 @@ const WebRTCParticipantView: React.FC = () => {
 		});
 		handsRef.current.onResults(onHandsResults);
 
-		// Camera utils
 		if (localVideoRef.current) {
 			cameraRef.current = new Camera(localVideoRef.current, {
 				onFrame: async () => {
@@ -159,11 +137,26 @@ const WebRTCParticipantView: React.FC = () => {
 		canvas.height = video.videoHeight;
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+		const PADDING = 30; // 패딩 크기 (픽셀)
 		if (results.multiHandLandmarks) {
-			for (const landmarks of results.multiHandLandmarks) {
-				drawConnectors(ctx, landmarks, HAND_CONNECTIONS, { color: "#00FF00", lineWidth: 2 });
-				drawLandmarks(ctx, landmarks, { color: "#FF0000", lineWidth: 1 });
-			}
+			results.multiHandLandmarks.forEach((landmarks) => {
+				// draw connectors and landmarks
+				drawConnectors(ctx, landmarks, HAND_CONNECTIONS, { color: "#00FF00", lineWidth: 4 });
+				drawLandmarks(ctx, landmarks, { color: "#FF0000", lineWidth: 2 });
+				// compute bounding box
+				const xs = landmarks.map((lm) => lm.x * canvas.width);
+				const ys = landmarks.map((lm) => lm.y * canvas.height);
+				const minX = Math.min(...xs) - PADDING;
+				const maxX = Math.max(...xs) + PADDING;
+				const minY = Math.min(...ys) - PADDING;
+				const maxY = Math.max(...ys) + PADDING;
+				const boxWidth = maxX - minX;
+				const boxHeight = maxY - minY;
+				// draw bounding box
+				ctx.strokeStyle = "#0000FF";
+				ctx.lineWidth = 4;
+				ctx.strokeRect(minX, minY, boxWidth, boxHeight);
+			});
 		}
 	};
 
@@ -175,7 +168,7 @@ const WebRTCParticipantView: React.FC = () => {
 		cameraRef.current?.stop();
 		handsRef.current = null;
 		if (localStreamRef.current) {
-			localStreamRef.current.getTracks().forEach((track) => track.stop());
+			localStreamRef.current.getTracks().forEach((t) => t.stop());
 			localStreamRef.current = null;
 		}
 	};
@@ -187,7 +180,6 @@ const WebRTCParticipantView: React.FC = () => {
 
 	return (
 		<div style={{ display: "flex", padding: "20px", gap: "20px" }}>
-			{/* 왼쪽 영상 & 본문 */}
 			<div style={{ flex: 2 }}>
 				<div style={{ position: "relative" }}>
 					<video
@@ -195,11 +187,7 @@ const WebRTCParticipantView: React.FC = () => {
 						autoPlay
 						playsInline
 						muted={role === "host"}
-						style={{
-							width: "100%",
-							borderRadius: "12px",
-							backgroundColor: "#000",
-						}}
+						style={{ width: "100%", borderRadius: "12px", backgroundColor: "#000" }}
 					/>
 					<div
 						style={{
@@ -216,7 +204,6 @@ const WebRTCParticipantView: React.FC = () => {
 						LIVE
 					</div>
 				</div>
-
 				<div style={{ padding: "10px 0" }}>
 					<p>
 						라이브 제목: 어쩌고저쩌고 <span title="설명 툴팁">❕</span>
@@ -224,7 +211,6 @@ const WebRTCParticipantView: React.FC = () => {
 					<p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
 					<LiveAuctionCard productName="신선한 사과" weight={5} grade="특" origin="국내산" startPrice={10000} />
 				</div>
-
 				{role === "participant" && (
 					<div>
 						<button
@@ -255,7 +241,6 @@ const WebRTCParticipantView: React.FC = () => {
 						</button>
 					</div>
 				)}
-
 				{role === "host" && (
 					<button
 						onClick={leaveRoom}
@@ -274,9 +259,7 @@ const WebRTCParticipantView: React.FC = () => {
 				)}
 			</div>
 
-			{/* 오른쪽 사이드바 */}
 			<div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-				{/* 입찰 현황 */}
 				<div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
 					<h3>입찰현황</h3>
 					<ul style={{ listStyle: "none", padding: 0 }}>
@@ -295,7 +278,6 @@ const WebRTCParticipantView: React.FC = () => {
 					</ul>
 				</div>
 
-				{/* participant의 내 화면 */}
 				{role === "participant" && (
 					<div style={{ position: "relative" }}>
 						<h4>[내 화면]</h4>
@@ -315,16 +297,11 @@ const WebRTCParticipantView: React.FC = () => {
 							autoPlay
 							playsInline
 							muted
-							style={{
-								width: "100%",
-								border: "1px solid #ccc",
-								borderRadius: "8px",
-							}}
+							style={{ width: "100%", border: "1px solid #ccc", borderRadius: "8px" }}
 						/>
 					</div>
 				)}
 
-				{/* host의 예정된 경매 */}
 				{role === "host" && (
 					<div>
 						<h4>예정된 경매</h4>
@@ -334,24 +311,12 @@ const WebRTCParticipantView: React.FC = () => {
 						</div>
 						<div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
 							<button
-								style={{
-									flex: 1,
-									backgroundColor: "#10B981",
-									color: "white",
-									padding: "8px",
-									borderRadius: "8px",
-								}}
+								style={{ flex: 1, backgroundColor: "#10B981", color: "white", padding: "8px", borderRadius: "8px" }}
 							>
 								확정
 							</button>
 							<button
-								style={{
-									flex: 1,
-									backgroundColor: "#3B82F6",
-									color: "white",
-									padding: "8px",
-									borderRadius: "8px",
-								}}
+								style={{ flex: 1, backgroundColor: "#3B82F6", color: "white", padding: "8px", borderRadius: "8px" }}
 							>
 								다음 경매
 							</button>
