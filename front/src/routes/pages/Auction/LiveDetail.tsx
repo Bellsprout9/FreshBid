@@ -85,13 +85,10 @@ export default function LiveDetail() {
 
   const handleEnterLive = () => {
     if (liveStatus === 'active') {
-      // 🔐 하드코딩된 사용자 ID
-      const userId = 301
-      const type = userId === live.seller.sellerId ? 'host' : 'participant'
-
-      navigate(`/webrtc/${live.id}?type=${type}`)
+      navigate(`/webrtc/${live.id}`);
     }
-  }
+  };
+
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">

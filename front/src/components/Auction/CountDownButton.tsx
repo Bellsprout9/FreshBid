@@ -52,7 +52,7 @@ export default function CountDownButton({ auctionDate, status, auctionId, seller
     : '라이브 입장'
 
   // 🔐 하드코딩된 사용자 ID
-  const userId = 30
+  const userId = 301
 
   const targetUrl = `/webrtc/${auctionId}?type=${userId === sellerId ? 'host' : 'participant'}`
 
