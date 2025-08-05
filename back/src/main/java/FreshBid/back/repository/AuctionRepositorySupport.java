@@ -6,6 +6,7 @@ import static FreshBid.back.entity.QUser.user;
 
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.entity.Auction;
+import FreshBid.back.entity.QAuction;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.jpa.impl.JPAQuery;
