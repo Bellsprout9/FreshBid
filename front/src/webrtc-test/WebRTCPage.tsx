@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { Hands, HAND_CONNECTIONS, Results } from "@mediapipe/hands";
+import { Camera } from "@mediapipe/camera_utils";
+import { drawConnectors, drawLandmarks } from "@mediapipe/drawing_utils";
 import LiveAuctionCard from "../components/Live/LiveAuctionCard";
 
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -10,267 +13,354 @@ const EC2_PUBLIC_IP = import.meta.env.VITE_EC2_PUBLIC_IP;
 const TURNUSER = import.meta.env.VITE_TURNUSER;
 const TURNPASS = import.meta.env.VITE_TURNPASS;
 const ICE_SERVERS: RTCIceServer[] = [
-  { urls: "stun:stun.l.google.com:19302" },
-  { urls: "stun:stun1.l.google.com:19302" },
-  { urls: "stun:stun2.l.google.com:19302" },
-  {
-    urls: [`turn:${EC2_PUBLIC_IP}:3478?transport=udp`, `turn:${EC2_PUBLIC_IP}:3478?transport=tcp`],
-    username: `${TURNUSER}`,
-    credential: `${TURNPASS}`,
-  },
+	{ urls: "stun:stun.l.google.com:19302" },
+	{ urls: "stun:stun1.l.google.com:19302" },
+	{ urls: "stun:stun2.l.google.com:19302" },
+	{
+		urls: [`turn:${EC2_PUBLIC_IP}:3478?transport=udp`, `turn:${EC2_PUBLIC_IP}:3478?transport=tcp`],
+		username: TURNUSER,
+		credential: TURNPASS,
+	},
 ];
 
 const WebRTCParticipantView: React.FC = () => {
-  const { id } = useParams();
-  const roomId = Number(id);
-  const [searchParams] = useSearchParams();
-  const role = searchParams.get("type");
-  const navigate = useNavigate();
+	const { id } = useParams();
+	const roomId = Number(id);
+	const [searchParams] = useSearchParams();
+	const role = searchParams.get("type");
+	const navigate = useNavigate();
 
-  const wsRef = useRef<WebSocket | null>(null);
-  const pcRef = useRef<RTCPeerConnection | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
-  const localVideoRef = useRef<HTMLVideoElement>(null);
-  const remoteVideoRef = useRef<HTMLVideoElement>(null);
+	const wsRef = useRef<WebSocket | null>(null);
+	const pcRef = useRef<RTCPeerConnection | null>(null);
+	const localStreamRef = useRef<MediaStream | null>(null);
+	const localVideoRef = useRef<HTMLVideoElement>(null);
+	const remoteVideoRef = useRef<HTMLVideoElement>(null);
+	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const cameraRef = useRef<Camera | null>(null);
 
-  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+	const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
-  useEffect(() => {
-    const ws = new WebSocket(SIGNALING_SERVER_URL);
-    wsRef.current = ws;
+	// Mediapipe Hands 인스턴스 생성
+	const handsRef = useRef<Hands | null>(null);
 
-    ws.onopen = async () => {
-      await startLocalMedia();
-    };
+	useEffect(() => {
+		const ws = new WebSocket(SIGNALING_SERVER_URL);
+		wsRef.current = ws;
 
-    ws.onmessage = async (msg) => {
-      const data = JSON.parse(msg.data);
-      switch (data.type) {
-        case "startResponse":
-          if (data.sdpAnswer) {
-            await pcRef.current?.setRemoteDescription(
-              new RTCSessionDescription({
-                type: "answer",
-                sdp: data.sdpAnswer,
-              })
-            );
-          }
-          break;
-        case "iceCandidate":
-          if (data.candidate) {
-            await pcRef.current?.addIceCandidate(new RTCIceCandidate(data.candidate));
-          }
-          break;
-        default:
-          break;
-      }
-    };
+		ws.onopen = async () => {
+			await startLocalMedia();
+		};
 
-    return () => {
-      cleanupRoom();
-    };
-  }, []);
+		ws.onmessage = async (msg) => {
+			const data = JSON.parse(msg.data);
+			switch (data.type) {
+				case "startResponse":
+					if (data.sdpAnswer) {
+						await pcRef.current?.setRemoteDescription(
+							new RTCSessionDescription({ type: "answer", sdp: data.sdpAnswer })
+						);
+					}
+					break;
+				case "iceCandidate":
+					if (data.candidate) {
+						await pcRef.current?.addIceCandidate(new RTCIceCandidate(data.candidate));
+					}
+					break;
+				default:
+					break;
+			}
+		};
 
-  const sendWhenReady = (message: Record<string, unknown>) => {
-    const ws = wsRef.current;
-    if (!ws) return;
+		return () => {
+			cleanupRoom();
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
-    const send = () => ws.send(JSON.stringify(message));
+	const sendWhenReady = (message: Record<string, unknown>) => {
+		const ws = wsRef.current;
+		if (!ws) return;
+		const send = () => ws.send(JSON.stringify(message));
+		if (ws.readyState === WebSocket.CONNECTING) {
+			ws.addEventListener("open", send, { once: true });
+		} else if (ws.readyState === WebSocket.OPEN) {
+			send();
+		} else {
+			console.warn("WebSocket is not open or connecting. Message not sent.");
+		}
+	};
 
-    if (ws.readyState === WebSocket.CONNECTING) {
-      ws.addEventListener("open", send, { once: true });
-    } else if (ws.readyState === WebSocket.OPEN) {
-      send();
-    } else {
-      console.warn("WebSocket is not open or connecting. Message not sent.");
-    }
-  };
+	const startLocalMedia = async () => {
+		const isHost = role === "host";
+		const localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+		localStreamRef.current = localStream;
 
-  const startLocalMedia = async () => {
-    const isHost = role === "host";
-    const localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-    localStreamRef.current = localStream;
+		const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+		pcRef.current = pc;
+		localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
 
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    pcRef.current = pc;
+		pc.onicecandidate = (event) => {
+			if (event.candidate) {
+				sendWhenReady({ type: "onIceCandidate", roomId, candidate: event.candidate });
+			}
+		};
 
-    localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+		pc.ontrack = (event) => {
+			const stream = event.streams[0];
+			setRemoteStream(stream);
+			if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
+				remoteVideoRef.current.srcObject = stream;
+			}
+		};
 
-    pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        sendWhenReady({
-          type: "onIceCandidate",
-          roomId,
-          candidate: event.candidate,
-        });
-      }
-    };
+		const offer = await pc.createOffer();
+		await pc.setLocalDescription(offer);
+		sendWhenReady({ type: isHost ? "host" : "participant", roomId, sdpOffer: offer.sdp });
 
-    pc.ontrack = (event) => {
-      const stream = event.streams[0];
-      setRemoteStream(stream);
+		if (localVideoRef.current) {
+			localVideoRef.current.srcObject = localStream;
+		}
 
-      if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
-        remoteVideoRef.current.srcObject = stream;
-      }
-    };
+		// Mediapipe Hands 세팅
+		handsRef.current = new Hands({
+			locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
+		});
+		handsRef.current.setOptions({
+			maxNumHands: 2,
+			modelComplexity: 1,
+			minDetectionConfidence: 0.7,
+			minTrackingConfidence: 0.5,
+		});
+		handsRef.current.onResults(onHandsResults);
 
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
+		// Camera utils
+		if (localVideoRef.current) {
+			cameraRef.current = new Camera(localVideoRef.current, {
+				onFrame: async () => {
+					if (handsRef.current && localVideoRef.current) {
+						await handsRef.current.send({ image: localVideoRef.current });
+					}
+				},
+				width: 1280,
+				height: 720,
+			});
+			cameraRef.current.start();
+		}
+	};
 
-    sendWhenReady({
-      type: isHost ? "host" : "participant",
-      roomId,
-      sdpOffer: offer.sdp,
-    });
+	const onHandsResults = (results: Results) => {
+		const canvas = canvasRef.current;
+		const video = localVideoRef.current;
+		if (!canvas || !video) return;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
 
-    if (localVideoRef.current) {
-      localVideoRef.current.srcObject = localStream;
-    }
-  };
+		canvas.width = video.videoWidth;
+		canvas.height = video.videoHeight;
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const cleanupRoom = () => {
-    sendWhenReady({ type: "stop", roomId });
-    wsRef.current?.close();
-    pcRef.current?.close();
-    pcRef.current = null;
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => track.stop());
-      localStreamRef.current = null;
-    }
-  };
+		if (results.multiHandLandmarks) {
+			for (const landmarks of results.multiHandLandmarks) {
+				drawConnectors(ctx, landmarks, HAND_CONNECTIONS, { color: "#00FF00", lineWidth: 2 });
+				drawLandmarks(ctx, landmarks, { color: "#FF0000", lineWidth: 1 });
+			}
+		}
+	};
 
-  const leaveRoom = () => {
-    cleanupRoom();
-    navigate("/live");
-  };
+	const cleanupRoom = () => {
+		sendWhenReady({ type: "stop", roomId });
+		wsRef.current?.close();
+		pcRef.current?.close();
+		pcRef.current = null;
+		cameraRef.current?.stop();
+		handsRef.current = null;
+		if (localStreamRef.current) {
+			localStreamRef.current.getTracks().forEach((track) => track.stop());
+			localStreamRef.current = null;
+		}
+	};
 
-  return (
-    <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
-      {/* 왼쪽 영상 & 본문 */}
-      <div style={{ flex: 2 }}>
-        <div style={{ position: "relative" }}>
-          <video
-            ref={role === "host" ? localVideoRef : remoteVideoRef}
-            autoPlay
-            playsInline
-            muted={role === "host"}
-            style={{
-              width: "100%",
-              borderRadius: "12px",
-              backgroundColor: "#000",
-            }}
-          />
-          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
-            LIVE
-          </div>
-        </div>
+	const leaveRoom = () => {
+		cleanupRoom();
+		navigate("/live");
+	};
 
-        <div style={{ padding: "10px 0" }}>
-          <p>라이브 제목: 어쩌고저쩌고 <span title="설명 툴팁">❕</span></p>
-          <p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
-          <LiveAuctionCard
-            productName="신선한 사과"
-            weight={5}
-            grade="특"
-            origin="국내산"
-            startPrice={10000}
-          />
-        </div>
+	return (
+		<div style={{ display: "flex", padding: "20px", gap: "20px" }}>
+			{/* 왼쪽 영상 & 본문 */}
+			<div style={{ flex: 2 }}>
+				<div style={{ position: "relative" }}>
+					<video
+						ref={role === "host" ? localVideoRef : remoteVideoRef}
+						autoPlay
+						playsInline
+						muted={role === "host"}
+						style={{
+							width: "100%",
+							borderRadius: "12px",
+							backgroundColor: "#000",
+						}}
+					/>
+					<div
+						style={{
+							position: "absolute",
+							top: 10,
+							left: 10,
+							background: "red",
+							color: "white",
+							padding: "5px 10px",
+							borderRadius: "8px",
+							fontWeight: "bold",
+						}}
+					>
+						LIVE
+					</div>
+				</div>
 
-        {/* 역할별 하단 버튼 */}
-        {role === "participant" && (
-          <div>
-            <button style={{ backgroundColor: "#6B7280", color: "white", width: "100%", padding: "12px", borderRadius: "8px", fontSize: "16px" }}>
-              수동 입찰
-            </button>
-            <button
-              onClick={leaveRoom}
-              style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
-            >
-              라이브 나가기
-            </button>
-          </div>
-        )}
+				<div style={{ padding: "10px 0" }}>
+					<p>
+						라이브 제목: 어쩌고저쩌고 <span title="설명 툴팁">❕</span>
+					</p>
+					<p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
+					<LiveAuctionCard productName="신선한 사과" weight={5} grade="특" origin="국내산" startPrice={10000} />
+				</div>
 
-        {role === "host" && (
-          <button
-            onClick={leaveRoom}
-            style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
-          >
-            라이브 종료하기
-          </button>
-        )}
-      </div>
+				{role === "participant" && (
+					<div>
+						<button
+							style={{
+								backgroundColor: "#6B7280",
+								color: "white",
+								width: "100%",
+								padding: "12px",
+								borderRadius: "8px",
+								fontSize: "16px",
+							}}
+						>
+							수동 입찰
+						</button>
+						<button
+							onClick={leaveRoom}
+							style={{
+								backgroundColor: "#F87171",
+								color: "white",
+								width: "100%",
+								padding: "12px",
+								borderRadius: "8px",
+								marginTop: "10px",
+								fontSize: "16px",
+							}}
+						>
+							라이브 나가기
+						</button>
+					</div>
+				)}
 
-      {/* 오른쪽 사이드바 */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-        {/* 입찰 현황 */}
-        <div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
-          <h3>입찰현황</h3>
-          <ul style={{ listStyle: "none", padding: 0 }}>
-            <li style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>*** 유저</span>
-              <span style={{ color: "#22C55E" }}>55000원</span>
-            </li>
-            <li style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>*** 유저</span>
-              <span style={{ color: "#22C55E" }}>55000원</span>
-            </li>
-            <li style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>*** 유저</span>
-              <span style={{ color: "#22C55E" }}>55000원</span>
-            </li>
-          </ul>
-        </div>
+				{role === "host" && (
+					<button
+						onClick={leaveRoom}
+						style={{
+							backgroundColor: "#F87171",
+							color: "white",
+							width: "100%",
+							padding: "12px",
+							borderRadius: "8px",
+							marginTop: "10px",
+							fontSize: "16px",
+						}}
+					>
+						라이브 종료하기
+					</button>
+				)}
+			</div>
 
-        {/* participant의 내 화면 */}
-        {role === "participant" && (
-          <div>
-            <h4>[내 화면]</h4>
-            <video
-              ref={localVideoRef}
-              autoPlay
-              playsInline
-              muted
-              style={{ width: "100%", border: "1px solid #ccc", borderRadius: "8px" }}
-            />
-          </div>
-        )}
+			{/* 오른쪽 사이드바 */}
+			<div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
+				{/* 입찰 현황 */}
+				<div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
+					<h3>입찰현황</h3>
+					<ul style={{ listStyle: "none", padding: 0 }}>
+						<li style={{ display: "flex", justifyContent: "space-between" }}>
+							<span>*** 유저</span>
+							<span style={{ color: "#22C55E" }}>55,000원</span>
+						</li>
+						<li style={{ display: "flex", justifyContent: "space-between" }}>
+							<span>*** 유저</span>
+							<span style={{ color: "#22C55E" }}>55,000원</span>
+						</li>
+						<li style={{ display: "flex", justifyContent: "space-between" }}>
+							<span>*** 유저</span>
+							<span style={{ color: "#22C55E" }}>55,000원</span>
+						</li>
+					</ul>
+				</div>
 
-        {/* host의 예정된 경매 */}
-        {role === "host" && (
-          <div>
-            <h4>예정된 경매</h4>
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <LiveAuctionCard
-                productName="신선한 사과"
-                weight={5}
-                grade="특"
-                origin="국내산"
-                startPrice={10000}
-              />
-              <LiveAuctionCard
-                productName="신선한 사과"
-                weight={5}
-                grade="특"
-                origin="국내산"
-                startPrice={10000}
-              />
-            </div>
-            <div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
-              <button style={{ flex: 1, backgroundColor: "#10B981", color: "white", padding: "8px", borderRadius: "8px" }}>
-                확정
-              </button>
-              <button style={{ flex: 1, backgroundColor: "#3B82F6", color: "white", padding: "8px", borderRadius: "8px" }}>
-                다음 경매
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+				{/* participant의 내 화면 */}
+				{role === "participant" && (
+					<div style={{ position: "relative" }}>
+						<h4>[내 화면]</h4>
+						<canvas
+							ref={canvasRef}
+							style={{
+								position: "absolute",
+								top: 24,
+								width: "100%",
+								height: "calc(100% - 24px)",
+								borderRadius: "8px",
+								pointerEvents: "none",
+							}}
+						/>
+						<video
+							ref={localVideoRef}
+							autoPlay
+							playsInline
+							muted
+							style={{
+								width: "100%",
+								border: "1px solid #ccc",
+								borderRadius: "8px",
+							}}
+						/>
+					</div>
+				)}
+
+				{/* host의 예정된 경매 */}
+				{role === "host" && (
+					<div>
+						<h4>예정된 경매</h4>
+						<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+							<LiveAuctionCard productName="신선한 사과" weight={5} grade="특" origin="국내산" startPrice={10000} />
+							<LiveAuctionCard productName="신선한 사과" weight={5} grade="특" origin="국내산" startPrice={10000} />
+						</div>
+						<div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
+							<button
+								style={{
+									flex: 1,
+									backgroundColor: "#10B981",
+									color: "white",
+									padding: "8px",
+									borderRadius: "8px",
+								}}
+							>
+								확정
+							</button>
+							<button
+								style={{
+									flex: 1,
+									backgroundColor: "#3B82F6",
+									color: "white",
+									padding: "8px",
+									borderRadius: "8px",
+								}}
+							>
+								다음 경매
+							</button>
+						</div>
+					</div>
+				)}
+			</div>
+		</div>
+	);
 };
 
 export default WebRTCParticipantView;
