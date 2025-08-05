@@ -174,7 +174,7 @@ public class BidServiceImpl implements BidService {
     }
 
     /**
-     * 현재 3초 구간의 유효한 최소 입찰가 조회 Redis에 저장된 값이 없으면 경매 시작가-1를 반환
+     * 현재 3초 구간의 유효한 최소 입찰가 조회 Redis에 저장된 값이 없으면 경매 시작가를 반환
      */
     private Long getCurrentValidMinPrice(Long auctionId, Long startPrice) {
         Long currentMinBidPrice = bidRedisRepositorySupport.getCurrentMinBidPrice(auctionId);
