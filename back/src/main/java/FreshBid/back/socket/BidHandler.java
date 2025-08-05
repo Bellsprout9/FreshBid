@@ -3,13 +3,10 @@ package FreshBid.back.socket;
 import FreshBid.back.dto.bid.BidResponseDto;
 import FreshBid.back.entity.Auction;
 import FreshBid.back.entity.Auction.Status;
+import FreshBid.back.repository.BidRedisRepositorySupport;
 import FreshBid.back.service.AuctionService;
 import FreshBid.back.service.BidService;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -23,6 +20,9 @@ public class BidHandler {
 
     @Autowired
     private AuctionService auctionService;
+
+    @Autowired
+    private BidRedisRepositorySupport bidRedisRepositorySupport;
 
     public JsonObject submitBid(JsonObject jsonMessage) {
         try {
@@ -43,7 +43,7 @@ public class BidHandler {
         }
     }
 
-    public JsonObject startAuction(JsonObject jsonMessage) {
+    public JsonObject startAuction(Long roomId, JsonObject jsonMessage) {
         try {
             // AuctionController와 동일한 처리
             Long sellerId = jsonMessage.get("sellerId").getAsLong();
@@ -52,6 +52,8 @@ public class BidHandler {
 
             auctionService.validateAndChangeAuctionStatus(Status.SCHEDULED, Status.IN_PROGRESS,
                 sellerId, auctionId);
+            // Redis에 경매-룸 매핑 저장
+            bidRedisRepositorySupport.addActiveAuction(auctionId, roomId);
 
             log.info("경매방 생성 완료 - 경매 ID: {}, 판매자 ID: {}", auctionId, sellerId);
             return createResponse("startAuctionResult", true, "경매 시작 성공");
@@ -82,7 +84,7 @@ public class BidHandler {
             return createResponse("stopAuctionResult", true, message.toString());
 
         } catch (RuntimeException e) {
-            return createResponse("stopAuctionResult", false, e.toString());
+            return createResponse("stopAuctionResult", false, e.getMessage());
         }
     }
 

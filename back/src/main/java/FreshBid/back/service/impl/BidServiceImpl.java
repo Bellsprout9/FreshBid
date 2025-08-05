@@ -60,14 +60,12 @@ public class BidServiceImpl implements BidService {
             throw new ForbiddenException("진행 중인 경매가 아닙니다.");
         }
 
-        // 2. 현재 최고가 확인
-        BidRecord currentHighest = bidRedisRepositorySupport.getHighestBid(auctionId);
-        Long currentHighestPrice =
-            currentHighest != null ? currentHighest.getBidPrice() : auction.getStartPrice();
+        // 2. 현재 3초 구간의 최소 입찰가 확인
+        Long currentMinBidPrice = getCurrentValidMinPrice(auctionId, auction.getStartPrice());
 
-        if (bidRequestDto.getBidPrice() <= currentHighestPrice) {
+        if (bidRequestDto.getBidPrice() < currentMinBidPrice) {
             throw new IllegalArgumentException(
-                "입찰가가 현재 최고가보다 높아야 합니다. 현재 최고가: " + currentHighestPrice);
+                "입찰가가 현재 최소 입찰가보다 높아야 합니다. 현재 최소 입찰가: " + currentMinBidPrice);
         }
 
         // 3. 입찰 레코드 생성 및 저장
@@ -152,6 +150,9 @@ public class BidServiceImpl implements BidService {
 
         // 5. Redis 데이터 정리
         bidRedisRepositorySupport.deleteByAuctionId(auctionId);
+        // Redis에서 경매-룸 매핑 및 최소 입찰가 삭제
+        bidRedisRepositorySupport.removeActiveAuction(auctionId);
+        bidRedisRepositorySupport.removeCurrentMinBidPrice(auctionId);
 
         // 6. 응답 생성
         BidResponseDto response = convertToBidResponseDto(highestBid);
@@ -170,5 +171,13 @@ public class BidServiceImpl implements BidService {
             .bidPrice(bidRecord.getBidPrice())
             .bidTime(bidRecord.getBidTime())
             .build();
+    }
+
+    /**
+     * 현재 3초 구간의 유효한 최소 입찰가 조회 Redis에 저장된 값이 없으면 경매 시작가-1를 반환
+     */
+    private Long getCurrentValidMinPrice(Long auctionId, Long startPrice) {
+        Long currentMinBidPrice = bidRedisRepositorySupport.getCurrentMinBidPrice(auctionId);
+        return currentMinBidPrice != null ? currentMinBidPrice : startPrice;
     }
 }
