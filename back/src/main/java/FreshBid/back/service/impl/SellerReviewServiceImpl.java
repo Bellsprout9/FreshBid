@@ -55,6 +55,12 @@ public class SellerReviewServiceImpl implements SellerReviewService {
             superReview = reviewRepository.findByIdAndIsDeletedFalse(dto.getSuperId())
                     .orElseThrow(() -> new NotFoundException("존재하지 않는 부모 리뷰입니다: " + dto.getSuperId()));
 
+            // 부모 리뷰 작성자 정보 null 체크
+            if (superReview.getUser() == null) {
+                log.warn("부모 리뷰 작성자 정보가 없습니다. 부모 리뷰ID: {}", dto.getSuperId());
+                throw new ForbiddenException("부모 리뷰 작성자 정보를 확인할 수 없습니다.");
+            }
+
             // 부모 리뷰의 부모가 있는지 확인 (대댓글의 대댓글 방지)
             if (superReview.getSuperReview() != null) {
                 log.warn("대댓글에는 댓글을 작성할 수 없습니다. 부모 리뷰ID: {}", dto.getSuperId());
@@ -84,6 +90,12 @@ public class SellerReviewServiceImpl implements SellerReviewService {
         SellerReview review = reviewRepository.findByIdAndIsDeletedFalse(reviewId)
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 후기입니다: " + reviewId));
 
+        // 작성자 정보 null 체크
+        if (review.getUser() == null) {
+            log.warn("후기 작성자 정보가 없습니다. 후기ID: {}, 요청자ID: {}", reviewId, userId);
+            throw new ForbiddenException("후기 작성자 정보를 확인할 수 없습니다.");
+        }
+
         if (!review.getUser().getId().equals(userId)) {
             log.warn("후기 수정 권한 없음 - 요청자ID: {}, 작성자ID: {}", userId, review.getUser().getId());
             throw new ForbiddenException("후기 수정 권한이 없습니다.");
@@ -101,6 +113,12 @@ public class SellerReviewServiceImpl implements SellerReviewService {
 
         SellerReview review = reviewRepository.findByIdAndIsDeletedFalse(reviewId)
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 후기입니다: " + reviewId));
+
+        // 작성자 정보 null 체크
+        if (review.getUser() == null) {
+            log.warn("후기 작성자 정보가 없습니다. 후기ID: {}, 요청자ID: {}", reviewId, userId);
+            throw new ForbiddenException("후기 작성자 정보를 확인할 수 없습니다.");
+        }
 
         if (!review.getUser().getId().equals(userId)) {
             log.warn("후기 삭제 권한 없음 - 요청자ID: {}, 작성자ID: {}", userId, review.getUser().getId());
