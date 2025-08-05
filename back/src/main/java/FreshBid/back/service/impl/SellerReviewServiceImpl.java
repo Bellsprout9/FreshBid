@@ -30,13 +30,50 @@ public class SellerReviewServiceImpl implements SellerReviewService {
     public void createReview(SellerReviewCreateRequestDto dto, User user) {
         log.info("[판매자 후기 등록 요청] 유저ID: {}, DTO: {}", user.getId(), dto);
 
+        // 1. 주문 존재 여부 확인
         Order order = orderRepository.findById(dto.getOrderId())
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 주문입니다: " + dto.getOrderId()));
 
-        SellerReview review = SellerReview.from(dto, user, order);
+        // 2. 주문 상태 검증 - 완료된 주문만 리뷰 작성 가능
+        if (order.getStatus() != Order.OrderStatus.완료) {
+            log.warn("주문 상태가 완료가 아닙니다. 주문ID: {}, 상태: {}", dto.getOrderId(), order.getStatus());
+            throw new ForbiddenException("완료된 주문에만 리뷰를 작성할 수 있습니다. 현재 주문 상태: " + order.getStatus());
+        }
+
+        // 3. 중복 리뷰 검증 - 같은 주문에 대해 이미 리뷰가 존재하는지 확인
+        if (dto.getSuperId() == null) { // 최상위 리뷰인 경우에만 중복 검증
+            boolean existsReview = reviewRepository.existsByOrderIdAndIsDeletedFalse(dto.getOrderId());
+            if (existsReview) {
+                log.warn("이미 해당 주문에 대한 리뷰가 존재합니다. 주문ID: {}, 유저ID: {}", dto.getOrderId(), user.getId());
+                throw new ForbiddenException("이미 해당 주문에 대한 리뷰를 작성했습니다.");
+            }
+        }
+
+        // 4. 부모 리뷰 검증 (superId가 있는 경우)
+        SellerReview superReview = null;
+        if (dto.getSuperId() != null) {
+            superReview = reviewRepository.findByIdAndIsDeletedFalse(dto.getSuperId())
+                    .orElseThrow(() -> new NotFoundException("존재하지 않는 부모 리뷰입니다: " + dto.getSuperId()));
+
+            // 부모 리뷰의 부모가 있는지 확인 (대댓글의 대댓글 방지)
+            if (superReview.getSuperReview() != null) {
+                log.warn("대댓글에는 댓글을 작성할 수 없습니다. 부모 리뷰ID: {}", dto.getSuperId());
+                throw new ForbiddenException("대댓글에는 댓글을 작성할 수 없습니다.");
+            }
+
+            // 부모 리뷰가 같은 주문에 대한 것인지 확인
+            if (!superReview.getOrder().getId().equals(dto.getOrderId())) {
+                log.warn("부모 리뷰와 다른 주문에 대한 댓글입니다. 부모 리뷰 주문ID: {}, 요청 주문ID: {}", 
+                        superReview.getOrder().getId(), dto.getOrderId());
+                throw new ForbiddenException("부모 리뷰와 같은 주문에 대한 댓글만 작성할 수 있습니다.");
+            }
+        }
+
+        // 5. 리뷰 생성 및 저장
+        SellerReview review = SellerReview.from(dto, user, order, superReview);
         reviewRepository.save(review);
 
-        log.info("[판매자 후기 등록 완료] 후기ID: {}", review.getId());
+        log.info("[판매자 후기 등록 완료] 후기ID: {}, 부모 리뷰ID: {}", review.getId(), dto.getSuperId());
     }
 
     @Override
@@ -44,7 +81,7 @@ public class SellerReviewServiceImpl implements SellerReviewService {
     public void updateReview(Long reviewId, SellerReviewUpdateRequestDto dto, Long userId) {
         log.info("[판매자 후기 수정 요청] 후기ID: {}, 요청자ID: {}", reviewId, userId);
 
-        SellerReview review = reviewRepository.findById(reviewId)
+        SellerReview review = reviewRepository.findByIdAndIsDeletedFalse(reviewId)
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 후기입니다: " + reviewId));
 
         if (!review.getUser().getId().equals(userId)) {
@@ -62,7 +99,7 @@ public class SellerReviewServiceImpl implements SellerReviewService {
     public void deleteReview(Long reviewId, Long userId) {
         log.info("[판매자 후기 삭제 요청] 후기ID: {}, 요청자ID: {}", reviewId, userId);
 
-        SellerReview review = reviewRepository.findById(reviewId)
+        SellerReview review = reviewRepository.findByIdAndIsDeletedFalse(reviewId)
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 후기입니다: " + reviewId));
 
         if (!review.getUser().getId().equals(userId)) {
@@ -70,9 +107,11 @@ public class SellerReviewServiceImpl implements SellerReviewService {
             throw new ForbiddenException("후기 삭제 권한이 없습니다.");
         }
 
+        // Soft Delete 처리 - 자식 후기들은 그대로 유지
         review.setDeleted(true);
         reviewRepository.save(review);
-        log.info("[판매자 후기 삭제 완료] 후기ID: {}", reviewId);
+        
+        log.info("[판매자 후기 삭제 완료] 후기ID: {}, Soft Delete 처리됨 (자식 후기들은 유지)", reviewId);
     }
 
     @Override
@@ -89,7 +128,7 @@ public class SellerReviewServiceImpl implements SellerReviewService {
     public SellerReviewResponseDto getReviewById(Long reviewId) {
         log.info("[판매자 후기 단건 조회] 후기ID: {}", reviewId);
 
-        SellerReview review = reviewRepository.findById(reviewId)
+        SellerReview review = reviewRepository.findByIdAndIsDeletedFalse(reviewId)
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 후기입니다: " + reviewId));
 
         return SellerReviewResponseDto.from(review);
@@ -99,6 +138,6 @@ public class SellerReviewServiceImpl implements SellerReviewService {
     @Transactional(readOnly = true)
     public boolean existsByOrderId(Long orderId) {
         log.info("[주문 기반 후기 존재 여부 확인] 주문ID: {}", orderId);
-        return reviewRepository.existsByOrderId(orderId);
+        return reviewRepository.existsByOrderIdAndIsDeletedFalse(orderId);
     }
 }

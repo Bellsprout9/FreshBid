@@ -7,11 +7,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Tag(name = "판매자 후기 API", description = "판매자 후기 등록, 조회, 수정, 삭제 관련 API")
 @RequestMapping("/auction/review")
@@ -22,7 +21,7 @@ public interface SellerReviewController {
             @ApiResponse(responseCode = "201", description = "후기 등록 성공"),
             @ApiResponse(responseCode = "400", description = "잘못된 요청 데이터"),
             @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
-            @ApiResponse(responseCode = "404", description = "존재하지 않는 주문 또는 판매자"),
+            @ApiResponse(responseCode = "404", description = "존재하지 않는 주문"),
             @ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
     @PostMapping("")
@@ -35,11 +34,10 @@ public interface SellerReviewController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "후기 목록 조회 성공"),
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터"),
-            @ApiResponse(responseCode = "404", description = "존재하지 않는 판매자"),
             @ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
     @GetMapping("/seller/{sellerId}")
-    ResponseEntity<CommonResponse<List<SellerReviewResponseDto>>> getReviewsBySeller(
+    ResponseEntity<CommonResponse<Page<SellerReviewResponseDto>>> getReviewsBySeller(
             @PathVariable Long sellerId,
             SellerReviewSearchRequestDto searchDto
     );

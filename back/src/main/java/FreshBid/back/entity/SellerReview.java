@@ -64,13 +64,7 @@ public class SellerReview {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public static SellerReview from(SellerReviewCreateRequestDto dto, User user, Order order) {
-        SellerReview superReview = null;
-        if (dto.getSuperId() != null) {
-            superReview = new SellerReview();
-            superReview.id = dto.getSuperId();
-        }
-
+    public static SellerReview from(SellerReviewCreateRequestDto dto, User user, Order order, SellerReview superReview) {
         return SellerReview.of(
                 user,
                 order.getSeller(),  // seller는 order에서 가져오는 게 일관성 있음

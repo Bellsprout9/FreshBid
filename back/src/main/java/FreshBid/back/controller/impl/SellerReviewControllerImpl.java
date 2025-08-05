@@ -7,12 +7,11 @@ import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.User;
 import FreshBid.back.service.SellerReviewService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -38,14 +37,14 @@ public class SellerReviewControllerImpl implements SellerReviewController {
     }
 
     @Override
-    public ResponseEntity<CommonResponse<List<SellerReviewResponseDto>>> getReviewsBySeller(
+    public ResponseEntity<CommonResponse<Page<SellerReviewResponseDto>>> getReviewsBySeller(
             Long sellerId,
             SellerReviewSearchRequestDto searchDto
     ) {
         searchDto.setSellerId(sellerId);
-        List<SellerReviewResponseDto> reviews = sellerReviewService.getReviewsBySeller(searchDto).getContent();
+        Page<SellerReviewResponseDto> reviews = sellerReviewService.getReviewsBySeller(searchDto);
 
-        CommonResponse<List<SellerReviewResponseDto>> response = CommonResponse.<List<SellerReviewResponseDto>>builder()
+        CommonResponse<Page<SellerReviewResponseDto>> response = CommonResponse.<Page<SellerReviewResponseDto>>builder()
                 .success(true)
                 .message("판매자 후기 목록 조회에 성공했습니다.")
                 .data(reviews)
