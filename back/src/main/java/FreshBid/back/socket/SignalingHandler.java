@@ -324,64 +324,11 @@ public class SignalingHandler extends TextWebSocketHandler {
             log.warn("룸을 찾을 수 없습니다 - 룸 ID: {}", roomId);
             return;
         }
-
-        JsonObject message = new JsonObject();
-        message.addProperty("type", "bidStatusUpdate");
-        message.addProperty("auctionId", bidStatus.getAuctionId());
-        message.addProperty("status", bidStatus.getStatus());
-        message.addProperty("currentHighestPrice", bidStatus.getCurrentHighestPrice());
-        message.addProperty("bidListJson", gson.toJson(maskBidList(bidStatus.getBidList())));
-        message.addProperty("highestBidJson", gson.toJson(maskBidResponse(bidStatus.getHighestBid())));
-
+        JsonObject message = bidHandler.bidStatus(bidStatus);
         // 호스트와 모든 참가자에게 전송
         sendMessage(room.getHostSession(), message);
         broadcastToParticipants(room, message);
         
         log.debug("입찰 상태 브로드캐스트 완료 - 룸 ID: {}, 경매 ID: {}", roomId, bidStatus.getAuctionId());
-    }
-
-    /**
-     * 브로드캐스트용 입찰 목록 마스킹 처리
-     */
-    private List<BidResponseDto> maskBidList(List<BidResponseDto> bidList) {
-        if (bidList == null) {
-            return null;
-        }
-        return bidList.stream()
-            .map(this::maskBidResponse)
-            .collect(Collectors.toList());
-    }
-
-    /**
-     * 브로드캐스트용 입찰 응답 마스킹 처리
-     */
-    private BidResponseDto maskBidResponse(BidResponseDto bidResponse) {
-        if (bidResponse == null) {
-            return null;
-        }
-        return BidResponseDto.builder()
-            .bidId(bidResponse.getBidId())
-            .auctionId(bidResponse.getAuctionId())
-            .userId(0L) // userId를 0으로 마스킹
-            .userNickName(maskNickname(bidResponse.getUserNickName())) // 닉네임 마스킹
-            .bidPrice(bidResponse.getBidPrice())
-            .bidTime(bidResponse.getBidTime())
-            .build();
-    }
-
-    /**
-     * 닉네임 마스킹 처리 (예: "홍길동" -> "홍*동")
-     */
-    private String maskNickname(String nickname) {
-        if (nickname == null || nickname.length() <= 2) {
-            return nickname;
-        }
-        StringBuilder masked = new StringBuilder();
-        masked.append(nickname.charAt(0)); // 첫 글자
-        for (int i = 1; i < nickname.length() - 1; i++) {
-            masked.append('*'); // 중간 글자들을 *로 마스킹
-        }
-        masked.append(nickname.charAt(nickname.length() - 1)); // 마지막 글자
-        return masked.toString();
     }
 }
