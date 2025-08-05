@@ -72,27 +72,33 @@ export default function CategoryLiveView() {
 			params.categoryId = selectedCategory;
 		}
 
-		axiosInstance
-			.get<ApiResponse<LiveListItem>>("/auction/live", { params })
-			.then((res) => {
-				const normalized = res.data.data.content.map((live) => ({
-					...live,
-					auctions: live.auctions.map((a) => {
-						const s = a.status?.toLowerCase() || "";
-						const status: AuctionStatus =
-							s === "in_progress" ? "active" : s === "ended" ? "closed" : s === "failed" ? "failed" : "scheduled";
-						return { ...a, status };
-					}),
-				}));
-				setLives(normalized);
-			})
-			.catch((err) => {
-				console.error("❌ 라이브 불러오기 실패:", err);
-			});
-	}, [selectedCategory]);
+    axiosInstance
+      .get<ApiResponse<LiveListItem>>('/auction/live', { params })
+      .then((res) => {
+        const normalized = res.data.data.content.map((live) => ({
+          ...live,
+          auctions: live.auctions.map((a) => {
+            const s = a.status?.toLowerCase() || ''
+            const status: AuctionStatus =
+              s === 'in_progress'
+                ? 'active'
+                : s === 'ended'
+                ? 'closed'
+                : s === 'failed'
+                ? 'failed'
+                : 'scheduled'
+            return { ...a, status }
+          })
+        }))
+        setLives(normalized)
+      })
+      .catch((err) => {
+        console.error('❌ 라이브 불러오기 실패:', err)
+      })
+  }, [selectedCategory])
 
-	const filteredLives = useMemo(() => {
-		const statusPriority: Record<AuctionStatus, number> = { active: 0, scheduled: 1, closed: 2, failed: 3 };
+  const filteredLives = useMemo(() => {
+    const statusPriority = { active: 0, scheduled: 1, closed: 2, failed: 3  }
 
 		return lives
 			.filter((live) => {

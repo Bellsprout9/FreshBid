@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 
 
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -20,248 +20,233 @@ const ICE_SERVERS: RTCIceServer[] = [
 	},
 ];
 
-const WebRTCPage: React.FC = () => {
-	const { id } = useParams(); // roomId
-	const roomId = Number(id);
-	const [searchParams] = useSearchParams();
-	const role = searchParams.get("type"); // host | participant
+const WebRTCParticipantView: React.FC = () => {
+  const { id } = useParams();
+  const roomId = Number(id);
+  const [searchParams] = useSearchParams();
+  const role = searchParams.get("type");
+  const navigate = useNavigate();
 
-	const wsRef = useRef<WebSocket | null>(null);
-	const localVideoRef = useRef<HTMLVideoElement>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement>(null);
 
-	// 참가자가 보는 호스트 영상
-	const remoteHostVideoRef = useRef<HTMLVideoElement>(null);
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
-	// 호스트가 참가자 화면을 볼 경우 (Kurento가 양방향 연결이므로 가능)
-	// const [remoteStreams, setRemoteStreams] = useState<{id: string | undefined, stream: MediaStream}[]>([]);
+  useEffect(() => {
+    const ws = new WebSocket(SIGNALING_SERVER_URL);
+    wsRef.current = ws;
 
-	const localStreamRef = useRef<MediaStream | null>(null);
+    ws.onopen = async () => {
+      await startLocalMedia();
+    };
 
-	// ✅ 서버와 연결되는 PeerConnection 1개만 유지
-	const pcRef = useRef<RTCPeerConnection | null>(null);
+    ws.onmessage = async (msg) => {
+      const data = JSON.parse(msg.data);
+      switch (data.type) {
+        case "startResponse":
+          if (data.sdpAnswer) {
+            await pcRef.current?.setRemoteDescription(
+              new RTCSessionDescription({
+                type: "answer",
+                sdp: data.sdpAnswer,
+              })
+            );
+          }
+          break;
+        case "iceCandidate":
+          if (data.candidate) {
+            await pcRef.current?.addIceCandidate(
+              new RTCIceCandidate(data.candidate)
+            );
+          }
+          break;
+        default:
+          break;
+      }
+    };
 
-	useEffect(() => {
-		const ws = new WebSocket(SIGNALING_SERVER_URL);
-		wsRef.current = ws;
+    return () => {
+      cleanupRoom();
+    };
+  }, []);
 
-		ws.onopen = async () => {
-			console.log("✅ WebSocket connected");
+  const sendWhenReady = (message: Record<string, unknown>) => {
+    const ws = wsRef.current;
+    if (!ws) return;
 
-			// 로컬 카메라/마이크 시작 후 서버와 연결
-			if (role !== null) {
-				await startLocalMedia(role === "host");
-			}
-		};
+    const send = () => ws.send(JSON.stringify(message));
 
-		ws.onmessage = async (msg) => {
-			const data = JSON.parse(msg.data);
-			console.log("📩 Received:", data);
+    if (ws.readyState === WebSocket.CONNECTING) {
+      ws.addEventListener("open", send, { once: true });
+    } else if (ws.readyState === WebSocket.OPEN) {
+      send();
+    } else {
+      console.warn("WebSocket is not open or connecting. Message not sent.");
+    }
+  };
 
-			switch (data.type) {
-				case "startResponse":
-					await handleStartResponse(data);
-					break;
-				case "iceCandidate":
-					handleRemoteIceCandidate(data);
-					break;
-				case "leaveParticipant":
-					// removeParticipant(data);
-					break;
+  const startLocalMedia = async () => {
+    const isHost = role === "host";
+    const localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    localStreamRef.current = localStream;
 
-				case "error":
-					console.error("❌ Error:", data.message);
-					break;
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    pcRef.current = pc;
 
-				default:
-					console.warn("⚠ Unknown message type:", data.type);
-					break;
-			}
-		};
+    localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
 
-		ws.onclose = () => console.log("❌ WebSocket closed");
-		ws.onerror = (event) => console.error("WebSocket error:", event);
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        sendWhenReady({
+          type: "onIceCandidate",
+          roomId,
+          candidate: event.candidate,
+        });
+      }
+    };
 
-		return () => {
-			//   leaveRoom();
-			ws.close();
-		};
-	}, []);
+    pc.ontrack = (event) => {
+      const stream = event.streams[0];
+      setRemoteStream(stream);
 
-	/** ✅ 로컬 스트림 + 서버와 PeerConnection 연결 */
-	const startLocalMedia = async (isHost: boolean) => {
-		const localStream = await navigator.mediaDevices.getUserMedia({
-			video: true,
-			audio: false,
-		});
-		localStreamRef.current = localStream;
+      if (role === "participant") {
+        if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
+          remoteVideoRef.current.srcObject = stream;
+        }
+      }
 
-		// 내 화면 미리보기
-		if (localVideoRef.current) {
-			localVideoRef.current.srcObject = localStream;
-		}
+      if (role === "host") {
+        if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
+          remoteVideoRef.current.srcObject = stream;
+        }
+      }
+    };
 
-		// 서버와 연결할 PeerConnection 생성
-		const pc = createPeerConnection();
-		pcRef.current = pc;
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
 
-		// 로컬 트랙을 PeerConnection에 추가
-		localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+    sendWhenReady({
+      type: isHost ? "host" : "participant",
+      roomId,
+      sdpOffer: offer.sdp,
+    });
 
-		// 서버로 보낼 Offer 생성
-		const offer = await pc.createOffer();
-		await pc.setLocalDescription(offer);
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = localStream;
+    }
+  };
 
-		// 호스트/참가자 구분해서 서버에 전송
-		wsRef.current?.send(
-			JSON.stringify({
-				type: isHost ? "host" : "participant",
-				roomId,
-				sdpOffer: offer.sdp,
-			})
-		);
-	};
+  const cleanupRoom = () => {
+    sendWhenReady({ type: "stop", roomId });
+    wsRef.current?.close();
+    pcRef.current?.close();
+    pcRef.current = null;
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null;
+    }
+  };
 
-	/** ✅ 서버와 PeerConnection 생성 */
-	const createPeerConnection = () => {
-		const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  const leaveRoom = () => {
+    cleanupRoom();
+    navigate("/live");
+  };
 
-		// 내 ICE Candidate를 서버에 전달
-		pc.onicecandidate = (event) => {
-			if (event.candidate) {
-				wsRef.current?.send(
-					JSON.stringify({
-						type: "onIceCandidate",
-						roomId,
-						candidate: event.candidate,
-					})
-				);
-			}
-		};
+  return (
+    <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
+      <div style={{ flex: 2 }}>
+        <div style={{ position: "relative" }}>
+          <video
+            ref={role === "host" ? localVideoRef : remoteVideoRef}
+            autoPlay
+            playsInline
+            muted={role === "host"}
+            style={{
+              width: "100%",
+              borderRadius: "12px",
+              backgroundColor: "#000",
+            }}
+          />
+          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>LIVE</div>
+          <div style={{ position: "absolute", top: 10, right: 10, background: "#333", color: "white", padding: "5px 10px", borderRadius: "8px", fontSize: "14px" }}>시청자 {remoteStream ? 1 : 0}명</div>
+          <div style={{ position: "absolute", bottom: 10, right: 10, color: "white", background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: "8px", fontSize: "14px" }}>남은 시간 00:05:23</div>
+        </div>
 
-		// 서버에서 온 트랙(=상대방 미디어 스트림)
-		pc.ontrack = (event) => {
-			console.log("🎥 Remote stream received from server");
-			const stream = event.streams[0];
-			// if (role === "host") {
-			//   const newStream = event.streams[0];
-			//   console.log("📥 ontrack fired - stream.id:", newStream.id);
-			//   setRemoteStreams((prev) => {
-			//     const alreadyExists = prev.some(p => p.stream.id === newStream.id);
-			//     if (!alreadyExists) {
-			//       return [...prev, { id: newStream.id, stream: newStream }];
-			//     }
-			//     return prev;
-			//   });
-			// } else {
-			//   // 참가자 → 호스트 영상 1개만
-			if (remoteHostVideoRef.current) {
-				remoteHostVideoRef.current.srcObject = stream;
-			}
-			// }
-		};
-
-		return pc;
-	};
-
-	/** ✅ 서버가 보낸 SDP Answer 처리 */
-	interface StartResponseData {
-		sdpAnswer: string;
-		[type: string]: unknown;
-	}
-	const handleStartResponse = async (data: StartResponseData) => {
-		const pc = pcRef.current;
-		if (!pc) return;
-
-		await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: data.sdpAnswer }));
-	};
-
-	/** ✅ 서버가 보낸 ICE Candidate 처리 */
-	const handleRemoteIceCandidate = (data: { candidate: RTCIceCandidateInit }) => {
-		const pc = pcRef.current;
-		if (!pc) return;
-
-		const candidate = new RTCIceCandidate({
-			candidate: data.candidate.candidate,
-			sdpMid: data.candidate.sdpMid,
-			sdpMLineIndex: data.candidate.sdpMLineIndex,
-		});
-		pc.addIceCandidate(candidate);
-	};
-
-	/** ✅ 방 나가기 */
-	const leaveRoom = () => {
-		wsRef.current?.send(
-			JSON.stringify({
-				type: "stop",
-				roomId,
-			})
-		);
-
-		// PeerConnection 정리
-		pcRef.current?.close();
-		pcRef.current = null;
-
-		// 카메라/마이크 끄기
-		if (localStreamRef.current) {
-			localStreamRef.current.getTracks().forEach((track) => track.stop());
-			localStreamRef.current = null;
-		}
-
-		remoteHostVideoRef.current = null;
-	};
-
-	// const removeParticipant = (data: any) => {
-	// 	if(role === "host") {
-	// 	  setRemoteStreams(prev => prev.filter(p => p.id !== data.userId));
-	// 	}
-	// };
-
-	return (
-		<div style={{ padding: "20px" }}>
-			<h2>Room #{roomId}</h2>
-			<p>Role: {role === "host" ? "HOST" : "PARTICIPANT"}</p>
-
-			<div style={{ display: "flex", gap: "20px" }}>
-				{/* 내 화면 */}
-				<div>
-					<h3>My Video</h3>
-					<video ref={localVideoRef} autoPlay playsInline muted style={{ width: "300px", border: "2px solid green" }} />
-				</div>
-
-				{/* 참가자가 보는 호스트 화면 */}
-				{/* {role !== "host" && ( */}
-				<div>
-					<h3>Remote Video</h3>
-					<video ref={remoteHostVideoRef} autoPlay playsInline style={{ width: "300px", border: "2px solid blue" }} />
-				</div>
-				{/* )} */}
-
-				{/* 호스트가 참가자들의 화면을 보는 경우 */}
-				{/* {role === "host" && (
-          <div>
-            <h3>Participants</h3>
-            <div style={{ display: "grid", gap: "10px" }}>
-              {remoteStreams.map(({ id, stream }) => (
-                <video
-                  key={id}
-                  autoPlay
-                  playsInline
-                  style={{ width: "200px", border: "2px solid red" }}
-                  ref={(el) => {
-                    if (el && el.srcObject !== stream) {
-                      el.srcObject = stream;
-                    }
-                  }}
-                />
-              ))}
-            </div>
+        <div style={{ marginTop: "20px" }}>
+          <h2>프리미엄 사과 10kg</h2>
+          <p>판매자: 김과수농장</p>
+          <h3 style={{ color: "#F97316" }}>현재가 45,000원</h3>
+          <div style={{ backgroundColor: "#F1F5F9", padding: "10px", borderRadius: "8px", margin: "10px 0" }}>
+            <strong>손바닥 자동인식</strong>
+            <p style={{ fontSize: "14px", margin: 0 }}>손바닥을 화면에 보이면 자동으로 입찰됩니다</p>
           </div>
-        )} */}
-			</div>
+          <button style={{ width: "100%", padding: "10px", backgroundColor: "#DC2626", color: "white", border: "none", borderRadius: "8px", fontSize: "16px" }}>
+            수동 입찰하기
+          </button>
+          <button onClick={leaveRoom} style={{ width: "100%", marginTop: "10px", padding: "10px", backgroundColor: "#6B7280", color: "white", border: "none", borderRadius: "8px", fontSize: "16px" }}>
+            방 나가기
+          </button>
+        </div>
+      </div>
 
-			<button onClick={leaveRoom}>Leave Room</button>
-		</div>
-	);
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
+          <h3>입찰 현황</h3>
+          <ul style={{ listStyle: "none", padding: 0 }}>
+			<li style={{ display: "flex", justifyContent: "space-between" }}>
+				<span>구매자*** - 45,000원</span>
+				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>3초 전</span>
+			</li>
+			<li style={{ display: "flex", justifyContent: "space-between" }}>
+				<span>구매자*** - 40,000원</span>
+				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>10초 전</span>
+			</li>
+			<li style={{ display: "flex", justifyContent: "space-between" }}>
+				<span>구매자*** - 35,000원</span>
+				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>17초 전</span>
+			</li>
+  			<li style={{ display: "flex", justifyContent: "space-between" }}>
+				<span>구매자*** - 30,000원</span>
+				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>30초 전</span>
+			</li>
+          </ul>
+        </div>
+
+        {role === "host" && remoteStream && (
+          <div>
+            <h4>참가자 화면</h4>
+            <video
+              autoPlay
+              playsInline
+              muted
+              style={{ width: "100%", border: "2px solid red", borderRadius: "8px" }}
+              ref={(el) => {
+                if (el && el.srcObject !== remoteStream) {
+                  el.srcObject = remoteStream;
+                }
+              }}
+            />
+          </div>
+        )}
+
+        {role === "participant" && (
+          <div>
+            <h4>내 화면</h4>
+            <video
+              ref={localVideoRef}
+              autoPlay
+              playsInline
+              muted
+              style={{ width: "100%", border: "2px solid green", borderRadius: "8px" }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
 };
 
-export default WebRTCPage;
+export default WebRTCParticipantView;

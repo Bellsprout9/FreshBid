@@ -113,6 +113,7 @@ public class SignalingHandler extends TextWebSocketHandler {
         // 참가자의 WebRtcEndpoint → Composite로 전송
         participantEndpoint.connect(participantHubPort);
 
+
         participantEndpoint.addIceCandidateFoundListener(event -> {
             JsonObject response = new JsonObject();
             response.addProperty("type", "iceCandidate");
@@ -125,6 +126,7 @@ public class SignalingHandler extends TextWebSocketHandler {
 
         // ✅ 호스트의 WebRtcEndpoint → 참가자에게 연결
         WebRtcEndpoint hostWebRtc = room.getHostEndpoint();
+        participantEndpoint.connect(hostWebRtc);
         hostWebRtc.connect(participantEndpoint);  // 핵심: 호스트 미디어를 참가자에게 보냄
 
         JsonObject response = new JsonObject();

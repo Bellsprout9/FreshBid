@@ -1,8 +1,7 @@
-// pages/LiveDetail.tsx
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../../../api/axiosInstance'
-import AuctionCard from '../../../components/AuctionCard'
+import AuctionCard from '../../../components/Auction/AuctionCard'
 import CountDownButton from '../../../components/Auction/CountDownButton'
 import dayjs from 'dayjs'
 
@@ -135,7 +134,15 @@ export default function LiveDetail() {
       {/* 경매 목록 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
         {live.auctions.map((auction) => (
-          <AuctionCard key={auction.id} product={auction.product} />
+          <AuctionCard
+            key={auction.id}
+            imageUrl={auction.product.imageUrl ?? '/default.jpg'}
+            name={auction.product.name}
+            description={auction.product.description}
+            auctionDate={dayjs(auction.startTime).format('YYYY.MM.DD HH:mm')}
+            category={auction.product.origin}
+            badges={['무료 배송']}
+          />
         ))}
       </div>
     </div>
