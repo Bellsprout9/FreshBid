@@ -1,23 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
-
+import LiveAuctionCard from "../components/Live/LiveAuctionCard";
 
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
-const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`; // WebSocket 서버
+const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`;
 
 const EC2_PUBLIC_IP = import.meta.env.VITE_EC2_PUBLIC_IP;
 const TURNUSER = import.meta.env.VITE_TURNUSER;
 const TURNPASS = import.meta.env.VITE_TURNPASS;
 const ICE_SERVERS: RTCIceServer[] = [
-	{ urls: "stun:stun.l.google.com:19302" },
-	{ urls: "stun:stun1.l.google.com:19302" },
-	{ urls: "stun:stun2.l.google.com:19302" },
-	{
-		urls: [`turn:${EC2_PUBLIC_IP}:3478?transport=udp`, `turn:${EC2_PUBLIC_IP}:3478?transport=tcp`],
-		username: `${TURNUSER}`,
-		credential: `${TURNPASS}`,
-	},
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun2.l.google.com:19302" },
+  {
+    urls: [`turn:${EC2_PUBLIC_IP}:3478?transport=udp`, `turn:${EC2_PUBLIC_IP}:3478?transport=tcp`],
+    username: `${TURNUSER}`,
+    credential: `${TURNPASS}`,
+  },
 ];
 
 const WebRTCParticipantView: React.FC = () => {
@@ -58,9 +58,7 @@ const WebRTCParticipantView: React.FC = () => {
           break;
         case "iceCandidate":
           if (data.candidate) {
-            await pcRef.current?.addIceCandidate(
-              new RTCIceCandidate(data.candidate)
-            );
+            await pcRef.current?.addIceCandidate(new RTCIceCandidate(data.candidate));
           }
           break;
         default:
@@ -112,16 +110,8 @@ const WebRTCParticipantView: React.FC = () => {
       const stream = event.streams[0];
       setRemoteStream(stream);
 
-      if (role === "participant") {
-        if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
-          remoteVideoRef.current.srcObject = stream;
-        }
-      }
-
-      if (role === "host") {
-        if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
-          remoteVideoRef.current.srcObject = stream;
-        }
+      if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
+        remoteVideoRef.current.srcObject = stream;
       }
     };
 
@@ -157,6 +147,7 @@ const WebRTCParticipantView: React.FC = () => {
 
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
+      {/* 왼쪽 영상 & 본문 */}
       <div style={{ flex: 2 }}>
         <div style={{ position: "relative" }}>
           <video
@@ -170,78 +161,111 @@ const WebRTCParticipantView: React.FC = () => {
               backgroundColor: "#000",
             }}
           />
-          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>LIVE</div>
-          <div style={{ position: "absolute", top: 10, right: 10, background: "#333", color: "white", padding: "5px 10px", borderRadius: "8px", fontSize: "14px" }}>시청자 {remoteStream ? 1 : 0}명</div>
-          <div style={{ position: "absolute", bottom: 10, right: 10, color: "white", background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: "8px", fontSize: "14px" }}>남은 시간 00:05:23</div>
-        </div>
-
-        <div style={{ marginTop: "20px" }}>
-          <h2>프리미엄 사과 10kg</h2>
-          <p>판매자: 김과수농장</p>
-          <h3 style={{ color: "#F97316" }}>현재가 45,000원</h3>
-          <div style={{ backgroundColor: "#F1F5F9", padding: "10px", borderRadius: "8px", margin: "10px 0" }}>
-            <strong>손바닥 자동인식</strong>
-            <p style={{ fontSize: "14px", margin: 0 }}>손바닥을 화면에 보이면 자동으로 입찰됩니다</p>
+          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
+            LIVE
           </div>
-          <button style={{ width: "100%", padding: "10px", backgroundColor: "#DC2626", color: "white", border: "none", borderRadius: "8px", fontSize: "16px" }}>
-            수동 입찰하기
-          </button>
-          <button onClick={leaveRoom} style={{ width: "100%", marginTop: "10px", padding: "10px", backgroundColor: "#6B7280", color: "white", border: "none", borderRadius: "8px", fontSize: "16px" }}>
-            방 나가기
-          </button>
-        </div>
-      </div>
-
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-        <div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
-          <h3>입찰 현황</h3>
-          <ul style={{ listStyle: "none", padding: 0 }}>
-			<li style={{ display: "flex", justifyContent: "space-between" }}>
-				<span>구매자*** - 45,000원</span>
-				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>3초 전</span>
-			</li>
-			<li style={{ display: "flex", justifyContent: "space-between" }}>
-				<span>구매자*** - 40,000원</span>
-				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>10초 전</span>
-			</li>
-			<li style={{ display: "flex", justifyContent: "space-between" }}>
-				<span>구매자*** - 35,000원</span>
-				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>17초 전</span>
-			</li>
-  			<li style={{ display: "flex", justifyContent: "space-between" }}>
-				<span>구매자*** - 30,000원</span>
-				<span style={{ color: "#94A3B8", fontSize: "0.9em" }}>30초 전</span>
-			</li>
-          </ul>
         </div>
 
-        {role === "host" && remoteStream && (
+        <div style={{ padding: "10px 0" }}>
+          <p>라이브 제목: 어쩌고저쩌고 <span title="설명 툴팁">❕</span></p>
+          <p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
+          <LiveAuctionCard
+            productName="신선한 사과"
+            weight={5}
+            grade="특"
+            origin="국내산"
+            startPrice={10000}
+          />
+        </div>
+
+        {/* 역할별 하단 버튼 */}
+        {role === "participant" && (
           <div>
-            <h4>참가자 화면</h4>
-            <video
-              autoPlay
-              playsInline
-              muted
-              style={{ width: "100%", border: "2px solid red", borderRadius: "8px" }}
-              ref={(el) => {
-                if (el && el.srcObject !== remoteStream) {
-                  el.srcObject = remoteStream;
-                }
-              }}
-            />
+            <button style={{ backgroundColor: "#6B7280", color: "white", width: "100%", padding: "12px", borderRadius: "8px", fontSize: "16px" }}>
+              수동 입찰
+            </button>
+            <button
+              onClick={leaveRoom}
+              style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
+            >
+              라이브 나가기
+            </button>
           </div>
         )}
 
+        {role === "host" && (
+          <button
+            onClick={leaveRoom}
+            style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
+          >
+            라이브 종료하기
+          </button>
+        )}
+      </div>
+
+      {/* 오른쪽 사이드바 */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
+        {/* 입찰 현황 */}
+        <div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
+          <h3>입찰현황</h3>
+          <ul style={{ listStyle: "none", padding: 0 }}>
+            <li style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>*** 유저</span>
+              <span style={{ color: "#22C55E" }}>55000원</span>
+            </li>
+            <li style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>*** 유저</span>
+              <span style={{ color: "#22C55E" }}>55000원</span>
+            </li>
+            <li style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>*** 유저</span>
+              <span style={{ color: "#22C55E" }}>55000원</span>
+            </li>
+          </ul>
+        </div>
+
+        {/* participant의 내 화면 */}
         {role === "participant" && (
           <div>
-            <h4>내 화면</h4>
+            <h4>[내 화면]</h4>
             <video
               ref={localVideoRef}
               autoPlay
               playsInline
               muted
-              style={{ width: "100%", border: "2px solid green", borderRadius: "8px" }}
+              style={{ width: "100%", border: "1px solid #ccc", borderRadius: "8px" }}
             />
+          </div>
+        )}
+
+        {/* host의 예정된 경매 */}
+        {role === "host" && (
+          <div>
+            <h4>예정된 경매</h4>
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <LiveAuctionCard
+                productName="신선한 사과"
+                weight={5}
+                grade="특"
+                origin="국내산"
+                startPrice={10000}
+              />
+              <LiveAuctionCard
+                productName="신선한 사과"
+                weight={5}
+                grade="특"
+                origin="국내산"
+                startPrice={10000}
+              />
+            </div>
+            <div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
+              <button style={{ flex: 1, backgroundColor: "#10B981", color: "white", padding: "8px", borderRadius: "8px" }}>
+                확정
+              </button>
+              <button style={{ flex: 1, backgroundColor: "#3B82F6", color: "white", padding: "8px", borderRadius: "8px" }}>
+                다음 경매
+              </button>
+            </div>
           </div>
         )}
       </div>
