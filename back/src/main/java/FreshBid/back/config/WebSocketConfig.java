@@ -26,11 +26,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
         return new SignalingHandler();
     }
 
-    @Bean
-    public BidHandler bidHandler() {
-        return new BidHandler();
-    }
-    
     @Value("${SOCKET_ADDRESS}")
     private String socketAddress;
     @Value("${SOCKET_PORT}")
@@ -51,8 +46,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(signalingHandler(), "/call")
-            .setAllowedOrigins("*");
-        registry.addHandler(bidHandler(), "/ws/bid")
             .setAllowedOrigins("*");
     }
 }
