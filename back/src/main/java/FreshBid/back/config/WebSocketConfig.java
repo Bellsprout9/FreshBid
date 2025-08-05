@@ -12,7 +12,6 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean;
 
 @Configuration
-@Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
