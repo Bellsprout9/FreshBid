@@ -27,9 +27,9 @@ public class UserControllerImpl implements UserController {
     @GetMapping("")
     public ResponseEntity<CommonResponse<UserInfoDto>> getUserInfo(
             @AuthenticationPrincipal FreshBidUserDetails userDetails) {
-        
+
         User user = userDetails.getUser();
-        
+
         UserInfoDto userInfo = UserInfoDto.builder()
             .username(user.getUsername())
             .nickname(user.getNickname())
@@ -37,13 +37,13 @@ public class UserControllerImpl implements UserController {
             .email(user.getEmail())
             .address(user.getAddress())
             .build();
-        
+
         CommonResponse<UserInfoDto> response = CommonResponse.<UserInfoDto>builder()
             .success(true)
             .message("사용자 조회에 성공했습니다.")
             .data(userInfo)
             .build();
-        
+
         return ResponseEntity.ok(response);
     }
 
