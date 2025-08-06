@@ -16,15 +16,28 @@ const BidModal: React.FC<BidModalProps> = ({
   onSubmit,
 }) => {
   const [amount, setAmount] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
-  const handleBid = () => {
-    const bid = parseInt(amount);
-    if (isNaN(bid) || bid <= 0) {
+  const bid = parseInt(amount);
+  const validBid = !isNaN(bid) && bid > 0;
+  const bidAmount = bid * 1000;
+  const totalBid = currentPrice + bidAmount;
+
+  const handleInitialSubmit = () => {
+    if (!validBid) {
       alert("천원 단위의 유효한 숫자를 입력해주세요.");
       return;
     }
-    onSubmit(bid * 1000); // 단위 변환
+    setConfirming(true);
+  };
+
+  const handleConfirm = () => {
+    onSubmit(totalBid);
     onClose();
+  };
+
+  const handleCancelConfirm = () => {
+    setConfirming(false);
   };
 
   return (
@@ -47,13 +60,12 @@ const BidModal: React.FC<BidModalProps> = ({
           background: "white",
           padding: "24px",
           borderRadius: "12px",
-          width: "320px",
+          width: "360px",
           border: "1px solid black",
           position: "relative",
           textAlign: "center",
         }}
       >
-        {/* 닫기 버튼 */}
         <button
           onClick={onClose}
           style={{
@@ -70,54 +82,94 @@ const BidModal: React.FC<BidModalProps> = ({
           X
         </button>
 
-        <h2 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "4px" }}>
+        <h2 style={{ fontSize: "20px", fontWeight: "bold", marginBottom: "4px" }}>
           수동입찰
         </h2>
-        <p style={{ color: "#888", marginBottom: "8px" }}>
+        <p style={{ color: "#888", marginBottom: "12px" }}>
           {productName} {weight}KG
         </p>
 
-        <p style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "4px" }}>
-          현재 가격: {currentPrice.toLocaleString()}원
-        </p>
-        <p style={{ fontSize: "12px", color: "#999", marginBottom: "16px" }}>
-          천원 단위로 입력해주세요!
-        </p>
+        {confirming ? (
+          <>
+            <p style={{ fontSize: "16px", margin: "16px 0" }}>
+              {productName} {weight}KG를 {totalBid.toLocaleString()}원에 입찰하시겠습니까?
+            </p>
+            <div style={{ display: "flex", justifyContent: "center", gap: "12px", marginBottom: "24px" }}>
+              <button
+                onClick={handleConfirm}
+                style={{
+                  backgroundColor: "#7DD87D",
+                  color: "white",
+                  padding: "8px 20px",
+                  borderRadius: "8px",
+                  fontWeight: "bold",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                입찰
+              </button>
+              <button
+                onClick={handleCancelConfirm}
+                style={{
+                  backgroundColor: "#F87171",
+                  color: "white",
+                  padding: "8px 20px",
+                  borderRadius: "8px",
+                  fontWeight: "bold",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                취소
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "4px" }}>
+              현재 가격: {currentPrice.toLocaleString()}원
+            </p>
+            <p style={{ fontSize: "12px", color: "#999", marginBottom: "16px" }}>
+              천원 단위로 입력해주세요!
+            </p>
 
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: "20px" }}>
-          <span style={{ fontSize: "20px", marginRight: "8px" }}>+</span>
-          <input
-            type="number"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="입찰가"
-            style={{
-              width: "100px",
-              padding: "6px",
-              textAlign: "center",
-              fontSize: "16px",
-              border: "1px solid #ccc",
-              borderRadius: "6px",
-            }}
-          />
-          <span style={{ fontSize: "16px", marginLeft: "8px" }}>천 원</span>
-        </div>
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: "20px" }}>
+              <span style={{ fontSize: "20px", marginRight: "8px" }}>+</span>
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="입찰가"
+                style={{
+                  width: "100px",
+                  padding: "6px",
+                  textAlign: "center",
+                  fontSize: "16px",
+                  border: "1px solid #ccc",
+                  borderRadius: "6px",
+                }}
+              />
+              <span style={{ fontSize: "16px", marginLeft: "8px" }}>천 원</span>
+            </div>
 
-        <button
-          onClick={handleBid}
-          style={{
-            backgroundColor: "#7DD87D",
-            color: "white",
-            padding: "10px 24px",
-            borderRadius: "8px",
-            fontSize: "16px",
-            fontWeight: "bold",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          입찰 하기
-        </button>
+            <button
+              onClick={handleInitialSubmit}
+              style={{
+                backgroundColor: "#7DD87D",
+                color: "white",
+                padding: "10px 24px",
+                borderRadius: "8px",
+                fontSize: "16px",
+                fontWeight: "bold",
+                border: "none",
+                cursor: "pointer",
+              }}
+            >
+              입찰 하기
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

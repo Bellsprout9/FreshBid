@@ -1,0 +1,192 @@
+import React, { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
+import BidModal from "../../../components/Live/BidModal";
+import axiosInstance from "../../../api/axiosInstance";
+import { useWebRTC } from "../../../hooks/useWebRTC";
+
+interface Product {
+  id: number;
+  name: string;
+  origin: string;
+  weight: string;
+  reprImgSrc: string;
+  description: string;
+  grade: string;
+  createdAt: string;
+  userId: number;
+  username: string;
+  categoryId: number;
+  categoryName: string;
+}
+
+interface Auction {
+  id: number;
+  startPrice: number;
+  amount: number;
+  status: string;
+  createdAt: string;
+  product: Product;
+}
+
+interface Seller {
+  sellerId: number;
+  nickname: string;
+}
+
+interface LiveData {
+  id: number;
+  seller: Seller;
+  title: string;
+  startDate: string;
+  endDate: string;
+  auctions: Auction[];
+}
+
+interface ApiResponse {
+  success: boolean;
+  message: string;
+  data: LiveData;
+}
+
+const LiveParticipantView: React.FC = () => {
+  const { id } = useParams();
+  const roomId = Number(id);
+  const navigate = useNavigate();
+
+  const [liveData, setLiveData] = useState<LiveData | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showModal, setShowModal] = useState<boolean>(false);
+
+  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant");
+
+  useEffect(() => {
+    setLoading(true);
+    axiosInstance.get<ApiResponse>(`/auction/live/${roomId}`)
+      .then(response => {
+        setLiveData(response.data.data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('❌ 라이브 정보 불러오기 실패:', err);
+        setError('라이브 정보를 불러오는데 실패했습니다.');
+        setLoading(false);
+      });
+  }, [roomId]);
+
+  const leaveRoom = () => {
+    navigate("/live");
+  };
+
+  const handleSubmitBid = (amount: number) => {
+    console.log("💰 입찰 전송: ", amount);
+    sendMessage({
+      type: "bid",
+      roomId,
+      amount,
+    });
+  };
+
+  const currentAuction = liveData?.auctions[0];
+
+  return (
+    <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
+      <div style={{ flex: 2 }}>
+        <div style={{ position: "relative" }}>
+          <video
+            ref={remoteVideoRef}
+            autoPlay
+            playsInline
+            style={{ width: "100%", borderRadius: "12px", backgroundColor: "#000" }}
+          />
+          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
+            LIVE
+          </div>
+        </div>
+
+        <div style={{ padding: "10px 0" }}>
+          {loading ? (
+            <p>라이브 정보 로딩 중...</p>
+          ) : error ? (
+            <p style={{ color: "red" }}>{error}</p>
+          ) : liveData ? (
+            <>
+              <p>라이브 제목: {liveData.title}</p>
+              <p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
+              {currentAuction && (
+                <LiveAuctionCard
+                  productName={currentAuction.product.name}
+                  weight={Number(currentAuction.product.weight) * currentAuction.amount}
+                  grade={currentAuction.product.grade}
+                  origin={currentAuction.product.origin}
+                  startPrice={currentAuction.startPrice}
+                />
+              )}
+            </>
+          ) : (
+            <p>라이브 정보가 없습니다.</p>
+          )}
+        </div>
+
+        <div>
+          <button
+            onClick={() => setShowModal(true)}
+            style={{ backgroundColor: "#6B7280", color: "white", width: "100%", padding: "12px", borderRadius: "8px", fontSize: "16px" }}
+          >
+            수동 입찰
+          </button>
+          <button
+            onClick={leaveRoom}
+            style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
+          >
+            라이브 나가기
+          </button>
+        </div>
+      </div>
+
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
+          <h3>입찰현황</h3>
+          <ul style={{ listStyle: "none", padding: 0 }}>
+            <li style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>*** 유저</span>
+              <span style={{ color: "#22C55E" }}>55000원</span>
+            </li>
+            <li style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>*** 유저</span>
+              <span style={{ color: "#22C55E" }}>55000원</span>
+            </li>
+            <li style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>*** 유저</span>
+              <span style={{ color: "#22C55E" }}>55000원</span>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>[내 화면]</h4>
+          <video
+            ref={localVideoRef}
+            autoPlay
+            playsInline
+            muted
+            style={{ width: "100%", border: "1px solid #ccc", borderRadius: "8px" }}
+          />
+        </div>
+      </div>
+
+      {showModal && currentAuction && (
+        <BidModal
+          currentPrice={currentAuction.startPrice}
+          productName={currentAuction.product.name}
+          weight={Number(currentAuction.product.weight) * currentAuction.amount}
+          onClose={() => setShowModal(false)}
+          onSubmit={handleSubmitBid}
+        />
+      )}
+    </div>
+  );
+};
+
+export default LiveParticipantView;
