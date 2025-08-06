@@ -1,4 +1,5 @@
-import { useState, useEffect, ChangeEvent } from "react";
+import { useState, useEffect } from "react";
+import type { ChangeEvent } from "react";
 import axiosInstance from "../../api/axiosInstance";
 
 interface StoreData {
@@ -24,9 +25,9 @@ const StoreManagement = () => {
       try {
         setIsLoading(true);
         // API 호출 - 실제 구현 시 아래 주소를 실제 API 주소로 변경
-        // const response = await axios.get("/api/store");
-        // setStoreData(response.data);
-        // setPreviewImage(response.data.headerImage);
+        const response = await axiosInstance.post("/auction/product");
+        setStoreData(response.data);
+        setPreviewImage(response.data.headerImage);
         
         // 테스트용 더미 데이터 (실제 구현 시 제거)
         setTimeout(() => {

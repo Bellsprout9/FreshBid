@@ -14,8 +14,8 @@ import WebRTCPage from "../webrtc-test/WebRTCPage";
 import SellerDetail from './pages/Seller/SellerDetail'
 import InquiryDetail from './pages/Seller/InquiryDetail'
 import InquiryCreate from './pages/Seller/InquiryCreate'
-import ProductRegister from './pages/Product/ProductRegister'
-import AuctionCreate from './pages/Auction/AuctionCreate'
+import ProductCreate from './pages/Product/ProductCreate'
+import AuctionCreate from './pages/Product/AuctionCreate'
 
 
 const router = createBrowserRouter([
@@ -79,8 +79,8 @@ const router = createBrowserRouter([
       element: <WebRTCPage />,
     },
     {
-      path: "/product/register",
-      element: <ProductRegister />,
+      path: "/product/create",
+      element: <ProductCreate />,
     },
     {
       path: "/auction/create",

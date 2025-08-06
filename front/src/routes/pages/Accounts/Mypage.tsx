@@ -36,13 +36,13 @@ const MyPage = () => {
             onClick={() => navigate("/product/register")}
             className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition"
           >
-            판매 상품 등록
+            경매 상품 등록
           </button>
           <button
             onClick={() => navigate("/auction/create")}
             className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
           >
-            경매 시작하기
+            실시간 라이브 시작하기
           </button>
         </div>
       </div>

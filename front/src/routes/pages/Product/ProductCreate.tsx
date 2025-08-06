@@ -1,22 +1,25 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axiosInstance from "../../../api/axiosInstance";
 
 interface ProductFormData {
   name: string;
   origin: string;
-  standard: string;
+  weight: string;
   description: string;
-  image: File | null;
+  reprImgSrc: File | null;
+  categoryId: number;
 }
 
-const ProductRegister = () => {
+const ProductCreate = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState<ProductFormData>({
     name: "",
     origin: "",
-    standard: "",
+    weight: "",
     description: "",
-    image: null,
+    reprImgSrc: null,
+    categoryId: 1,
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -52,9 +55,22 @@ const ProductRegister = () => {
     
     // TODO: API 호출로 상품 등록
     console.log("제출된 상품 정보:", formData);
+    axiosInstance.post("/auction/product", formData)
+    .then((res) => {
+      if (res.status === 201) {
+        window.alert('상품 등록 성공!')
+        // 등록 성공 후 마이페이지로 리다이렉트
+        navigate("/mypage");
+      } else {
+        console.log(res)
+      }
+    })
+    .catch((error) => {
+      console.log(error)
+    })
     
-    // 등록 성공 후 마이페이지로 리다이렉트
-    navigate("/mypage");
+
+    
   };
 
   return (
@@ -62,6 +78,23 @@ const ProductRegister = () => {
       <h1 className="text-2xl font-bold text-center mb-8">판매 상품 등록</h1>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* 카테고리 */}
+        <div>
+          <label htmlFor="categoryId" className="block text-sm font-medium text-gray-700 mb-1">
+            카테고리 <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="categoryId"
+            name="categoryId"
+            value={formData.categoryId}
+            onChange={handleInputChange}
+            required
+            className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
+            placeholder="카테고리를 입력하세요(더미데이터: 숫자 1)"
+          />
+        </div>
+
         {/* 상품명 */}
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
@@ -98,14 +131,14 @@ const ProductRegister = () => {
 
         {/* 규격 */}
         <div>
-          <label htmlFor="standard" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="weight" className="block text-sm font-medium text-gray-700 mb-1">
             규격 <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
-            id="standard"
-            name="standard"
-            value={formData.standard}
+            id="weight"
+            name="weight"
+            value={formData.weight}
             onChange={handleInputChange}
             required
             className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -132,15 +165,15 @@ const ProductRegister = () => {
 
         {/* 상품 이미지 */}
         <div>
-          <label htmlFor="image" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="reprImgSrc" className="block text-sm font-medium text-gray-700 mb-1">
             상품 대표 이미지 (선택사항)
           </label>
           <input
             type="file"
-            id="image"
-            name="image"
+            id="reprImgSrc"
+            name="reprImgSrc"
             onChange={handleImageChange}
-            accept="image/*"
+            accept="reprImgSrc/*"
             className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
           />
           {imagePreview && (
@@ -176,4 +209,4 @@ const ProductRegister = () => {
   );
 };
 
-export default ProductRegister;
+export default ProductCreate;
