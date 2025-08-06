@@ -4,16 +4,17 @@ import FreshBid.back.entity.BidRecord;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Repository
@@ -23,6 +24,8 @@ public class BidRedisRepositorySupport {
     private final ObjectMapper objectMapper;
 
     private static final String BID_KEY_PREFIX = "auction:bids:";
+    private static final String ACTIVE_AUCTIONS_KEY = "auction:active:"; // auctionId -> roomId 매핑
+    private static final String CURRENT_MIN_BID_PREFIX = "auction:current_min_bid:"; // 3초 구간별 최소 입찰가
     private static final long BID_TTL = 36000; // 10시간 (초 단위)
 
     public BidRedisRepositorySupport(@Qualifier("stringRedisTemplate") RedisTemplate<String, String> redisTemplate) {
@@ -180,5 +183,99 @@ public class BidRedisRepositorySupport {
             log.error("BidRecord JSON 역직렬화 실패: {}", bidJson, e);
             return null;
         }
+    }
+
+    // ================ 경매-룸 매핑 관리 ================
+
+    /**
+     * 진행 중인 경매 등록 (auctionId -> roomId 매핑)
+     */
+    public void addActiveAuction(Long auctionId, Long roomId) {
+        if (auctionId == null || roomId == null) {
+            throw new IllegalArgumentException("경매 ID와 룸 ID는 null일 수 없습니다.");
+        }
+        
+        redisTemplate.opsForHash().put(ACTIVE_AUCTIONS_KEY, auctionId.toString(), roomId.toString());
+        log.debug("활성 경매 등록 - 경매 ID: {}, 룸 ID: {}", auctionId, roomId);
+    }
+
+    /**
+     * 경매 종료 시 매핑 삭제
+     */
+    public void removeActiveAuction(Long auctionId) {
+        if (auctionId == null) {
+            throw new IllegalArgumentException("경매 ID는 null일 수 없습니다.");
+        }
+        
+        redisTemplate.opsForHash().delete(ACTIVE_AUCTIONS_KEY, auctionId.toString());
+        log.debug("활성 경매 삭제 - 경매 ID: {}", auctionId);
+    }
+
+    /**
+     * 모든 진행 중인 경매와 roomId 매핑 조회
+     */
+    public Map<Long, Long> getAllActiveAuctions() {
+        Map<Object, Object> entries = redisTemplate.opsForHash().entries(ACTIVE_AUCTIONS_KEY);
+        
+        if (entries.isEmpty()) {
+            return new HashMap<>();
+        }
+        
+        return entries.entrySet().stream()
+            .collect(Collectors.toMap(
+                entry -> Long.parseLong(entry.getKey().toString()),
+                entry -> Long.parseLong(entry.getValue().toString())
+            ));
+    }
+
+    // ================ 3초 구간별 최소 입찰가 관리 ================
+
+    /**
+     * 현재 3초 구간의 최소 입찰가 설정 (스케줄러에서 사용)
+     */
+    public void setCurrentMinBidPrice(Long auctionId, Long minPrice) {
+        if (auctionId == null || minPrice == null) {
+            throw new IllegalArgumentException("경매 ID와 최소 입찰가는 null일 수 없습니다.");
+        }
+        
+        String key = CURRENT_MIN_BID_PREFIX + auctionId;
+        redisTemplate.opsForValue().set(key, minPrice.toString(), java.time.Duration.ofSeconds(BID_TTL));
+        log.debug("현재 최소 입찰가 설정 - 경매 ID: {}, 최소 입찰가: {}", auctionId, minPrice);
+    }
+
+    /**
+     * 현재 3초 구간의 최소 입찰가 조회 (입찰 시 사용)
+     */
+    public Long getCurrentMinBidPrice(Long auctionId) {
+        if (auctionId == null) {
+            throw new IllegalArgumentException("경매 ID는 null일 수 없습니다.");
+        }
+        
+        String key = CURRENT_MIN_BID_PREFIX + auctionId;
+        String minPriceStr = redisTemplate.opsForValue().get(key);
+        
+        if (minPriceStr == null || minPriceStr.trim().isEmpty()) {
+            return null;
+        }
+        
+        try {
+            return Long.parseLong(minPriceStr);
+        } catch (NumberFormatException e) {
+            log.error("최소 입찰가 파싱 실패 - 경매 ID: {}, 값: {}", auctionId, minPriceStr, e);
+            return null;
+        }
+    }
+
+    /**
+     * 경매 종료 시 최소 입찰가 정보 삭제
+     */
+    public void removeCurrentMinBidPrice(Long auctionId) {
+        if (auctionId == null) {
+            throw new IllegalArgumentException("경매 ID는 null일 수 없습니다.");
+        }
+        
+        String key = CURRENT_MIN_BID_PREFIX + auctionId;
+        redisTemplate.delete(key);
+        log.debug("현재 최소 입찰가 삭제 - 경매 ID: {}", auctionId);
     }
 }
