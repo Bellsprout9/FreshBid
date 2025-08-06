@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
-import { Hands, HAND_CONNECTIONS, Results } from "@mediapipe/hands";
+import { Hands, HAND_CONNECTIONS, type Results } from "@mediapipe/hands";
 import { Camera } from "@mediapipe/camera_utils";
 import { drawConnectors, drawLandmarks } from "@mediapipe/drawing_utils";
 import LiveAuctionCard from "../components/Live/LiveAuctionCard";
+import { useGestureModel } from "../hooks/useGestureModel";
 
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
@@ -41,6 +42,22 @@ const WebRTCParticipantView: React.FC = () => {
 
 	const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
+	const { ready, error, loading, infer, hasSession, hasOrt } = useGestureModel("/models/best.onnx");
+	const modelReadyRef = useRef(ready);
+	useEffect(() => {
+		modelReadyRef.current = ready;
+	}, [ready]);
+
+	// 상태 확인
+	useEffect(() => {
+		console.log("🔍 WebRTC 페이지 모델 상태:", {
+			ready,
+			error,
+			loading,
+			hasSession,
+			hasOrt,
+		});
+	}, [ready, error, loading, hasSession, hasOrt]);
 	useEffect(() => {
 		const ws = new WebSocket(SIGNALING_SERVER_URL);
 		wsRef.current = ws;
@@ -125,38 +142,58 @@ const WebRTCParticipantView: React.FC = () => {
 			cameraRef.current.start();
 		}
 	};
-
+	// WebRTCPage.tsx의 onHandsResults 함수 수정
 	const onHandsResults = (results: Results) => {
 		const canvas = canvasRef.current;
 		const video = localVideoRef.current;
 		if (!canvas || !video) return;
-		const ctx = canvas.getContext("2d");
+
+		const ctx = canvas.getContext("2d", { willReadFrequently: true });
 		if (!ctx) return;
 
 		canvas.width = video.videoWidth;
 		canvas.height = video.videoHeight;
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-		const PADDING = 30; // 패딩 크기 (픽셀)
+		const PADDING = 30;
+
 		if (results.multiHandLandmarks) {
-			results.multiHandLandmarks.forEach((landmarks) => {
-				// draw connectors and landmarks
+			for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+				const landmarks = results.multiHandLandmarks[i];
+
 				drawConnectors(ctx, landmarks, HAND_CONNECTIONS, { color: "#00FF00", lineWidth: 4 });
 				drawLandmarks(ctx, landmarks, { color: "#FF0000", lineWidth: 2 });
-				// compute bounding box
+
 				const xs = landmarks.map((lm) => lm.x * canvas.width);
 				const ys = landmarks.map((lm) => lm.y * canvas.height);
-				const minX = Math.min(...xs) - PADDING;
-				const maxX = Math.max(...xs) + PADDING;
-				const minY = Math.min(...ys) - PADDING;
-				const maxY = Math.max(...ys) + PADDING;
-				const boxWidth = maxX - minX;
-				const boxHeight = maxY - minY;
-				// draw bounding box
+				const minX = Math.max(0, Math.min(...xs) - PADDING);
+				const maxX = Math.min(canvas.width, Math.max(...xs) + PADDING);
+				const minY = Math.max(0, Math.min(...ys) - PADDING);
+				const maxY = Math.min(canvas.height, Math.max(...ys) + PADDING);
+
 				ctx.strokeStyle = "#0000FF";
 				ctx.lineWidth = 4;
-				ctx.strokeRect(minX, minY, boxWidth, boxHeight);
-			});
+				ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
+
+				const fullImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+				const handBbox = { x1: minX, y1: minY, x2: maxX, y2: maxY };
+
+				// 🔥 올바른 infer 함수 호출 (landmarks 포함)
+				infer(fullImageData, handBbox, landmarks)
+					.then((results) => {
+						console.log("🎯 마스킹된 제스처 인식 결과:", results);
+
+						if (results.length > 0) {
+							const bestResult = results[0];
+							ctx.fillStyle = "#FF0000";
+							ctx.font = "24px Arial";
+							ctx.fillText(`${bestResult.className}: ${(bestResult.confidence * 100).toFixed(1)}%`, minX, minY - 10);
+						}
+					})
+					.catch((error) => {
+						console.error("❌ 제스처 인식 오류:", error);
+					});
+			}
 		}
 	};
 
