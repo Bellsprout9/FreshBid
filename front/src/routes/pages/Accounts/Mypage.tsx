@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import PurchasedList from "../../../components/Mypage/PurchasedList";
 import Wishlist from "../../../components/Mypage/WishList";
 import EditProfile from "../../../components/Mypage/EditProfile";
+import StoreManagement from "../../../components/Mypage/StoreManagement";
 
-const TABS = ["구매한 목록", "찜 목록", "회원정보 수정"] as const;
+const TABS = ["구매한 목록", "찜 목록", "회원정보 수정", "스토어 관리"] as const;
 type TabType = (typeof TABS)[number];
 
 const MyPage = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>("구매한 목록");
 
   useEffect(() => {
@@ -27,6 +30,20 @@ const MyPage = () => {
             <h2 className="text-xl font-bold text-gray-800">홍길동님</h2>
             <p className="text-sm text-gray-500">안녕하세요, 반가워요!</p>
           </div>
+        </div>
+        <div className="flex space-x-3">
+          <button
+            onClick={() => navigate("/product/register")}
+            className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition"
+          >
+            판매 상품 등록
+          </button>
+          <button
+            onClick={() => navigate("/auction/create")}
+            className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
+          >
+            경매 시작하기
+          </button>
         </div>
       </div>
 
@@ -54,6 +71,7 @@ const MyPage = () => {
         {activeTab === "구매한 목록" && <PurchasedList />}
         {activeTab === "찜 목록" && <Wishlist />}
         {activeTab === "회원정보 수정" && <EditProfile />}
+        {activeTab === "스토어 관리" && <StoreManagement />}
       </div>
     </div>
   );
