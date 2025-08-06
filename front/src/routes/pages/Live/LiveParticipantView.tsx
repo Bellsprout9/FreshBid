@@ -6,6 +6,7 @@ import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
+import type { BidStatusMessage } from "../../../hooks/useWebRTC";
 
 // 타입 정의
 interface Product {
@@ -52,11 +53,6 @@ interface ApiResponse {
   data: LiveData;
 }
 
-interface BidItem {
-  userNickName: string;
-  bidPrice: number;
-}
-
 const LiveParticipantView: React.FC = () => {
   const { id } = useParams();
   const roomId = Number(id);
@@ -66,8 +62,11 @@ const LiveParticipantView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
+  const [bids, setBids] = useState<BidStatusMessage["bidList"]>([]);
 
-  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant");
+  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant", (msg) => {
+    setBids(msg.bidList);
+  });
 
   useEffect(() => {
     setLoading(true);
@@ -98,13 +97,6 @@ const LiveParticipantView: React.FC = () => {
   };
 
   const currentAuction = liveData?.auctions[0];
-
-  // 임시 입찰 데이터 (하드코딩)
-  const sampleBids: BidItem[] = [
-    { userNickName: "*** 유저", bidPrice: 55000 },
-    { userNickName: "*** 유저", bidPrice: 55000 },
-    { userNickName: "*** 유저", bidPrice: 55000 },
-  ];
 
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
@@ -192,7 +184,7 @@ const LiveParticipantView: React.FC = () => {
       </div>
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-        <BidList bids={sampleBids} />
+        <BidList bids={bids} />
 
         {liveData && (
           <div>

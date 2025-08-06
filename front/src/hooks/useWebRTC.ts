@@ -7,6 +7,7 @@ const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`;
 const EC2_PUBLIC_IP = import.meta.env.VITE_EC2_PUBLIC_IP;
 const TURNUSER = import.meta.env.VITE_TURNUSER;
 const TURNPASS = import.meta.env.VITE_TURNPASS;
+
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
@@ -18,7 +19,44 @@ const ICE_SERVERS: RTCIceServer[] = [
   },
 ];
 
-export function useWebRTC(roomId: number, role: "host" | "participant") {
+// 메시지 타입 정의
+interface StartResponseMessage {
+  type: "startResponse";
+  sdpAnswer: string;
+}
+
+interface IceCandidateMessage {
+  type: "iceCandidate";
+  candidate: RTCIceCandidateInit;
+}
+
+export interface BidStatusMessage {
+  type: "bidStatus";
+  bidList: {
+    userNickName: string;
+    bidPrice: number;
+  }[];
+  currentHighestPrice: number;
+  auctionId: number;
+}
+
+interface ErrorMessage {
+  type: "error";
+  message: string;
+}
+
+type WebSocketMessage =
+  | StartResponseMessage
+  | IceCandidateMessage
+  | BidStatusMessage
+  | ErrorMessage
+  | { type: string; [key: string]: unknown };
+
+export function useWebRTC(
+  roomId: number,
+  role: "host" | "participant",
+  onBidUpdate?: (msg: BidStatusMessage) => void
+) {
   const wsRef = useRef<WebSocket | null>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -66,21 +104,50 @@ export function useWebRTC(roomId: number, role: "host" | "participant") {
     };
 
     ws.onmessage = async (msg) => {
-      const data = JSON.parse(msg.data);
+      let data: WebSocketMessage;
+      try {
+        data = JSON.parse(msg.data) as WebSocketMessage;
+      } catch (error) {
+        console.error("❌ WebSocket JSON parse error:", error);
+        return;
+      }
+
       switch (data.type) {
         case "startResponse":
-          if (data.sdpAnswer) {
-            await pcRef.current?.setRemoteDescription(new RTCSessionDescription({
-              type: "answer",
-              sdp: data.sdpAnswer,
-            }));
+          if ("sdpAnswer" in data && typeof data.sdpAnswer === "string") {
+            await pcRef.current?.setRemoteDescription(
+              new RTCSessionDescription({ type: "answer", sdp: data.sdpAnswer })
+            );
           }
           break;
+
         case "iceCandidate":
-          if (data.candidate) {
-            await pcRef.current?.addIceCandidate(new RTCIceCandidate(data.candidate));
+          if ("candidate" in data) {
+            const candidateData = data.candidate as RTCIceCandidateInit;
+            if (
+              typeof candidateData.candidate === "string" &&
+              typeof candidateData.sdpMid === "string" &&
+              typeof candidateData.sdpMLineIndex === "number"
+            ) {
+              await pcRef.current?.addIceCandidate(new RTCIceCandidate(candidateData));
+            }
           }
           break;
+
+        case "bidStatus":
+          if (onBidUpdate && "bidList" in data) {
+            onBidUpdate(data as BidStatusMessage);
+          }
+          break;
+
+        case "error":
+          if ("message" in data) {
+            console.error("❌ WebRTC error:", data.message);
+          }
+          break;
+
+        default:
+          console.warn("⚠️ Unhandled WebSocket message:", data);
       }
     };
 
