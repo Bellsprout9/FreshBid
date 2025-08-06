@@ -79,7 +79,7 @@ public class LiveServiceImpl implements LiveService {
 
     @Override
     @Transactional(readOnly = true)
-    public LiveResponseDto getLive(Long liveId) {
+    public LiveResponseDto getLiveWithDetails(Long liveId) {
         log.info("Live 조회 시작 - Live ID: {}", liveId);
         log.debug("Live 및 연관 엔티티 조회 시작 - Live ID: {}", liveId);
         Live live = liveRepositorySupport.findByIdWithAuctionsAndProducts(liveId);
