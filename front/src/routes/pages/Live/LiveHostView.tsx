@@ -51,7 +51,7 @@ interface ApiResponse {
   data: LiveData;
 }
 
-interface BidItem {
+interface BidListItem {
   userNickName: string;
   bidPrice: number;
 }
@@ -64,8 +64,18 @@ const LiveHostView: React.FC = () => {
   const [liveData, setLiveData] = useState<LiveData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [bids, setBids] = useState<BidListItem[]>([]);
 
-  const { localVideoRef, remoteVideoRef } = useWebRTC(roomId, "host");
+  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
+    roomId,
+    "host",
+    (msg) => { // onBidUpdate 콜백
+      if (msg.type === "bidStatusUpdate") {
+        // bidListJson 파싱 로직 제거, 이미 파싱된 bidList를 직접 사용
+        setBids(msg.bidList);
+      }
+    }
+  );
 
   useEffect(() => {
     setLoading(true);
@@ -86,18 +96,29 @@ const LiveHostView: React.FC = () => {
     navigate("/live");
   };
 
-  const sampleBids: BidItem[] = [
-    { userNickName: "*** 유저", bidPrice: 55000 },
-    { userNickName: "*** 유저", bidPrice: 55000 },
-    { userNickName: "*** 유저", bidPrice: 55000 },
-  ];
+  const startAuction = () => {
+    if (!liveData) return;
+    const auctionToStart = liveData.auctions.find((a) => a.status === "SCHEDULED");
+    if (!auctionToStart) {
+      alert("시작할 수 있는 경매가 없습니다.");
+      return;
+    }
+    sendMessage({
+      type: "startAuction",
+      roomId: liveData.id,
+      auctionId: auctionToStart.id,
+      sellerId: liveData.seller.sellerId,
+    });
+  };
+
+  const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
 
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
       <div style={{ flex: 2 }}>
         <div style={{ position: "relative" }}>
           <video
-            ref={localVideoRef}
+            ref={localVideoRef} // 내(Host) 화면
             autoPlay
             playsInline
             muted
@@ -127,16 +148,13 @@ const LiveHostView: React.FC = () => {
           ) : liveData ? (
             <>
               <p>라이브 제목: {liveData.title}</p>
-              {liveData.auctions.length > 0 && (
+              {currentAuction && (
                 <LiveAuctionCard
-                  productName={liveData.auctions[0].product.name}
-                  weight={
-                    Number(liveData.auctions[0].product.weight) *
-                    liveData.auctions[0].amount
-                  }
-                  grade={liveData.auctions[0].product.grade}
-                  origin={liveData.auctions[0].product.origin}
-                  startPrice={liveData.auctions[0].startPrice}
+                  productName={currentAuction.product.name}
+                  weight={Number(currentAuction.product.weight) * currentAuction.amount}
+                  grade={currentAuction.product.grade}
+                  origin={currentAuction.product.origin}
+                  startPrice={currentAuction.startPrice}
                 />
               )}
             </>
@@ -162,15 +180,18 @@ const LiveHostView: React.FC = () => {
       </div>
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-        <BidList bids={sampleBids} />
+        <BidList bids={bids} />
 
         <div>
           <h4 className="text-lg font-bold mb-2">경매 리스트</h4>
           {liveData && <AuctionList auctions={liveData.auctions} />}
 
           <div className="mt-4 flex gap-4">
-            <button className="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-xl text-base font-semibold transition">
-              확정
+            <button
+              onClick={startAuction}
+              className="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-xl text-base font-semibold transition"
+            >
+              경매 시작
             </button>
             <button className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-xl text-base font-semibold transition">
               다음 경매
@@ -181,7 +202,7 @@ const LiveHostView: React.FC = () => {
         <div>
           <h4 className="text-lg font-bold mb-2">참가자 화면</h4>
           <video
-            ref={remoteVideoRef}
+            ref={remoteVideoRef} // 상대방(Participant) 화면
             autoPlay
             playsInline
             muted

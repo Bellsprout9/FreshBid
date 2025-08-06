@@ -8,7 +8,6 @@ import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import type { BidStatusMessage } from "../../../hooks/useWebRTC";
 
-// 타입 정의
 interface Product {
   id: number;
   name: string;
@@ -53,6 +52,11 @@ interface ApiResponse {
   data: LiveData;
 }
 
+interface BidListItem {
+  userNickName: string;
+  bidPrice: number;
+}
+
 const LiveParticipantView: React.FC = () => {
   const { id } = useParams();
   const roomId = Number(id);
@@ -62,11 +66,27 @@ const LiveParticipantView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [bids, setBids] = useState<BidStatusMessage["bidList"]>([]);
+  const [bids, setBids] = useState<BidListItem[]>([]);
 
-  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant", (msg) => {
-    setBids(msg.bidList);
-  });
+  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
+    roomId,
+    "participant",
+    (msg: BidStatusMessage & { bidListJson?: string }) => {
+      if (msg.type === "bidStatusUpdate") {
+        if (typeof msg.bidListJson === "string") {
+          try {
+            const bidList = JSON.parse(msg.bidListJson);
+            setBids(bidList);
+            console.log("✅ 입찰 내역 갱신:", bidList);
+          } catch (e) {
+            console.error("❌ bidListJson 파싱 실패:", e);
+          }
+        } else if (Array.isArray(msg.bidList)) {
+          setBids(msg.bidList);
+        }
+      }
+    }
+  );
 
   useEffect(() => {
     setLoading(true);
@@ -89,14 +109,23 @@ const LiveParticipantView: React.FC = () => {
 
   const handleSubmitBid = (amount: number) => {
     console.log("💰 입찰 전송: ", amount);
+    if (!currentAuction) return;
     sendMessage({
-      type: "bid",
+      type: "submitBid",
       roomId,
-      amount,
+      auctionId: currentAuction.id,
+      bidPrice: amount,
+      userId: 1, // TODO: 실제 로그인한 유저 ID로 교체
     });
   };
 
   const currentAuction = liveData?.auctions[0];
+
+  const latestBidPrice = bids.length > 0
+    ? Math.max(...bids.map(b => b.bidPrice))
+    : currentAuction?.startPrice ?? 0;
+
+  console.log("🟡 최신 입찰가 latestBidPrice:", latestBidPrice);
 
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
@@ -138,14 +167,15 @@ const LiveParticipantView: React.FC = () => {
               {currentAuction && (
                 <LiveAuctionCard
                   productName={currentAuction.product.name}
-                  weight={
-                    Number(currentAuction.product.weight) * currentAuction.amount
-                  }
+                  weight={Number(currentAuction.product.weight) * currentAuction.amount}
                   grade={currentAuction.product.grade}
                   origin={currentAuction.product.origin}
                   startPrice={currentAuction.startPrice}
                 />
               )}
+              <p style={{ marginTop: "8px", fontSize: "16px" }}>
+                🔁 최신 입찰가: <strong>{latestBidPrice.toLocaleString()}원</strong>
+              </p>
             </>
           ) : (
             <p>라이브 정보가 없습니다.</p>
@@ -211,7 +241,8 @@ const LiveParticipantView: React.FC = () => {
 
       {showModal && currentAuction && (
         <BidModal
-          currentPrice={currentAuction.startPrice}
+          key={`modal-${latestBidPrice}`} // 중요!
+          currentPrice={latestBidPrice}
           productName={currentAuction.product.name}
           weight={Number(currentAuction.product.weight) * currentAuction.amount}
           onClose={() => setShowModal(false)}
