@@ -31,14 +31,7 @@ public class MinioConfig {
                 .endpoint(url)
                 .credentials(accessKey, accessSecret)
                 .build();
-        try {
-            boolean found = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucket).build());
-            if (!found) {
-                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
-            }
-        } catch (Exception e) {
-            log.warn("bucketError found : {}", e.getMessage(), e);
-        }
+
         return minioClient;
     }
 }

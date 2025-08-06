@@ -13,6 +13,7 @@ public class ImageTestControllerImpl implements ImageTestController {
     private final ImageService imageService;
     @Override
     public ResponseEntity<String> uploadImage(MultipartFile file) {
-        return ResponseEntity.ok(imageService.uploadImage(file));
+        String bucketName = "test";
+        return ResponseEntity.ok(imageService.uploadImage(file, bucketName));
     }
 }
