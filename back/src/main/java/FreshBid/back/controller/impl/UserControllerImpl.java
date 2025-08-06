@@ -5,6 +5,7 @@ import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.UserInfoDto;
 import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
+import FreshBid.back.entity.User;
 import FreshBid.back.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,16 +27,23 @@ public class UserControllerImpl implements UserController {
     @GetMapping("")
     public ResponseEntity<CommonResponse<UserInfoDto>> getUserInfo(
             @AuthenticationPrincipal FreshBidUserDetails userDetails) {
-
-        Long currentUserId = userDetails.getUser().getId();
-
-        UserInfoDto userInfo = userService.getUserInfo(currentUserId);
+        
+        User user = userDetails.getUser();
+        
+        UserInfoDto userInfo = UserInfoDto.builder()
+            .username(user.getUsername())
+            .nickname(user.getNickname())
+            .phoneNumber(user.getPhoneNumber())
+            .email(user.getEmail())
+            .address(user.getAddress())
+            .build();
+        
         CommonResponse<UserInfoDto> response = CommonResponse.<UserInfoDto>builder()
-                .success(true)
-                .message("사용자 조회에 성공했습니다.")
-                .data(userInfo)
-                .build();
-
+            .success(true)
+            .message("사용자 조회에 성공했습니다.")
+            .data(userInfo)
+            .build();
+        
         return ResponseEntity.ok(response);
     }
 

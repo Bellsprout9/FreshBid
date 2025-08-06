@@ -26,22 +26,6 @@ public class UserServiceImpl implements UserService {
 	private final UserRepositorySupport userRepositorySupport;
 	private final FreshBid.back.util.JwtTokenProvider jwtTokenProvider;
 
-	public UserInfoDto getUserInfo(Long userId) {
-
-		User user = userRepositorySupport.findById(userId);
-		if (user == null) {
-			throw new UserNotFoundException(userId);
-		}
-
-		return UserInfoDto.builder()
-				.username(user.getUsername())
-				.nickname(user.getNickname())
-				.phoneNumber(user.getPhoneNumber())
-				.email(user.getEmail())
-				.address(user.getAddress())
-				.build();
-	}
-
 	@Transactional
 	public void updateUserInfo(Long userId, UserInfoUpdateRequestDto dto,
 			MultipartFile profileImage) {
