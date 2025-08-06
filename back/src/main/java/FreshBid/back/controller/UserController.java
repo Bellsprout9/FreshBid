@@ -25,7 +25,6 @@ public interface UserController {
 	@Operation(summary = "마이페이지 정보 조회", description = "인증된 사용자의 마이페이지 정보를 조회합니다.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "마이페이지 로드 성공", content = @Content(schema = @Schema(implementation = CommonResponse.class))),
-			@ApiResponse(responseCode = "403", description = "유효하지 않은 토큰.", content = @Content(schema = @Schema(implementation = CommonResponse.class)))
 	})
 	@GetMapping("")
 	ResponseEntity<CommonResponse<UserInfoDto>> getUserInfo(
@@ -35,7 +34,6 @@ public interface UserController {
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "정보 수정 성공", content = @Content(schema = @Schema(implementation = CommonResponse.class))),
 			@ApiResponse(responseCode = "400", description = "DUPLICATE_ENTITY (닉네임 중복) / INVALID_FORMAT (이메일 형식 오류)", content = @Content(schema = @Schema(implementation = CommonResponse.class))),
-			@ApiResponse(responseCode = "403", description = "유효하지 않은 토큰.", content = @Content(schema = @Schema(implementation = CommonResponse.class)))
 	})
 	@PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	// Content-Type 명시

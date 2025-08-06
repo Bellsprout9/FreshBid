@@ -4,6 +4,7 @@ import FreshBid.back.dto.user.UserInfoDto;
 import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.DuplicateUserException;
+import FreshBid.back.exception.UserNotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.AuctionRepositorySupport;
 import FreshBid.back.repository.UserRepository;
@@ -29,7 +30,7 @@ public class UserServiceImpl implements UserService {
 
 		User user = userRepositorySupport.findById(userId);
 		if (user == null) {
-			throw new IllegalArgumentException("해당 사용자를 찾을 수 없습니다.");
+			throw new UserNotFoundException(userId);
 		}
 
 		return UserInfoDto.builder()
@@ -47,7 +48,7 @@ public class UserServiceImpl implements UserService {
 
 		User user = userRepositorySupport.findById(userId);
 		if (user == null) {
-			throw new IllegalArgumentException("해당 사용자를 찾을 수 없습니다.");
+			throw new UserNotFoundException(userId);
 		}
 
 		if (dto.getNickname() != null && !dto.getNickname().equals(user.getNickname())) {

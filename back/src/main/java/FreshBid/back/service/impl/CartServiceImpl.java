@@ -1,5 +1,6 @@
 package FreshBid.back.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,11 +24,8 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional(readOnly = true)
     public List<CartProductDto> getCartlist(Long userId) {
-        List<CartProductDto> auctionHistories = auctionHistoryRepositorySupport
+		
+        return auctionHistoryRepositorySupport
                 .findAuctionHistoryByUserId(AuctionHistory.Action.낙찰, userId);
-
-        // DTO 리스트를 직접 반환
-        return auctionHistories.stream()
-                .collect(Collectors.toList());
     }
 }
