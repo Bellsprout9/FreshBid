@@ -1,9 +1,12 @@
 import { FaLock } from "react-icons/fa"
+import { Link } from "react-router-dom"
 
 type InquiryCardProps = {
   no: number
   title: string
-  author: string
+  content: string
+  writer_id: number
+  writer_nickname: string
   date: string
   isPrivate?: boolean
   hasReply?: boolean
@@ -15,7 +18,9 @@ type InquiryCardProps = {
 export default function InquiryCard({
   no,
   title,
-  author,
+  content,
+  writer_id,
+  writer_nickname,
   date,
   isPrivate = false,
   hasReply = false,
@@ -29,10 +34,27 @@ export default function InquiryCard({
       <div className="grid grid-cols-4 items-center text-sm py-2 border-b">
         <div className="text-center">{no}</div>
         <div className="col-span-2 flex items-center space-x-1">
-          <span className="text-gray-800">{title}</span>
+          <Link
+            to={`/inquiry/detail/${no}`}
+            state={{
+              title,
+              writer_nickname,
+              writer_id,
+              date,
+              isPrivate,
+              hasReply,
+              replyContent,
+              replyAuthor,
+              replyDate,
+              content,
+            }}
+            className="text-gray-800 hover:underline"
+          >
+            {title}
+          </Link>
           {isPrivate && <FaLock className="text-gray-400 text-xs" />}
         </div>
-        <div className="text-center text-gray-700">{author}</div>
+        <div className="text-center text-gray-700">{writer_nickname}</div>
         <div className="text-center text-gray-500">{date}</div>
       </div>
 

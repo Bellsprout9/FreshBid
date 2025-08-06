@@ -1,18 +1,18 @@
 package FreshBid.back.entity;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "auction_history")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA는 기본 생성자를 필요로 합니다.
+@Builder
+@NoArgsConstructor
 @AllArgsConstructor
 public class AuctionHistory {
 
@@ -20,27 +20,42 @@ public class AuctionHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY) // 성능 최적화를 위해 LAZY 로딩 사용
-    @JoinColumn(name = "ac_id", nullable = false)
-    private Auction auction; // 경매(Auction) 엔티티와의 관계
+    // 단순 이관을 위해 Join 생략
+    @Column(name = "ac_id", nullable = false)
+    private Long auctionId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "buy_id", nullable = false)
-    private User user; // 구매자(User) 엔티티와의 관계
+    // 단순 이관을 위해 Join 생략
+    @Column(name = "buy_id", nullable = false)
+    private Long userId;
 
-    @Enumerated(EnumType.STRING) // Enum 타입을 문자열로 DB에 저장
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private AuctionAction action;
+    private Action action;
 
-    @CreationTimestamp // 엔티티 생성 시 현재 시간이 자동으로 저장됨
-    @Column(name = "action_time", nullable = false, updatable = false)
+    @Column(name = "action_time", nullable = false)
     private LocalDateTime actionTime;
 
     @Column(nullable = false)
     private Long price;
 
-    // 아래 순서대로 정렬되므로 수정시 주의
-    public enum AuctionAction {
+    @PrePersist
+    public void prePersist() {
+        if (this.actionTime == null) {
+            this.actionTime = LocalDateTime.now();
+        }
+    }
+
+    public enum Action {
         입찰, 낙찰, 포기, 결제완료
+    }
+
+    public static AuctionHistory fromBidRecord(BidRecord bidRecord) {
+        return AuctionHistory.builder()
+                .auctionId(bidRecord.getAuctionId())
+                .userId(bidRecord.getUserId())
+                .action(Action.valueOf(bidRecord.getAction()))
+                .actionTime(bidRecord.getBidTime())
+                .price(bidRecord.getBidPrice())
+                .build();
     }
 }

@@ -5,12 +5,15 @@ import static FreshBid.back.entity.QLive.live;
 import static FreshBid.back.entity.QProduct.product;
 import static FreshBid.back.entity.QUser.user;
 
-import FreshBid.back.dto.live.LiveSearchRequestDto;
+import FreshBid.back.dto.live.*;
 import FreshBid.back.entity.Live;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.OrderSpecifier;
+import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -84,6 +87,44 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         return new PageImpl<>(content, pageable, total);
     }
 
+    public Page<LiveBasicResponseDto> searchSellerLives(SellerLiveFilterRequestDto filterRequest) {
+        Pageable pageable = PageRequest.of(filterRequest.getPageNo(), filterRequest.getPageSize());
+
+        List<LiveBasicResponseDto> lives = queryFactory
+                .select(Projections.fields(LiveBasicResponseDto.class,
+                        live.id,live.title,live.startDate,live.endDate
+                        ))
+                .from(live)
+                .where(filterLiveStatus(filterRequest.getStatus())
+                        .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .fetch();
+
+        Long count = queryFactory
+                .select(live.countDistinct())
+                .from(live)
+                .where(filterLiveStatus(filterRequest.getStatus())
+                        .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .fetchOne();
+
+        if(count == null) count = 0L;
+        return new PageImpl<>(lives, pageable, count);
+    }
+
+    private BooleanBuilder filterLiveStatus(LiveStatus status) {
+        BooleanBuilder builder = new BooleanBuilder();
+        if(status == null) return builder;
+        LocalDateTime now = LocalDateTime.now();
+
+        if(status == LiveStatus.SCHEDULED) {
+            builder.and(live.startDate.after(now));
+        } else if(status == LiveStatus.EXPIRED) {
+            builder.and(live.endDate.before(now));
+        } else {
+            builder.and(live.startDate.before(now))
+                    .and(live.endDate.after(now));
+        }
+        return builder;
+    }
     /**
      * 검색 조건을 BooleanBuilder로 구성
      */

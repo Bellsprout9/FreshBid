@@ -1,9 +1,11 @@
 package FreshBid.back.config;
 
 import FreshBid.back.filter.JwtAuthenticationFilter;
+import FreshBid.back.repository.AuthTokenRedisRepository;
 import FreshBid.back.service.FreshBidUserDetailsService;
 import FreshBid.back.util.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -32,7 +34,9 @@ public class WebSecurityConfig {
 
     private final FreshBidUserDetailsService freshBidUserDetailsService;
 
-    private static String[] NO_AUTH_URL = {"/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "index.html"};
+    private final AuthTokenRedisRepository authTokenRedisRepository;
+    private static String[] NO_AUTH_URL = {"/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "index.html", "/call/**", "/test-image"};
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
 
@@ -41,7 +45,7 @@ public class WebSecurityConfig {
         httpSecurity.cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정
                 .csrf(AbstractHttpConfigurer::disable) // CSRF: XSS랑 혼동 X
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Session 사용 안함
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, freshBidUserDetailsService),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, freshBidUserDetailsService, authTokenRedisRepository),
                         UsernamePasswordAuthenticationFilter.class)
                 .formLogin(AbstractHttpConfigurer::disable) // Spring Security 기본 로그인 비활성화.
                 .authorizeHttpRequests(
@@ -52,14 +56,17 @@ public class WebSecurityConfig {
 
         return httpSecurity.build();
     }
-
+    
+    @Value("${FRONT_URL}")
+    private String frontUrl;
     // Preflight 요청 OPTIONS Method: GET, POST, PUT ... 를 확인
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Collections.singletonList("http://localhost:3000")); // 특정 출처만 허용
+        configuration.setAllowedOrigins(Arrays.asList(frontUrl, "http://localhost:8080")); // 프론트엔드와 테스트 포트 허용
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")); // 허용할 HTTP 메서드
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With")); // 허용할 헤더
+        configuration.setExposedHeaders(Arrays.asList("Authorization")); // 브라우저에 실제로 전송할 헤더
         configuration.setAllowCredentials(true); // 자격 증명 허용 (쿠키 등)
         configuration.setMaxAge(3600L); // Preflight 요청 결과를 캐시하는 시간 (초)
 

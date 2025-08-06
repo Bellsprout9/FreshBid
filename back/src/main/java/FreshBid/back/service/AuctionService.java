@@ -4,8 +4,10 @@ import FreshBid.back.dto.auction.AuctionRequestDto;
 import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
+import FreshBid.back.entity.Auction.Status;
 import FreshBid.back.entity.Live;
 import FreshBid.back.entity.Product;
+import java.util.List;
 import org.springframework.data.domain.Page;
 
 public interface AuctionService {
@@ -66,4 +68,7 @@ public interface AuctionService {
      * @param live
      */
     void createAuction(AuctionRequestDto auctionRequestDto, Product product, Live live);
+
+
+    void validateAndChangeAuctionStatus(Status asIs, Status toBe, Long sellerId, Long auctionId);
 }

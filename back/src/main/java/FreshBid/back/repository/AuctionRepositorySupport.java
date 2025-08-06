@@ -6,6 +6,7 @@ import static FreshBid.back.entity.QUser.user;
 
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.entity.Auction;
+import FreshBid.back.entity.QAuction;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.jpa.impl.JPAQuery;
@@ -30,11 +31,12 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
     }
 
     // Join Fetch를 사용하여 Auction과 연관된 Product를 한 번에 조회
-    public Auction findByIdWithProducts(Long auctionId) {
+    public Auction findByIdWithProductsAndUser(Long auctionId) {
         return queryFactory.selectFrom(auction)
-                .leftJoin(auction.product, product).fetchJoin()
-                .where(auction.id.eq(auctionId))
-                .fetchOne();
+            .leftJoin(auction.product, product).fetchJoin()
+            .leftJoin(product.user, user).fetchJoin()
+            .where(auction.id.eq(auctionId))
+            .fetchOne();
     }
 
     public Page<Auction> searchAuctions(AuctionSearchRequestDto searchRequest) {

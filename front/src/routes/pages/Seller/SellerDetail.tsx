@@ -1,8 +1,7 @@
-import { useLocation } from "react-router-dom"
+import { useLocation, useParams } from "react-router-dom"
 import { useState, useEffect } from "react"
 
-
-import AuctionCard from "../../../components/AuctionCard"
+import AuctionCard from "../../../components/Auction/AuctionCard"
 import Review from "../../../components/seller/Review"
 import Inquiry from "../../../components/seller/Inquiry"
 
@@ -11,12 +10,21 @@ type TabType = (typeof TABS)[number]
 
 const SellerDetail = () => {
   const location = useLocation()
-  const { farmName } = location.state || {}
-  const [activeTab, setActiveTab] = useState<TabType>("경매")
+  const { id } = useParams()
+  const { farmName, tab, newInquiry } = location.state || {}
+
+  const [activeTab, setActiveTab] = useState<TabType>(tab || "경매")
+  const [visibleCount, setVisibleCount] = useState(4)
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
+
+  useEffect(() => {
+    if (tab) {
+      setActiveTab(tab)
+    }
+  }, [tab])
 
   const auctionData = [
     {
@@ -31,8 +39,8 @@ const SellerDetail = () => {
       category: "과일",
       imageUrl: "/apple.jpg",
       farmName: farmName || "알 수 없는 농장",
-      farmId: 1,
-      status: "active",
+      farmId: parseInt(id || "1"),
+      status: "active" as const,
     },
     {
       auctionId: 102,
@@ -46,60 +54,46 @@ const SellerDetail = () => {
       category: "채소",
       imageUrl: "/potato.jpg",
       farmName: farmName || "알 수 없는 농장",
-      farmId: 1,
-      status: "active",
+      farmId: parseInt(id || "1"),
+      status: "active" as const,
     },
   ]
-
-  const [visibleCount, setVisibleCount] = useState(4)
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
       {/* 농장 상단 이미지 */}
       <div className="w-full h-40 bg-gray-100 overflow-hidden rounded-lg mb-6">
-        <img
-          src="/default.jpg"
-          alt="농장 배너"
-          className="w-full h-full object-cover"
-        />
+        <img src="/default.jpg" alt="농장 배너" className="w-full h-full object-cover" />
       </div>
 
-      {/* 농장 프로필 영역 */}
+      {/* 농장 프로필 */}
       <div className="flex items-center justify-between mb-6">
-        {/* 프로필 정보 */}
         <div className="flex items-center space-x-4">
-          <img
-            src="/farmer-profile.png"
-            alt="농장주"
-            className="w-16 h-16 rounded-full object-cover"
-          />
+          <img src="/farmer-profile.png" alt="농장주" className="w-16 h-16 rounded-full object-cover" />
           <div>
             <h2 className="text-xl font-bold text-gray-800">{farmName || "이름 없는 농장"}</h2>
             <p className="text-sm text-gray-500">집에 가고 싶어요</p>
           </div>
         </div>
 
-        {/* 평점 및 좋아요 */}
         <div className="flex items-center space-x-4">
           <div className="text-yellow-500 text-lg font-semibold">★ 4.5</div>
           <div className="text-red-500 text-lg">♥ 20</div>
         </div>
       </div>
 
-      {/* 탭 바 영역 */}
+      {/* 탭 바 */}
       <div className="border-b mb-6 flex justify-center">
         <ul className="flex space-x-6 text-gray-600 font-medium">
-          {TABS.map((tab) => (
+          {TABS.map((tabItem) => (
             <li
-              key={tab}
-              onClick={() => setActiveTab(tab)}
+              key={tabItem}
+              onClick={() => setActiveTab(tabItem)}
               className={`pb-2 cursor-pointer ${
-                activeTab === tab
-                  ? "border-b-2 border-green-500 text-green-500"
-                  : "hover:text-green-500"
+                activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
               }`}
             >
-              {tab}
+              {tabItem}
             </li>
           ))}
         </ul>
@@ -111,11 +105,18 @@ const SellerDetail = () => {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
               {auctionData.slice(0, visibleCount).map((auction) => (
-                <AuctionCard key={auction.auctionId} {...auction} />
+                <AuctionCard
+                  key={auction.auctionId}
+                  imageUrl={auction.imageUrl}
+                  name={auction.title}
+                  description={`${auction.startingPrice.toLocaleString()}원부터 시작`}
+                  auctionDate={auction.auctionDate}
+                  category={auction.category}
+                  badges={["무료 배송"]}
+                />
               ))}
             </div>
 
-            {/* 더보기 버튼 */}
             {visibleCount < auctionData.length && (
               <div className="flex justify-center mt-6">
                 <button
@@ -131,13 +132,11 @@ const SellerDetail = () => {
 
         {activeTab === "농장 리뷰 (54)" && (
           <div className="text-center text-gray-400 mt-10">
-            < Review />
+            <Review />
           </div>
         )}
 
-      {activeTab === "문의" && (
-        <Inquiry/>
-      )}
+        {activeTab === "문의" && <Inquiry newInquiry={newInquiry} />}
       </div>
     </div>
   )
