@@ -1,10 +1,15 @@
 package FreshBid.back.socket;
 
+import FreshBid.back.dto.bid.BidResponseDto;
+import FreshBid.back.dto.bid.BidStatusDto;
+import FreshBid.back.repository.BidRedisRepositorySupport;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.kurento.client.Composite;
 import org.kurento.client.HubPort;
@@ -29,6 +34,9 @@ public class SignalingHandler extends TextWebSocketHandler {
 
     @Autowired
     private BidHandler bidHandler;
+
+    @Autowired
+    private BidRedisRepositorySupport bidRedisRepositorySupport;
 
     // roomId → liveRoom 매핑
     private final ConcurrentHashMap<Long, LiveRoom> rooms = new ConcurrentHashMap<>();
@@ -236,7 +244,7 @@ public class SignalingHandler extends TextWebSocketHandler {
             return;
         }
 
-        JsonObject result = bidHandler.startAuction(jsonMessage);
+        JsonObject result = bidHandler.startAuction(roomId, jsonMessage);
         sendMessage(session, result);       // 호스트에게 처리 정보 전달
         if (result.get("success").getAsBoolean()) {
             broadcastToParticipants(room, result);
@@ -307,5 +315,22 @@ public class SignalingHandler extends TextWebSocketHandler {
         for (WebSocketSession session : room.getParticipants().keySet()) {
             sendMessage(session, message);
         }
+    }
+
+    /**
+     * 특정 룸에 입찰 상태 브로드캐스트 (스케줄러에서 사용)
+     */
+    public void broadcastBidStatusToRoom(Long roomId, BidStatusDto bidStatus) {
+        LiveRoom room = rooms.get(roomId);
+        if (room == null) {
+            log.warn("룸을 찾을 수 없습니다 - 룸 ID: {}", roomId);
+            return;
+        }
+        JsonObject message = bidHandler.bidStatus(bidStatus);
+        // 호스트와 모든 참가자에게 전송
+        sendMessage(room.getHostSession(), message);
+        broadcastToParticipants(room, message);
+        
+        log.debug("입찰 상태 브로드캐스트 완료 - 룸 ID: {}, 경매 ID: {}", roomId, bidStatus.getAuctionId());
     }
 }
