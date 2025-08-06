@@ -31,19 +31,18 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
     private final JPAQueryFactory queryFactory;
 
-
     public LiveRepositorySupport(JPAQueryFactory queryFactory) {
         super(Live.class);
         this.queryFactory = queryFactory;
     }
 
-    //     Join Fetch를 사용하여 Live와 연관된 Auction, Product를 한 번에 조회
+    // Join Fetch를 사용하여 Live와 연관된 Auction, Product를 한 번에 조회
     public Live findByIdWithAuctionsAndProducts(Long liveId) {
         return queryFactory.selectFrom(live)
-            .leftJoin(live.auctions, auction).fetchJoin()
-            .leftJoin(auction.product, product).fetchJoin()
-            .where(live.id.eq(liveId))
-            .fetchOne();
+                .leftJoin(live.auctions, auction).fetchJoin()
+                .leftJoin(auction.product, product).fetchJoin()
+                .where(live.id.eq(liveId))
+                .fetchOne();
     }
 
     /**
@@ -57,28 +56,28 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 검색 쿼리 - distinct를 사용하여 중복 제거
         JPAQuery<Live> query = queryFactory
-            .selectFrom(live)
-            .distinct()
-            .leftJoin(live.auctions, auction)
-            .leftJoin(auction.product, product)
-            .leftJoin(product.user, user)
-            .where(whereClause)
-            .orderBy(orderSpecifier);
+                .selectFrom(live)
+                .distinct()
+                .leftJoin(live.auctions, auction)
+                .leftJoin(auction.product, product)
+                .leftJoin(product.user, user)
+                .where(whereClause)
+                .orderBy(orderSpecifier);
 
         // 페이징 적용하여 결과 조회
         List<Live> content = query
-            .offset(pageable.getOffset())
-            .limit(pageable.getPageSize())
-            .fetch();
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .fetch();
 
         // 총 개수 조회 - count 쿼리를 별도로 실행
         JPAQuery<Long> countQuery = queryFactory
-            .select(live.countDistinct())
-            .from(live)
-            .leftJoin(live.auctions, auction)
-            .leftJoin(auction.product, product)
-            .leftJoin(product.user, user)
-            .where(whereClause);
+                .select(live.countDistinct())
+                .from(live)
+                .leftJoin(live.auctions, auction)
+                .leftJoin(auction.product, product)
+                .leftJoin(product.user, user)
+                .where(whereClause);
 
         Long total = countQuery.fetchOne();
         if (total == null) {
