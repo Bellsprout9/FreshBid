@@ -24,7 +24,7 @@ public class CartServiceImpl implements CartService {
     @Transactional(readOnly = true)
     public List<CartProductDto> getCartlist(Long userId) {
         List<CartProductDto> auctionHistories = auctionHistoryRepositorySupport
-                .findAuctionHistoryByUserId(AuctionHistory.AuctionAction.낙찰, userId);
+                .findAuctionHistoryByUserId(AuctionHistory.Action.낙찰, userId);
 
         // DTO 리스트를 직접 반환
         return auctionHistories.stream()

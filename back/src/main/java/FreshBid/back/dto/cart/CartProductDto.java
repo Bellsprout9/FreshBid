@@ -1,9 +1,6 @@
 package FreshBid.back.dto.cart;
 
-import FreshBid.back.entity.Auction;
 import FreshBid.back.entity.AuctionHistory;
-import FreshBid.back.entity.Product;
-import FreshBid.back.entity.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -40,29 +37,9 @@ public class CartProductDto {
     private Long price;
 
     @Schema(description = "경매상태", example = "낙찰")
-    private AuctionHistory.AuctionAction status; // 최종 응답은 String이므로 Enum의 설명으로 변환
+    private AuctionHistory.Action status; // 최종 응답은 String이므로 Enum의 설명으로 변환
 
     @Schema(description = "입찰일시", example = "2025-07-18T15:14:00")
     private LocalDateTime regDate;
-
-    /**
-     * AuctionHistory 엔티티와 그와 연관된 엔티티들로부터 DTO를 생성하는 정적 팩토리 메소드.
-     * 리플렉션 대신 안전한 Getter를 사용합니다.
-     */
-    public static CartProductDto fromEntity(AuctionHistory history) {
-        Auction auction = history.getAuction();
-        Product product = auction.getProduct();
-        User seller = product.getUser();
-
-        return CartProductDto.builder()
-                .name(product.getName())
-                .img(product.getReprImgSrc())
-                .spec(product.getWeight())
-                .farmName(seller.getNickname())
-                .origin(product.getOrigin())
-                .price(history.getPrice())
-                .status(history.getAction())
-                .regDate(history.getActionTime())
-                .build();
-    }
+    
 }
