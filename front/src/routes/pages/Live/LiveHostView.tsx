@@ -1,10 +1,12 @@
-// LiveHostView.tsx
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
+import BidList from "../../../components/Live/BidList";
+import AuctionList from "../../../components/Live/AuctionList";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 
+// 타입 정의
 interface Product {
   id: number;
   name: string;
@@ -49,6 +51,11 @@ interface ApiResponse {
   data: LiveData;
 }
 
+interface BidItem {
+  userNickName: string;
+  bidPrice: number;
+}
+
 const LiveHostView: React.FC = () => {
   const { id } = useParams();
   const roomId = Number(id);
@@ -58,18 +65,19 @@ const LiveHostView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const { localVideoRef } = useWebRTC(roomId, "host");
+  const { localVideoRef, remoteVideoRef } = useWebRTC(roomId, "host");
 
   useEffect(() => {
     setLoading(true);
-    axiosInstance.get<ApiResponse>(`/auction/live/${roomId}`)
-      .then(response => {
+    axiosInstance
+      .get<ApiResponse>(`/auction/live/${roomId}`)
+      .then((response) => {
         setLiveData(response.data.data);
         setLoading(false);
       })
-      .catch(err => {
-        console.error('❌ 라이브 정보 불러오기 실패:', err);
-        setError('라이브 정보를 불러오는데 실패했습니다.');
+      .catch((err) => {
+        console.error("❌ 라이브 정보 로딩 실패:", err);
+        setError("라이브 정보를 불러오는데 실패했습니다.");
         setLoading(false);
       });
   }, [roomId]);
@@ -77,6 +85,12 @@ const LiveHostView: React.FC = () => {
   const leaveRoom = () => {
     navigate("/live");
   };
+
+  const sampleBids: BidItem[] = [
+    { userNickName: "*** 유저", bidPrice: 55000 },
+    { userNickName: "*** 유저", bidPrice: 55000 },
+    { userNickName: "*** 유저", bidPrice: 55000 },
+  ];
 
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
@@ -89,7 +103,18 @@ const LiveHostView: React.FC = () => {
             muted
             style={{ width: "100%", borderRadius: "12px", backgroundColor: "#000" }}
           />
-          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
+          <div
+            style={{
+              position: "absolute",
+              top: 10,
+              left: 10,
+              background: "red",
+              color: "white",
+              padding: "5px 10px",
+              borderRadius: "8px",
+              fontWeight: "bold",
+            }}
+          >
             LIVE
           </div>
         </div>
@@ -102,11 +127,13 @@ const LiveHostView: React.FC = () => {
           ) : liveData ? (
             <>
               <p>라이브 제목: {liveData.title}</p>
-              <p style={{ fontSize: "14px", color: "#666" }}>시작 버튼을 눌러 경매를 시작하세요</p>
               {liveData.auctions.length > 0 && (
                 <LiveAuctionCard
                   productName={liveData.auctions[0].product.name}
-                  weight={Number(liveData.auctions[0].product.weight) * liveData.auctions[0].amount}
+                  weight={
+                    Number(liveData.auctions[0].product.weight) *
+                    liveData.auctions[0].amount
+                  }
                   grade={liveData.auctions[0].product.grade}
                   origin={liveData.auctions[0].product.origin}
                   startPrice={liveData.auctions[0].startPrice}
@@ -120,33 +147,51 @@ const LiveHostView: React.FC = () => {
 
         <button
           onClick={leaveRoom}
-          style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
+          style={{
+            backgroundColor: "#F87171",
+            color: "white",
+            width: "100%",
+            padding: "12px",
+            borderRadius: "8px",
+            marginTop: "10px",
+            fontSize: "16px",
+          }}
         >
           라이브 종료하기
         </button>
       </div>
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
+        <BidList bids={sampleBids} />
+
         <div>
-          <h4>예정된 경매</h4>
-          {liveData && liveData.auctions.map((auction) => (
-            <LiveAuctionCard
-              key={auction.id}
-              productName={auction.product.name}
-              weight={Number(auction.product.weight) * auction.amount}
-              grade={auction.product.grade}
-              origin={auction.product.origin}
-              startPrice={auction.startPrice}
-            />
-          ))}
-          <div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
-            <button style={{ flex: 1, backgroundColor: "#10B981", color: "white", padding: "8px", borderRadius: "8px" }}>
+          <h4 className="text-lg font-bold mb-2">경매 리스트</h4>
+          {liveData && <AuctionList auctions={liveData.auctions} />}
+
+          <div className="mt-4 flex gap-4">
+            <button className="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-xl text-base font-semibold transition">
               확정
             </button>
-            <button style={{ flex: 1, backgroundColor: "#3B82F6", color: "white", padding: "8px", borderRadius: "8px" }}>
+            <button className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-xl text-base font-semibold transition">
               다음 경매
             </button>
           </div>
+        </div>
+
+        <div>
+          <h4 className="text-lg font-bold mb-2">참가자 화면</h4>
+          <video
+            ref={remoteVideoRef}
+            autoPlay
+            playsInline
+            muted
+            style={{
+              width: "100%",
+              borderRadius: "8px",
+              border: "1px solid #ccc",
+              backgroundColor: "#000",
+            }}
+          />
         </div>
       </div>
     </div>

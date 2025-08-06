@@ -2,9 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
 import BidModal from "../../../components/Live/BidModal";
+import BidList from "../../../components/Live/BidList";
+import AuctionList from "../../../components/Live/AuctionList";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 
+// 타입 정의
 interface Product {
   id: number;
   name: string;
@@ -49,6 +52,11 @@ interface ApiResponse {
   data: LiveData;
 }
 
+interface BidItem {
+  userNickName: string;
+  bidPrice: number;
+}
+
 const LiveParticipantView: React.FC = () => {
   const { id } = useParams();
   const roomId = Number(id);
@@ -63,14 +71,15 @@ const LiveParticipantView: React.FC = () => {
 
   useEffect(() => {
     setLoading(true);
-    axiosInstance.get<ApiResponse>(`/auction/live/${roomId}`)
-      .then(response => {
+    axiosInstance
+      .get<ApiResponse>(`/auction/live/${roomId}`)
+      .then((response) => {
         setLiveData(response.data.data);
         setLoading(false);
       })
-      .catch(err => {
-        console.error('❌ 라이브 정보 불러오기 실패:', err);
-        setError('라이브 정보를 불러오는데 실패했습니다.');
+      .catch((err) => {
+        console.error("❌ 라이브 정보 불러오기 실패:", err);
+        setError("라이브 정보를 불러오는데 실패했습니다.");
         setLoading(false);
       });
   }, [roomId]);
@@ -90,6 +99,13 @@ const LiveParticipantView: React.FC = () => {
 
   const currentAuction = liveData?.auctions[0];
 
+  // 임시 입찰 데이터 (하드코딩)
+  const sampleBids: BidItem[] = [
+    { userNickName: "*** 유저", bidPrice: 55000 },
+    { userNickName: "*** 유저", bidPrice: 55000 },
+    { userNickName: "*** 유저", bidPrice: 55000 },
+  ];
+
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
       <div style={{ flex: 2 }}>
@@ -100,7 +116,18 @@ const LiveParticipantView: React.FC = () => {
             playsInline
             style={{ width: "100%", borderRadius: "12px", backgroundColor: "#000" }}
           />
-          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
+          <div
+            style={{
+              position: "absolute",
+              top: 10,
+              left: 10,
+              background: "red",
+              color: "white",
+              padding: "5px 10px",
+              borderRadius: "8px",
+              fontWeight: "bold",
+            }}
+          >
             LIVE
           </div>
         </div>
@@ -113,11 +140,15 @@ const LiveParticipantView: React.FC = () => {
           ) : liveData ? (
             <>
               <p>라이브 제목: {liveData.title}</p>
-              <p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
+              <p style={{ fontSize: "14px", color: "#666" }}>
+                수신호로 편하게 입찰해보세요!
+              </p>
               {currentAuction && (
                 <LiveAuctionCard
                   productName={currentAuction.product.name}
-                  weight={Number(currentAuction.product.weight) * currentAuction.amount}
+                  weight={
+                    Number(currentAuction.product.weight) * currentAuction.amount
+                  }
                   grade={currentAuction.product.grade}
                   origin={currentAuction.product.origin}
                   startPrice={currentAuction.startPrice}
@@ -132,13 +163,28 @@ const LiveParticipantView: React.FC = () => {
         <div>
           <button
             onClick={() => setShowModal(true)}
-            style={{ backgroundColor: "#6B7280", color: "white", width: "100%", padding: "12px", borderRadius: "8px", fontSize: "16px" }}
+            style={{
+              backgroundColor: "#6B7280",
+              color: "white",
+              width: "100%",
+              padding: "12px",
+              borderRadius: "8px",
+              fontSize: "16px",
+            }}
           >
             수동 입찰
           </button>
           <button
             onClick={leaveRoom}
-            style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
+            style={{
+              backgroundColor: "#F87171",
+              color: "white",
+              width: "100%",
+              padding: "12px",
+              borderRadius: "8px",
+              marginTop: "10px",
+              fontSize: "16px",
+            }}
           >
             라이브 나가기
           </button>
@@ -146,23 +192,14 @@ const LiveParticipantView: React.FC = () => {
       </div>
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-        <div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
-          <h3>입찰현황</h3>
-          <ul style={{ listStyle: "none", padding: 0 }}>
-            <li style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>*** 유저</span>
-              <span style={{ color: "#22C55E" }}>55000원</span>
-            </li>
-            <li style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>*** 유저</span>
-              <span style={{ color: "#22C55E" }}>55000원</span>
-            </li>
-            <li style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>*** 유저</span>
-              <span style={{ color: "#22C55E" }}>55000원</span>
-            </li>
-          </ul>
-        </div>
+        <BidList bids={sampleBids} />
+
+        {liveData && (
+          <div>
+            <h4 className="text-lg font-bold mb-2">경매 리스트</h4>
+            <AuctionList auctions={liveData.auctions} />
+          </div>
+        )}
 
         <div>
           <h4>[내 화면]</h4>
@@ -171,7 +208,11 @@ const LiveParticipantView: React.FC = () => {
             autoPlay
             playsInline
             muted
-            style={{ width: "100%", border: "1px solid #ccc", borderRadius: "8px" }}
+            style={{
+              width: "100%",
+              border: "1px solid #ccc",
+              borderRadius: "8px",
+            }}
           />
         </div>
       </div>
