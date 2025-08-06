@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../components/Live/LiveAuctionCard";
+import axiosInstance from "../api/axiosInstance";
 
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
@@ -20,6 +21,51 @@ const ICE_SERVERS: RTCIceServer[] = [
   },
 ];
 
+// Interfaces
+interface Product {
+  id: number;
+  name: string;
+  origin: string;
+  weight: string;
+  reprImgSrc: string;
+  description: string;
+  grade: string;
+  createdAt: string;
+  userId: number;
+  username: string;
+  categoryId: number;
+  categoryName: string;
+}
+
+interface Auction {
+  id: number;
+  startPrice: number;
+  amount: number;
+  status: string;
+  createdAt: string;
+  product: Product;
+}
+
+interface Seller {
+  sellerId: number;
+  nickname: string;
+}
+
+interface LiveData {
+  id: number;
+  seller: Seller;
+  title: string;
+  startDate: string;
+  endDate: string;
+  auctions: Auction[];
+}
+
+interface ApiResponse {
+  success: boolean;
+  message: string;
+  data: LiveData;
+}
+
 const WebRTCParticipantView: React.FC = () => {
   const { id } = useParams();
   const roomId = Number(id);
@@ -33,8 +79,27 @@ const WebRTCParticipantView: React.FC = () => {
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
 
-  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  // const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const [liveData, setLiveData] = useState<LiveData | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
+  // Fetch live data
+  useEffect(() => {
+    setLoading(true);
+    axiosInstance.get<ApiResponse>(`/auction/live/${roomId}`)
+      .then(response => {
+        setLiveData(response.data.data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('❌ 라이브 정보 불러오기 실패:', err);
+        setError('라이브 정보를 불러오는데 실패했습니다.');
+        setLoading(false);
+      });
+  }, [roomId]);
+
+  // WebRTC setup
   useEffect(() => {
     const ws = new WebSocket(SIGNALING_SERVER_URL);
     wsRef.current = ws;
@@ -108,7 +173,7 @@ const WebRTCParticipantView: React.FC = () => {
 
     pc.ontrack = (event) => {
       const stream = event.streams[0];
-      setRemoteStream(stream);
+      // setRemoteStream(stream);
 
       if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== stream) {
         remoteVideoRef.current.srcObject = stream;
@@ -167,15 +232,27 @@ const WebRTCParticipantView: React.FC = () => {
         </div>
 
         <div style={{ padding: "10px 0" }}>
-          <p>라이브 제목: 어쩌고저쩌고 <span title="설명 툴팁">❕</span></p>
-          <p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
-          <LiveAuctionCard
-            productName="신선한 사과"
-            weight={5}
-            grade="특"
-            origin="국내산"
-            startPrice={10000}
-          />
+          {loading ? (
+            <p>라이브 정보 로딩 중...</p>
+          ) : error ? (
+            <p style={{ color: "red" }}>{error}</p>
+          ) : liveData ? (
+            <>
+              <p>라이브 제목: {liveData.title} <span title="설명 툴팁">❕</span></p>
+              <p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
+              {liveData.auctions.length > 0 && (
+                <LiveAuctionCard
+                  productName={liveData.auctions[0].product.name}
+                  weight={Number(liveData.auctions[0].product.weight) * liveData.auctions[0].amount}
+                  grade={liveData.auctions[0].product.grade}
+                  origin={liveData.auctions[0].product.origin}
+                  startPrice={liveData.auctions[0].startPrice}
+                />
+              )}
+            </>
+          ) : (
+            <p>라이브 정보가 없습니다.</p>
+          )}
         </div>
 
         {/* 역할별 하단 버튼 */}
@@ -239,24 +316,20 @@ const WebRTCParticipantView: React.FC = () => {
         )}
 
         {/* host의 예정된 경매 */}
-        {role === "host" && (
+        {role === "host" && liveData && (
           <div>
             <h4>예정된 경매</h4>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <LiveAuctionCard
-                productName="신선한 사과"
-                weight={5}
-                grade="특"
-                origin="국내산"
-                startPrice={10000}
-              />
-              <LiveAuctionCard
-                productName="신선한 사과"
-                weight={5}
-                grade="특"
-                origin="국내산"
-                startPrice={10000}
-              />
+              {liveData.auctions.map((auction) => (
+                <LiveAuctionCard
+                  key={auction.id}
+                  productName={auction.product.name}
+                  weight={Number(auction.product.weight) * auction.amount}
+                  grade={auction.product.grade}
+                  origin={auction.product.origin}
+                  startPrice={auction.startPrice}
+                />
+              ))}
             </div>
             <div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
               <button style={{ flex: 1, backgroundColor: "#10B981", color: "white", padding: "8px", borderRadius: "8px" }}>

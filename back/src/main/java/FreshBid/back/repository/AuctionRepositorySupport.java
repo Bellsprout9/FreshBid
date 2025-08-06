@@ -47,26 +47,26 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
 
         // 검색 쿼리 - distinct를 사용하여 중복 제거
         JPAQuery<Auction> query = queryFactory
-            .selectFrom(auction)
-            .distinct()
-            .leftJoin(auction.product, product)
-            .leftJoin(product.user, user)
-            .where(whereClause)
-            .orderBy(orderSpecifier);
+                .selectFrom(auction)
+                .distinct()
+                .leftJoin(auction.product, product)
+                .leftJoin(product.user, user)
+                .where(whereClause)
+                .orderBy(orderSpecifier);
 
         // 페이징 적용하여 결과 조회
         List<Auction> content = query
-            .offset(pageable.getOffset())
-            .limit(pageable.getPageSize())
-            .fetch();
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .fetch();
 
         // 총 개수 조회 - count 쿼리를 별도로 실행
         JPAQuery<Long> countQuery = queryFactory
-            .select(auction.countDistinct())
-            .from(auction)
-            .leftJoin(auction.product, product)
-            .leftJoin(product.user, user)
-            .where(whereClause);
+                .select(auction.countDistinct())
+                .from(auction)
+                .leftJoin(auction.product, product)
+                .leftJoin(product.user, user)
+                .where(whereClause);
 
         Long total = countQuery.fetchOne();
         if (total == null) {
@@ -87,7 +87,7 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
         // 판매자 닉네임 검색 (부분 일치) - Live를 통해 접근
         if (StringUtils.hasText(searchRequest.getSellerNickname())) {
             whereClause.and(
-                auction.live.seller.nickname.containsIgnoreCase(searchRequest.getSellerNickname()));
+                    auction.live.seller.nickname.containsIgnoreCase(searchRequest.getSellerNickname()));
         }
 
         // 상품 카테고리 필터 - Product 개발 완료 후 주석 해제 필요
@@ -98,7 +98,7 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
         // 상품명 검색 (부분 일치) - Product 개발 완료 후 주석 해제 필요
         if (StringUtils.hasText(searchRequest.getProductName())) {
             whereClause.and(
-                auction.product.name.containsIgnoreCase(searchRequest.getProductName()));
+                    auction.product.name.containsIgnoreCase(searchRequest.getProductName()));
         }
 
         // 시작 가격 범위 필터
@@ -137,7 +137,7 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
                 return isAsc ? auction.amount.asc() : auction.amount.desc();
             case "sellerNickName":
                 return isAsc ? auction.live.seller.nickname.asc()
-                    : auction.live.seller.nickname.desc();
+                        : auction.live.seller.nickname.desc();
             case "productName":
                 return isAsc ? auction.product.name.asc() : auction.product.name.desc();
             case "status":

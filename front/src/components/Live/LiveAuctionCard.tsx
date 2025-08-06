@@ -10,7 +10,7 @@ interface AuctionCardProps {
   startPrice: number;
 }
 
-const AuctionCard: React.FC<AuctionCardProps> = ({
+const LiveAuctionCard: React.FC<AuctionCardProps> = ({
   productName,
   weight,
   grade,
@@ -35,4 +35,4 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
   );
 };
 
-export default AuctionCard;
+export default LiveAuctionCard;
