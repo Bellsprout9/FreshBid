@@ -5,7 +5,7 @@ import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveUpdateRequestDto;
-import FreshBid.back.dto.auth.FreshBidUserDetails;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

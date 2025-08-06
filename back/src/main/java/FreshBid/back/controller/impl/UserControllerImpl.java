@@ -1,11 +1,10 @@
 package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.UserController;
-import FreshBid.back.dto.auth.FreshBidUserDetails;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.UserInfoDto;
 import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
-import FreshBid.back.exception.UnauthorizedException;
 import FreshBid.back.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

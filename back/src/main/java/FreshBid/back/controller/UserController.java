@@ -1,11 +1,10 @@
 package FreshBid.back.controller;
 
-import FreshBid.back.dto.auth.FreshBidUserDetails;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.UserInfoDto;
 import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

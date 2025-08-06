@@ -1,6 +1,6 @@
 package FreshBid.back.controller;
 
-import FreshBid.back.dto.auth.FreshBidUserDetails;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.dto.cart.CartProductDto;
 import FreshBid.back.dto.common.CommonResponse;
 import io.swagger.v3.oas.annotations.Operation;

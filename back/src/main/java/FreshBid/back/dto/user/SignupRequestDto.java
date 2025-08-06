@@ -1,4 +1,4 @@
-package FreshBid.back.dto.auth;
+package FreshBid.back.dto.user;
 
 import FreshBid.back.entity.User;
 import jakarta.validation.constraints.Email;

@@ -2,8 +2,8 @@ package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.AuthController;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.auth.LoginRequestDto;
-import FreshBid.back.dto.auth.SignupRequestDto;
+import FreshBid.back.dto.user.LoginRequestDto;
+import FreshBid.back.dto.user.SignupRequestDto;
 import FreshBid.back.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

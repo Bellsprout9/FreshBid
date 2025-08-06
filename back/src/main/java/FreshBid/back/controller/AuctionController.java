@@ -7,7 +7,7 @@ import FreshBid.back.dto.bid.BidRequestDto;
 import FreshBid.back.dto.bid.BidResponseDto;
 import FreshBid.back.dto.bid.BidStatusDto;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.auth.FreshBidUserDetails;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

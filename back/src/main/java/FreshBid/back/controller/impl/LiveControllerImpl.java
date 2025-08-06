@@ -6,7 +6,7 @@ import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveUpdateRequestDto;
-import FreshBid.back.dto.auth.FreshBidUserDetails;
+import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.User;
 import FreshBid.back.service.LiveService;
 import lombok.RequiredArgsConstructor;

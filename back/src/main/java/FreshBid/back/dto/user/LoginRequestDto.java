@@ -1,4 +1,4 @@
-package FreshBid.back.dto.auth;
+package FreshBid.back.dto.user;
 
 import lombok.Builder;
 import lombok.Data;
