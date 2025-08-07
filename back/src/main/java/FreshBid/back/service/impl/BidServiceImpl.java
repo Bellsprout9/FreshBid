@@ -123,14 +123,19 @@ public class BidServiceImpl implements BidService {
             return null;
         }
 
-        // 3. 모든 입찰 기록을 MySQL로 이관
-        List<AuctionHistory> auctionHistories = bidRecords.stream()
+        // 3. 최고가 입찰자 식별
+        BidRecord highestBid = bidRecords.get(0);
+        
+        // 4. 최고가 입찰자를 제외한 나머지 입찰 기록을 MySQL로 이관
+        List<AuctionHistory> regularBids = bidRecords.stream()
+            .skip(1) // 최고가 입찰자(첫 번째) 제외
             .map(AuctionHistory::fromBidRecord)
             .toList();
-        auctionHistoryRepository.saveAll(auctionHistories);
+        if (!regularBids.isEmpty()) {
+            auctionHistoryRepository.saveAll(regularBids);
+        }
 
-        // 4. 최고가 입찰자 낙찰 처리
-        BidRecord highestBid = bidRecords.get(0);
+        // 5. 최고가 입찰자는 '낙찰' 액션으로 저장
         AuctionHistory winningBid = AuctionHistory.builder()
             .auctionId(auctionId)
             .userId(highestBid.getUserId())
@@ -140,13 +145,13 @@ public class BidServiceImpl implements BidService {
             .build();
         auctionHistoryRepository.save(winningBid);
 
-        // 5. Redis 데이터 정리
+        // 6. Redis 데이터 정리
         bidRedisRepositorySupport.deleteByAuctionId(auctionId);
         // Redis에서 경매-룸 매핑 및 최소 입찰가 삭제
         bidRedisRepositorySupport.removeActiveAuction(auctionId);
         bidRedisRepositorySupport.removeCurrentMinBidPrice(auctionId);
 
-        // 6. 응답 생성
+        // 7. 응답 생성
         BidResponseDto response = convertToBidResponseDto(highestBid);
 
         log.info("경매 낙찰 처리 완료 - 낙찰자: {}, 낙찰가: {}", highestBid.getUserNickName(),
