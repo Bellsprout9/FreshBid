@@ -15,7 +15,9 @@ plt.rcParams['axes.unicode_minus'] = False  # 마이너스 기호 깨짐 방지
 # 📁 폴더 설정
 RESULT_DIR = "results"
 PLOT_DIR = "plots"
+FORECAST_DIR = "forecast"
 os.makedirs(PLOT_DIR, exist_ok=True)
+os.makedirs(FORECAST_DIR, exist_ok=True)
 
 # 🔁 모든 CSV 순회
 for file in os.listdir(RESULT_DIR):
@@ -67,11 +69,16 @@ for file in os.listdir(RESULT_DIR):
         plt.grid(True)
         plt.tight_layout()
 
-        # 💾 저장
+        # 💾 그래프 저장
         save_path = os.path.join(PLOT_DIR, f"{item}_{grade}_graph.png")
         plt.savefig(save_path)
         plt.close()
-        print(f"✅ 저장 완료: {save_path}")
+        print(f"✅ 그래프 저장 완료: {save_path}")
+
+        # 💾 예측 CSV 저장
+        forecast_save_path = os.path.join(FORECAST_DIR, f"{item}_{grade}_forecast.csv")
+        forecast[["ds", "yhat"]].to_csv(forecast_save_path, index=False)
+        print(f"📈 예측 CSV 저장: {forecast_save_path}")
 
     except Exception as e:
         print(f"❌ {file} 처리 중 오류 발생: {e}")
