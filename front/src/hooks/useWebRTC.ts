@@ -45,7 +45,7 @@ export interface BidStatusMessage {
 }
 
 interface AuctionResultMessage {
-  type: "startAuctionResult" | "stopAuctionResult";
+  type: "startAuctionResult" | "stopAuctionResult" | "submitBidResult";
   success: boolean;
   message: string;
 }
@@ -199,6 +199,12 @@ export function useWebRTC(
         switch (data.type) {
           case "startResponse":
             console.log(`✅ [${role.toUpperCase()}] Start Response 수신`);
+            // success 필드 확인
+            if ("success" in data && data.success === false) {
+              console.error(`❌ [${role.toUpperCase()}] Start Response 실패:`, data.message || "알 수 없는 오류");
+              alert(`연결 실패: ${data.message || "알 수 없는 오류"}`);
+              return;
+            }
             if (pcRef.current && !answeredRef.current && "sdpAnswer" in data) {
               await pcRef.current.setRemoteDescription(
                 new RTCSessionDescription({
@@ -296,12 +302,35 @@ export function useWebRTC(
 
           case "startAuctionResult":
           case "stopAuctionResult":
+          case "submitBidResult":
             console.log(`🎯 [${role.toUpperCase()}] Auction Result 수신:`, data);
-            onMessage?.(data as AuctionResultMessage);
+            const resultData = data as AuctionResultMessage;
+            
+            // 실패한 경우 에러 메시지 표시
+            if (resultData.success === false) {
+              console.warn(`⚠️ [${role.toUpperCase()}] ${resultData.type} 실패:`, resultData.message);
+              if (resultData.type === "submitBidResult") {
+                alert(`입찰 실패: ${resultData.message}`);
+              } else {
+                alert(`경매 작업 실패: ${resultData.message}`);
+              }
+            }
+            
+            onMessage?.(resultData);
             break;
 
           case "error":
-            console.error(`❌ [${role.toUpperCase()}] WebRTC error:`, (data as ErrorMessage).message || "Unknown error");
+            const errorMessage = (data as ErrorMessage).message || "Unknown error";
+            console.error(`❌ [${role.toUpperCase()}] WebRTC error:`, errorMessage);
+            
+            // 권한 관련 에러 처리
+            if (errorMessage.includes("권한") || errorMessage.includes("호스트") || errorMessage.includes("판매자")) {
+              alert(`권한 오류: ${errorMessage}`);
+            } else if (errorMessage.includes("라이브")) {
+              alert(`라이브 상태 오류: ${errorMessage}`);
+            } else {
+              alert(`오류: ${errorMessage}`);
+            }
             break;
 
           default:
