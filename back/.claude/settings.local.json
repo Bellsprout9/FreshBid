@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__web-fetch__fetch",
+      "mcp__sequential-thinking__sequentialthinking",
+      "Bash(git branch:*)",
+      "Bash(find:*)",
+      "Bash(mkdir:*)",
+      "Bash(gh pr view:*)",
+      "mcp__Gitlab__get_merge_request",
+      "mcp__Gitlab__get_merge_request_diffs",
+      "mcp__Gitlab__mr_discussions",
+      "mcp__Gitlab__get_branch_diffs"
+    ],
+    "deny": []
+  }
+}
