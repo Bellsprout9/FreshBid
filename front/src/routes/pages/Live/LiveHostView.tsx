@@ -1,12 +1,14 @@
-// LiveHostView.tsx
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
+import BidList from "../../../components/Live/BidList";
+import AuctionList from "../../../components/Live/AuctionList";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import freshCheckApiInstance from "../../../api/freshCheckApiInstance";
 import FreshCheckLoadingModal from "../../../components/Live/FreshCheckLoadingModal";
 
+// 타입 정의
 interface Product {
   id: number;
   name: string;
@@ -57,6 +59,11 @@ interface FreshCheckApiResponse {
   type: string;
 }
 
+interface BidListItem {
+  userNickName: string;
+  bidPrice: number;
+}
+
 const LiveHostView: React.FC = () => {
   const { id } = useParams();
   const roomId = Number(id);
@@ -67,25 +74,53 @@ const LiveHostView: React.FC = () => {
   const [freshCheckLoading, setFreshCheckLoading] = useState<boolean>(false);
   const [freshNess, setFreshNess] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [bids, setBids] = useState<BidListItem[]>([]);
 
-  const { localVideoRef } = useWebRTC(roomId, "host");
+  const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
+
+  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
+    roomId,
+    "host",
+    (msg) => {
+      console.log("💰 BidStatusMessage 수신:", msg);
+      if (msg.type === "bidStatusUpdate") {
+        setBids(msg.bidList);
+      }
+    }
+  );
 
   useEffect(() => {
     setLoading(true);
-    axiosInstance.get<ApiResponse>(`/auction/live/${roomId}`)
-      .then(response => {
+    axiosInstance
+      .get<ApiResponse>(`/auction/live/${roomId}`)
+      .then((response) => {
         setLiveData(response.data.data);
         setLoading(false);
       })
-      .catch(err => {
-        console.error('❌ 라이브 정보 불러오기 실패:', err);
-        setError('라이브 정보를 불러오는데 실패했습니다.');
+      .catch((err) => {
+        console.error("❌ 라이브 정보 로딩 실패:", err);
+        setError("라이브 정보를 불러오는데 실패했습니다.");
         setLoading(false);
       });
   }, [roomId]);
 
   const leaveRoom = () => {
     navigate("/live");
+  };
+
+  const startAuction = () => {
+    if (!liveData) return;
+    const auctionToStart = liveData.auctions.find((a) => a.status === "SCHEDULED");
+    if (!auctionToStart) {
+      alert("시작할 수 있는 경매가 없습니다.");
+      return;
+    }
+    sendMessage({
+      type: "startAuction",
+      roomId: liveData.id,
+      auctionId: auctionToStart.id,
+      sellerId: liveData.seller.sellerId,
+    });
   };
 
   const freshCheck = () => {
@@ -132,14 +167,34 @@ const LiveHostView: React.FC = () => {
       <div style={{ flex: 2 }}>
         <div style={{ position: "relative" }}>
           <video
-            ref={localVideoRef}
+            ref={localVideoRef} // 내(Host) 화면
             autoPlay
             playsInline
             muted
-            style={{ width: "100%", borderRadius: "12px", backgroundColor: "#000" }}
+            style={{ 
+              width: "100%", 
+              height: "400px",
+              borderRadius: "12px", 
+              backgroundColor: "#000",
+              objectFit: "cover"
+            }}
+            onLoadedMetadata={() => console.log("✅ 호스트 로컬 비디오 메타데이터 로드됨")}
+            onCanPlay={() => console.log("✅ 호스트 로컬 비디오 재생 가능")}
+            onError={(e) => console.error("❌ 호스트 로컬 비디오 에러:", e)}
           />
-          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
-            LIVE
+          <div
+            style={{
+              position: "absolute",
+              top: 10,
+              left: 10,
+              background: "red",
+              color: "white",
+              padding: "5px 10px",
+              borderRadius: "8px",
+              fontWeight: "bold",
+            }}
+          >
+            내 화면 (호스트)
           </div>
           <button onClick={freshCheck}
             style={{ position: "absolute", top: 10, left: 70, background: "green", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold", cursor: "pointer"}}>
@@ -172,14 +227,13 @@ const LiveHostView: React.FC = () => {
           ) : liveData ? (
             <>
               <p>라이브 제목: {liveData.title}</p>
-              <p style={{ fontSize: "14px", color: "#666" }}>시작 버튼을 눌러 경매를 시작하세요</p>
-              {liveData.auctions.length > 0 && (
+              {currentAuction && (
                 <LiveAuctionCard
-                  productName={liveData.auctions[0].product.name}
-                  weight={Number(liveData.auctions[0].product.weight) * liveData.auctions[0].amount}
-                  grade={liveData.auctions[0].product.grade}
-                  origin={liveData.auctions[0].product.origin}
-                  startPrice={liveData.auctions[0].startPrice}
+                  productName={currentAuction.product.name}
+                  weight={Number(currentAuction.product.weight) * currentAuction.amount}
+                  grade={currentAuction.product.grade}
+                  origin={currentAuction.product.origin}
+                  startPrice={currentAuction.startPrice}
                 />
               )}
             </>
@@ -190,32 +244,58 @@ const LiveHostView: React.FC = () => {
 
         <button
           onClick={leaveRoom}
-          style={{ backgroundColor: "#F87171", color: "white", width: "100%", padding: "12px", borderRadius: "8px", marginTop: "10px", fontSize: "16px" }}
+          style={{
+            backgroundColor: "#F87171",
+            color: "white",
+            width: "100%",
+            padding: "12px",
+            borderRadius: "8px",
+            marginTop: "10px",
+            fontSize: "16px",
+          }}
         >
           라이브 종료하기
         </button>
       </div>
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
+        <BidList bids={bids} />
+
         <div>
-          <h4>예정된 경매</h4>
-          {liveData && liveData.auctions.map((auction) => (
-            <LiveAuctionCard
-              key={auction.id}
-              productName={auction.product.name}
-              weight={Number(auction.product.weight) * auction.amount}
-              grade={auction.product.grade}
-              origin={auction.product.origin}
-              startPrice={auction.startPrice}
-            />
-          ))}
-          <div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
-            <button style={{ flex: 1, backgroundColor: "#10B981", color: "white", padding: "8px", borderRadius: "8px" }}>
-              확정
+          <h4 className="text-lg font-bold mb-2">경매 리스트</h4>
+          {liveData && <AuctionList auctions={liveData.auctions} />}
+
+          <div className="mt-4 flex gap-4">
+            <button
+              onClick={startAuction}
+              className="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-xl text-base font-semibold transition"
+            >
+              경매 시작
             </button>
-            <button style={{ flex: 1, backgroundColor: "#3B82F6", color: "white", padding: "8px", borderRadius: "8px" }}>
+            <button className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-xl text-base font-semibold transition">
               다음 경매
             </button>
+          </div>
+        </div>
+
+        <div style={{ flex: 1 }}>
+          <h3>참가자 화면</h3>
+          <div style={{ position: "relative" }}>
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              style={{ 
+                width: "300px", 
+                height: "200px", 
+                border: "2px solid blue",
+                borderRadius: "8px"
+              }}
+              onLoadedMetadata={() => console.log("✅ 호스트 원격 비디오 메타데이터 로드됨")}
+              onCanPlay={() => console.log("✅ 호스트 원격 비디오 재생 가능")}
+              onPlay={() => console.log("🎬 호스트 원격 비디오 재생 시작됨")}
+              onError={(e) => console.error("❌ 호스트 원격 비디오 오류:", e)}
+            />
           </div>
         </div>
       </div>

@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 
 interface BidModalProps {
-  currentPrice: number; // 현재 가격
-  productName: string;  // 예: 충주사과
-  weight: number;       // 예: 5
+  currentPrice: number;
+  productName: string;
+  weight: number;
   onClose: () => void;
   onSubmit: (amount: number) => void;
 }
@@ -17,11 +17,20 @@ const BidModal: React.FC<BidModalProps> = ({
 }) => {
   const [amount, setAmount] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [basePrice, setBasePrice] = useState(currentPrice); // 상태로 따로 관리
+
+  // currentPrice가 변경되면 basePrice도 반영
+  useEffect(() => {
+    setBasePrice(currentPrice);
+  }, [currentPrice]);
 
   const bid = parseInt(amount);
   const validBid = !isNaN(bid) && bid > 0;
   const bidAmount = bid * 1000;
-  const totalBid = currentPrice + bidAmount;
+
+  const totalBid = useMemo(() => {
+    return basePrice + bidAmount;
+  }, [basePrice, bidAmount]);
 
   const handleInitialSubmit = () => {
     if (!validBid) {
@@ -94,7 +103,14 @@ const BidModal: React.FC<BidModalProps> = ({
             <p style={{ fontSize: "16px", margin: "16px 0" }}>
               {productName} {weight}KG를 {totalBid.toLocaleString()}원에 입찰하시겠습니까?
             </p>
-            <div style={{ display: "flex", justifyContent: "center", gap: "12px", marginBottom: "24px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                gap: "12px",
+                marginBottom: "24px",
+              }}
+            >
               <button
                 onClick={handleConfirm}
                 style={{
@@ -128,13 +144,20 @@ const BidModal: React.FC<BidModalProps> = ({
         ) : (
           <>
             <p style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "4px" }}>
-              현재 가격: {currentPrice.toLocaleString()}원
+              현재 가격: {basePrice.toLocaleString()}원
             </p>
             <p style={{ fontSize: "12px", color: "#999", marginBottom: "16px" }}>
               천원 단위로 입력해주세요!
             </p>
 
-            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: "20px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                marginBottom: "20px",
+              }}
+            >
               <span style={{ fontSize: "20px", marginRight: "8px" }}>+</span>
               <input
                 type="number"

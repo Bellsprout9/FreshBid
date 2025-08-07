@@ -49,9 +49,9 @@ const Register = () => {
 			return;
 		}
 
-		const passwordRegEx = /^[A-Za-z0-9]{8,20}$/;
+		const passwordRegEx = /^.{8,}$/;
 		if (password.match(passwordRegEx) === null) {
-			setError("비밀번호는 영문 또는 숫자 8자 이상 20자 이하로 설정해 주세요.");
+			setError("비밀번호는 8자 이상으로 작성해 주세요.");
 			return;
 		}
 
