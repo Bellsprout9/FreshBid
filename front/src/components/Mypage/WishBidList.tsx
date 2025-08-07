@@ -5,7 +5,7 @@ import axiosInstance from "../../api/axiosInstance";
 
 interface WishBidListItem {
 	id: number;
-	name: string;
+	title: string;
 	isEnded: boolean;
 	startDate: string;
 	endDate: string;
@@ -20,15 +20,17 @@ const WishBidList = () => {
 		try {
 			setLoading(true);
 			const response = await axiosInstance.get("bookmark/live");
+			const datas = response.data.data;
 
+			console.log(datas);
 			// API 응답을 WishBidListItem 형태로 변환
-			const mappedData = response.data.map((auc: any) => {
+			const mappedData = datas.map((auc: any) => {
 				const now = new Date();
 				const endDate = new Date(auc.endDate);
 
 				return {
-					id: auc.liveId,
-					name: auc.name,
+					id: auc.id,
+					title: auc.title,
 					isEnded: endDate < now,
 					startDate: auc.startDate,
 					endDate: auc.endDate,
@@ -46,40 +48,6 @@ const WishBidList = () => {
 			setFavorites(sortedData);
 		} catch (err) {
 			console.error("찜 목록 조회 실패:", err);
-
-			// 임시 데이터 (개발용)
-			const tempData: WishBidListItem[] = [
-				{
-					id: 123,
-					name: "여름 제철 과일 1차 경매",
-					isEnded: true,
-					startDate: "2025-07-18 13:00",
-					endDate: "2025-07-18 15:00",
-				},
-				{
-					id: 155,
-					name: "못난이 채소 경매",
-					isEnded: true,
-					startDate: "2025-07-20 13:00",
-					endDate: "2025-07-20 16:00",
-				},
-				{
-					id: 155,
-					name: "못난이 채소 123경매",
-					isEnded: false,
-					startDate: "2025-07-20 13:00",
-					endDate: "2025-09-20 16:00",
-				},
-			];
-
-			const sortedTempData = tempData.sort((a, b) => {
-				if (a.isEnded === b.isEnded) {
-					return b.id - a.id;
-				}
-				return a.isEnded ? 1 : -1;
-			});
-
-			setFavorites(sortedTempData);
 		} finally {
 			setLoading(false);
 		}
@@ -88,7 +56,7 @@ const WishBidList = () => {
 	// 찜 삭제
 	const handleRemoveFromWishlist = async (id: number) => {
 		try {
-			await axiosInstance.delete(`bookmark/auction-live/${id}`);
+			await axiosInstance.delete(`bookmark/live/${id}`);
 			setFavorites(favorites.filter((item) => item.id !== id));
 			alert("찜 목록에서 삭제되었습니다.");
 		} catch (err) {
@@ -146,7 +114,7 @@ const WishBidList = () => {
 						>
 							<div className="flex-1">
 								<div className="flex items-center space-x-2 mb-2">
-									<div className={`font-medium ${item.isEnded ? "text-gray-500" : "text-gray-900"}`}>{item.name}</div>
+									<div className={`font-medium ${item.isEnded ? "text-gray-500" : "text-gray-900"}`}>{item.title}</div>
 									{item.isEnded && (
 										<span className="px-2 py-1 text-xs bg-gray-200 text-gray-600 rounded-full">경매 종료</span>
 									)}
