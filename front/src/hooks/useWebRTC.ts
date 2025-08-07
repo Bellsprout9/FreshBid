@@ -2,14 +2,27 @@ import { useEffect, useRef } from "react";
 import { useUserStore } from "../stores/useUserStore";
 import axiosInstance from "../api/axiosInstance";
 
-const SIGNALING_SERVER_URL = "ws://localhost:8088/api/call";
+const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+const SERVER_URL = import.meta.env.VITE_SERVER_URL;
+const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`;
 
+const EC2_PUBLIC_IP = import.meta.env.VITE_EC2_PUBLIC_IP;
+const TURNUSER = import.meta.env.VITE_TURNUSER;
+const TURNPASS = import.meta.env.VITE_TURNPASS;
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
   { urls: "stun:stun2.l.google.com:19302" },
   { urls: "stun:stun3.l.google.com:19302" },
   { urls: "stun:stun4.l.google.com:19302" },
+  {
+    urls: [
+      `turn:${EC2_PUBLIC_IP}:3478?transport=udp`,
+      `turn:${EC2_PUBLIC_IP}:3478?transport=tcp`,
+    ],
+    username: TURNUSER,
+    credential: TURNPASS,
+  },
 ];
 
 interface OfferMessage {
@@ -112,9 +125,12 @@ export function useWebRTC(
         console.error("❌ JWT 토큰이 없습니다. WebSocket 연결을 중단합니다.");
         return;
       }
-      
+
       const wsUrl = `${SIGNALING_SERVER_URL}?token=${token}`;
-      console.log("🔌 WebSocket 연결 시도:", wsUrl.replace(/token=[\w.-]+/, 'token=***'));
+      console.log(
+        "🔌 WebSocket 연결 시도:",
+        wsUrl.replace(/token=[\w.-]+/, "token=***")
+      );
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
@@ -156,7 +172,7 @@ export function useWebRTC(
           pc.ontrack = (event) => {
             console.log("🎥 Remote stream received from server");
             const stream = event.streams[0];
-            
+
             if (remoteVideoRef.current) {
               remoteVideoRef.current.srcObject = stream;
             }
@@ -173,7 +189,7 @@ export function useWebRTC(
           // Host와 Participant 모두 Offer 생성
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
-          
+
           if (role === "host") {
             console.log("🎤 [HOST] Host Offer 전송");
             sendMessage({ type: "host", roomId, sdpOffer: offer.sdp });
@@ -190,7 +206,10 @@ export function useWebRTC(
         let data: WebSocketMessage;
         try {
           data = JSON.parse(msg.data) as WebSocketMessage;
-          console.log(`📨 [${role.toUpperCase()}] WebSocket 메시지 수신:`, data.type);
+          console.log(
+            `📨 [${role.toUpperCase()}] WebSocket 메시지 수신:`,
+            data.type
+          );
         } catch (error) {
           console.error("❌ WebSocket JSON parse error:", error);
           return;
@@ -201,7 +220,10 @@ export function useWebRTC(
             console.log(`✅ [${role.toUpperCase()}] Start Response 수신`);
             // success 필드 확인
             if ("success" in data && data.success === false) {
-              console.error(`❌ [${role.toUpperCase()}] Start Response 실패:`, data.message || "알 수 없는 오류");
+              console.error(
+                `❌ [${role.toUpperCase()}] Start Response 실패:`,
+                data.message || "알 수 없는 오류"
+              );
               alert(`연결 실패: ${data.message || "알 수 없는 오류"}`);
               return;
             }
@@ -214,7 +236,9 @@ export function useWebRTC(
               );
               await processPendingCandidates();
               answeredRef.current = true;
-              console.log(`✅ [${role.toUpperCase()}] Remote Description 설정 완료`);
+              console.log(
+                `✅ [${role.toUpperCase()}] Remote Description 설정 완료`
+              );
             }
             break;
 
@@ -239,10 +263,15 @@ export function useWebRTC(
                   sdpAnswer: answer.sdp,
                 });
               } catch (error) {
-                console.error(`❌ [${role.toUpperCase()}] Offer 처리 실패:`, error);
+                console.error(
+                  `❌ [${role.toUpperCase()}] Offer 처리 실패:`,
+                  error
+                );
               }
             } else {
-              console.warn(`⚠️ [${role.toUpperCase()}] Offer 처리 불가: pcRef 또는 sdpOffer 없음`);
+              console.warn(
+                `⚠️ [${role.toUpperCase()}] Offer 처리 불가: pcRef 또는 sdpOffer 없음`
+              );
             }
             break;
 
@@ -258,26 +287,10 @@ export function useWebRTC(
               );
               await processPendingCandidates();
               answeredRef.current = true;
-              console.log(`✅ [${role.toUpperCase()}] Remote Description 설정 완료`);
+              console.log(
+                `✅ [${role.toUpperCase()}] Remote Description 설정 완료`
+              );
             }
-            break;
-
-          case "iceCandidate":
-            console.log(`🧊 [${role.toUpperCase()}] ICE Candidate 수신`);
-            if ("candidate" in data) {
-              const candidateData = data.candidate as RTCIceCandidateInit;
-              if (pcRef.current && pcRef.current.remoteDescription) {
-                await pcRef.current.addIceCandidate(new RTCIceCandidate(candidateData));
-                console.log(`✅ [${role.toUpperCase()}] ICE Candidate 추가 완료`);
-              } else {
-                pendingCandidatesRef.current.push(candidateData);
-                console.log(`⏳ [${role.toUpperCase()}] ICE Candidate 대기열에 추가`);
-              }
-            }
-            break;
-
-          case "newParticipantArrived":
-            console.log(`👤 [${role.toUpperCase()}] New participant:`, data.userId);
             break;
 
           case "bidStatusUpdate":
@@ -285,7 +298,10 @@ export function useWebRTC(
             if ("bidListJson" in data && typeof data.bidListJson === "string") {
               try {
                 const parsedList = JSON.parse(data.bidListJson);
-                console.log(`💰 [${role.toUpperCase()}] Bid List 파싱 성공:`, parsedList);
+                console.log(
+                  `💰 [${role.toUpperCase()}] Bid List 파싱 성공:`,
+                  parsedList
+                );
                 onMessage?.({
                   type: "bidStatusUpdate",
                   bidList: parsedList,
@@ -293,38 +309,58 @@ export function useWebRTC(
                   auctionId: Number(data.auctionId),
                 });
               } catch (err) {
-                console.error(`❌ [${role.toUpperCase()}] Failed to parse bidListJson:`, err);
+                console.error(
+                  `❌ [${role.toUpperCase()}] Failed to parse bidListJson:`,
+                  err
+                );
               }
             } else {
-              console.warn(`⚠️ [${role.toUpperCase()}] bidStatusUpdate message is malformed:`, data);
+              console.warn(
+                `⚠️ [${role.toUpperCase()}] bidStatusUpdate message is malformed:`,
+                data
+              );
             }
             break;
 
           case "startAuctionResult":
           case "stopAuctionResult":
           case "submitBidResult":
-            console.log(`🎯 [${role.toUpperCase()}] Auction Result 수신:`, data);
+            console.log(
+              `🎯 [${role.toUpperCase()}] Auction Result 수신:`,
+              data
+            );
             const resultData = data as AuctionResultMessage;
-            
+
             // 실패한 경우 에러 메시지 표시
             if (resultData.success === false) {
-              console.warn(`⚠️ [${role.toUpperCase()}] ${resultData.type} 실패:`, resultData.message);
+              console.warn(
+                `⚠️ [${role.toUpperCase()}] ${resultData.type} 실패:`,
+                resultData.message
+              );
               if (resultData.type === "submitBidResult") {
                 alert(`입찰 실패: ${resultData.message}`);
               } else {
                 alert(`경매 작업 실패: ${resultData.message}`);
               }
             }
-            
+
             onMessage?.(resultData);
             break;
 
           case "error":
-            const errorMessage = (data as ErrorMessage).message || "Unknown error";
-            console.error(`❌ [${role.toUpperCase()}] WebRTC error:`, errorMessage);
-            
+            const errorMessage =
+              (data as ErrorMessage).message || "Unknown error";
+            console.error(
+              `❌ [${role.toUpperCase()}] WebRTC error:`,
+              errorMessage
+            );
+
             // 권한 관련 에러 처리
-            if (errorMessage.includes("권한") || errorMessage.includes("호스트") || errorMessage.includes("판매자")) {
+            if (
+              errorMessage.includes("권한") ||
+              errorMessage.includes("호스트") ||
+              errorMessage.includes("판매자")
+            ) {
               alert(`권한 오류: ${errorMessage}`);
             } else if (errorMessage.includes("라이브")) {
               alert(`라이브 상태 오류: ${errorMessage}`);
@@ -334,7 +370,10 @@ export function useWebRTC(
             break;
 
           default:
-            console.warn(`⚠️ [${role.toUpperCase()}] Unhandled WebSocket message:`, data);
+            console.warn(
+              `⚠️ [${role.toUpperCase()}] Unhandled WebSocket message:`,
+              data
+            );
         }
       };
 
@@ -345,13 +384,13 @@ export function useWebRTC(
 
       ws.onclose = async (e) => {
         console.log("🔌 WebSocket CLOSED", e.code, e.reason || "No reason");
-        
+
         // 인증 관련 에러 (1006: 비정상 종료, 즉시 닫힘)
         if (e.code === 1006) {
           console.warn("⚠️ 인증 실패 감지, 토큰 갱신 시도");
           try {
             // 새 토큰 요청
-            const response = await axiosInstance.get('/util/check-token');
+            const response = await axiosInstance.get("/util/check-token");
             if (response.status === 200) {
               console.log("✅ 토큰 갱신 성공, 재연결 시도");
               setTimeout(connectWebSocket, 1000);
@@ -362,7 +401,7 @@ export function useWebRTC(
           }
           return;
         }
-        
+
         // 기타 연결 오류는 재연결 시도
         if (e.code !== 1000) {
           setTimeout(connectWebSocket, 3000);
