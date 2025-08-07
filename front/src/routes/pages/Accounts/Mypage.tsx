@@ -3,9 +3,10 @@ import PurchasedList from "../../../components/Mypage/PurchasedList";
 import WishBidList from "../../../components/Mypage/WishBidList";
 import WishFarmList from "../../../components/Mypage/WishFarmList";
 import EditProfile from "../../../components/Mypage/EditProfile";
+import CartList from "../../../components/Mypage/CartList";
 import axiosInstance from "../../../api/axiosInstance";
 
-const TABS = ["구매한 목록", "찜한 경매", "찜한 농장", "회원정보 수정"] as const;
+const TABS = ["장바구니", "구매 기록", "찜한 경매", "찜한 농장", "회원정보 수정"] as const;
 type TabType = (typeof TABS)[number];
 
 interface UserProfile {
@@ -17,7 +18,7 @@ interface UserProfile {
 }
 
 const MyPage = () => {
-	const [activeTab, setActiveTab] = useState<TabType>("구매한 목록");
+	const [activeTab, setActiveTab] = useState<TabType>("장바구니");
 	const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
 
 	const fetchUserInfo = async () => {
@@ -72,14 +73,15 @@ const MyPage = () => {
 
 			{/* 탭 내용 */}
 			<div className="min-h-32 text-gray-800 text-sm">
-				{activeTab === "구매한 목록" && <PurchasedList />}
+				{activeTab === "장바구니" && <CartList />}
+				{activeTab === "구매 기록" && <PurchasedList />}
 				{activeTab === "찜한 경매" && <WishBidList />}
 				{activeTab === "찜한 농장" && <WishFarmList />}
 				{activeTab === "회원정보 수정" && (
 					<EditProfile
 						userInfo={userInfo}
-						onSuccess={() => setActiveTab("구매한 목록")}
-						onCancel={() => setActiveTab("구매한 목록")}
+						onSuccess={() => setActiveTab("장바구니")}
+						onCancel={() => setActiveTab("장바구니")}
 					/>
 				)}
 			</div>
