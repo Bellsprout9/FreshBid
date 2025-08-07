@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useUserStore } from "../stores/useUserStore";
+import axiosInstance from "../api/axiosInstance";
 
 const SIGNALING_SERVER_URL = "ws://localhost:8088/api/call";
 
@@ -313,8 +314,27 @@ export function useWebRTC(
         setTimeout(connectWebSocket, 3000);
       };
 
-      ws.onclose = (e) => {
+      ws.onclose = async (e) => {
         console.log("🔌 WebSocket CLOSED", e.code, e.reason || "No reason");
+        
+        // 인증 관련 에러 (1006: 비정상 종료, 즉시 닫힘)
+        if (e.code === 1006) {
+          console.warn("⚠️ 인증 실패 감지, 토큰 갱신 시도");
+          try {
+            // 새 토큰 요청
+            const response = await axiosInstance.get('/util/check-token');
+            if (response.status === 200) {
+              console.log("✅ 토큰 갱신 성공, 재연결 시도");
+              setTimeout(connectWebSocket, 1000);
+            }
+          } catch (error) {
+            console.error("❌ 토큰 갱신 실패:", error);
+            // 로그인 페이지 리디렉션 등 처리 가능
+          }
+          return;
+        }
+        
+        // 기타 연결 오류는 재연결 시도
         if (e.code !== 1000) {
           setTimeout(connectWebSocket, 3000);
         }
