@@ -6,7 +6,7 @@ import axiosInstance from "../../api/axiosInstance";
 interface WishBidListItem {
 	id: number;
 	title: string;
-	isEnded: boolean;
+	status: "before" | "ongoing" | "ended"; // 상태 타입 변경
 	startDate: string;
 	endDate: string;
 }
@@ -14,6 +14,21 @@ interface WishBidListItem {
 const WishBidList = () => {
 	const [favorites, setFavorites] = useState<WishBidListItem[]>([]);
 	const [loading, setLoading] = useState(true);
+
+	// 경매 상태 판별 함수
+	const getAuctionStatus = (startDate: string, endDate: string): "before" | "ongoing" | "ended" => {
+		const now = new Date();
+		const start = new Date(startDate);
+		const end = new Date(endDate);
+
+		if (now < start) {
+			return "before"; // 시작 전
+		} else if (now >= start && now <= end) {
+			return "ongoing"; // 진행 중
+		} else {
+			return "ended"; // 종료됨
+		}
+	};
 
 	// API에서 찜 목록 가져오기
 	const fetchWishlist = async () => {
@@ -25,24 +40,25 @@ const WishBidList = () => {
 			console.log(datas);
 			// API 응답을 WishBidListItem 형태로 변환
 			const mappedData = datas.map((auc: any) => {
-				const now = new Date();
-				const endDate = new Date(auc.endDate);
-
 				return {
 					id: auc.id,
 					title: auc.title,
-					isEnded: endDate < now,
+					status: getAuctionStatus(auc.startDate, auc.endDate),
 					startDate: auc.startDate,
 					endDate: auc.endDate,
 				};
 			});
 
-			// 데이터 정렬: 진행중인 것(위) -> 종료된 것(아래)
+			// 데이터 정렬: 진행중 -> 시작전 -> 종료된 것 순서
 			const sortedData = mappedData.sort((a: WishBidListItem, b: WishBidListItem) => {
-				if (a.isEnded === b.isEnded) {
-					return b.id - a.id; // 같은 상태면 최신순
+				const statusOrder = { ongoing: 1, before: 2, ended: 3 };
+
+				if (statusOrder[a.status] !== statusOrder[b.status]) {
+					return statusOrder[a.status] - statusOrder[b.status];
 				}
-				return a.isEnded ? 1 : -1; // 진행중인 것이 위로
+
+				// 같은 상태면 최신순 (시작일 기준 내림차순)
+				return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
 			});
 
 			setFavorites(sortedData);
@@ -62,6 +78,32 @@ const WishBidList = () => {
 		} catch (err) {
 			console.error("찜 삭제 실패:", err);
 			alert("삭제에 실패했습니다.");
+		}
+	};
+
+	// 상태별 스타일 반환 함수
+	const getStatusStyle = (status: "before" | "ongoing" | "ended") => {
+		switch (status) {
+			case "before":
+				return {
+					text: "시작 전",
+					className: "text-xs text-blue-500 bg-blue-50 px-2 py-1 rounded",
+				};
+			case "ongoing":
+				return {
+					text: "진행중",
+					className: "text-xs text-green-500 bg-green-50 px-2 py-1 rounded",
+				};
+			case "ended":
+				return {
+					text: "경매 종료",
+					className: "text-xs text-red-400 bg-red-50 px-2 py-1 rounded",
+				};
+			default:
+				return {
+					text: "알 수 없음",
+					className: "text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded",
+				};
 		}
 	};
 
@@ -101,45 +143,40 @@ const WishBidList = () => {
 
 	return (
 		<div>
-			<h2 className="text-xl font-semibold mb-4">찜한 경매</h2>
+			<h2 className="text-xl font-bold mb-4">찜한 경매</h2>
+			<div className="space-y-3">
+				{favorites.map((item) => {
+					const statusInfo = getStatusStyle(item.status);
 
-			<div className="bg-white border border-gray-200 rounded-lg shadow-sm">
-				<ul className="divide-y divide-gray-200">
-					{favorites.map((item, index) => (
-						<li
+					return (
+						<div
 							key={item.id}
-							className={`p-4 flex justify-between items-center ${
-								item.isEnded ? "bg-gray-50 opacity-75" : "bg-white"
-							} ${index === 0 ? "rounded-t-lg" : ""} ${index === favorites.length - 1 ? "rounded-b-lg" : ""}`}
+							className="flex flex-col sm:flex-row bg-white shadow-sm p-4 rounded-md py-4 px-4 gap-4 items-center justify-between border border-gray-200"
 						>
-							<div className="flex-1">
-								<div className="flex items-center space-x-2 mb-2">
-									<div className={`font-medium ${item.isEnded ? "text-gray-500" : "text-gray-900"}`}>{item.title}</div>
-									{item.isEnded && (
-										<span className="px-2 py-1 text-xs bg-gray-200 text-gray-600 rounded-full">경매 종료</span>
-									)}
-									{!item.isEnded && (
-										<span className="px-2 py-1 text-xs bg-green-100 text-green-600 rounded-full">진행중</span>
-									)}
-								</div>
+							{/* 경매 정보 영역 */}
+							<div className="flex flex-col flex-grow gap-2">
+								<p className="text-lg font-semibold text-slate-800 truncate cursor-pointer" title={item.title}>
+									{item.title}
+								</p>
 
-								<div className={`text-sm space-y-1 ${item.isEnded ? "text-gray-400" : "text-gray-500"}`}>
-									<div>시작: {formatDate(item.startDate)}</div>
-									<div>종료: {formatDate(item.endDate)}</div>
+								{/* 상태 및 날짜 정보 */}
+								<div className="flex flex-wrap items-center gap-3">
+									<span className={statusInfo.className}>{statusInfo.text}</span>
+									<p className="text-xs text-gray-400">시작: {formatDate(item.startDate)}</p>
+									<p className="text-xs text-gray-400">종료: {formatDate(item.endDate)}</p>
 								</div>
 							</div>
 
-							<div className="text-right">
-								<button
-									onClick={() => handleRemoveFromWishlist(item.id)}
-									className="text-red-500 text-sm hover:text-red-700 transition-colors"
-								>
-									삭제
-								</button>
-							</div>
-						</li>
-					))}
-				</ul>
+							{/* 삭제 버튼 */}
+							<button
+								onClick={() => handleRemoveFromWishlist(item.id)}
+								className="text-red-500 text-sm hover:text-red-700 transition-colors whitespace-nowrap"
+							>
+								삭제
+							</button>
+						</div>
+					);
+				})}
 			</div>
 		</div>
 	);
