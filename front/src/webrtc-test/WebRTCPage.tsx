@@ -5,6 +5,7 @@ import { Camera } from "@mediapipe/camera_utils";
 import { drawConnectors, drawLandmarks } from "@mediapipe/drawing_utils";
 import LiveAuctionCard from "../components/Live/LiveAuctionCard";
 import { useGestureModel } from "../hooks/useGestureModel";
+import axiosInstance from "../api/axiosInstance";
 
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
@@ -24,34 +25,50 @@ const ICE_SERVERS: RTCIceServer[] = [
 	},
 ];
 
-const ImageDataDebug: React.FC<{ imageData: ImageData | null }> = ({ imageData }) => {
-	const debugCanvasRef = useRef<HTMLCanvasElement>(null);
+// Interfaces
+interface Product {
+	id: number;
+	name: string;
+	origin: string;
+	weight: string;
+	reprImgSrc: string;
+	description: string;
+	grade: string;
+	createdAt: string;
+	userId: number;
+	username: string;
+	categoryId: number;
+	categoryName: string;
+}
 
-	useEffect(() => {
-		if (imageData && debugCanvasRef.current) {
-			const ctx = debugCanvasRef.current.getContext("2d");
-			debugCanvasRef.current.width = imageData.width;
-			debugCanvasRef.current.height = imageData.height;
-			ctx?.putImageData(imageData, 0, 0);
-		}
-	}, [imageData]);
+interface Auction {
+	id: number;
+	startPrice: number;
+	amount: number;
+	status: string;
+	createdAt: string;
+	product: Product;
+}
 
-	return (
-		<canvas
-			ref={debugCanvasRef}
-			style={{
-				position: "absolute",
-				bottom: 10,
-				right: 10,
-				width: 160,
-				height: 160,
-				border: "2px solid #f00",
-				zIndex: 1000,
-				backgroundColor: "transparent",
-			}}
-		/>
-	);
-};
+interface Seller {
+	sellerId: number;
+	nickname: string;
+}
+
+interface LiveData {
+	id: number;
+	seller: Seller;
+	title: string;
+	startDate: string;
+	endDate: string;
+	auctions: Auction[];
+}
+
+interface ApiResponse {
+	success: boolean;
+	message: string;
+	data: LiveData;
+}
 
 const WebRTCParticipantView: React.FC = () => {
 	const { id } = useParams();
@@ -68,13 +85,30 @@ const WebRTCParticipantView: React.FC = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const cameraRef = useRef<Camera | null>(null);
 	const handsRef = useRef<Hands | null>(null);
-
 	const [debugImageData, setDebugImageData] = useState<ImageData | null>(null);
-
-	const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
 	const { ready, error, loading, infer, hasSession, hasOrt } = useGestureModel("/models/best.onnx");
 	const modelReadyRef = useRef(ready);
+	const [liveData, setLiveData] = useState<LiveData | null>(null);
+	const [loading, setLoading] = useState<boolean>(true);
+	const [error, setError] = useState<string | null>(null);
+
+	// Fetch live data
+	useEffect(() => {
+		setLoading(true);
+		axiosInstance
+			.get<ApiResponse>(`/auction/live/${roomId}`)
+			.then((response) => {
+				setLiveData(response.data.data);
+				setLoading(false);
+			})
+			.catch((err) => {
+				console.error("❌ 라이브 정보 불러오기 실패:", err);
+				setError("라이브 정보를 불러오는데 실패했습니다.");
+				setLoading(false);
+			});
+	}, [roomId]);
+
 	useEffect(() => {
 		modelReadyRef.current = ready;
 	}, [ready]);
@@ -357,8 +391,106 @@ const WebRTCParticipantView: React.FC = () => {
 					</ul>
 				</div>
 
+				<div style={{ padding: "10px 0" }}>
+					{loading ? (
+						<p>라이브 정보 로딩 중...</p>
+					) : error ? (
+						<p style={{ color: "red" }}>{error}</p>
+					) : liveData ? (
+						<>
+							<p>
+								라이브 제목: {liveData.title} <span title="설명 툴팁">❕</span>
+							</p>
+							<p style={{ fontSize: "14px", color: "#666" }}>수신호로 편하게 입찰해보세요!</p>
+							{liveData.auctions.length > 0 && (
+								<LiveAuctionCard
+									productName={liveData.auctions[0].product.name}
+									weight={Number(liveData.auctions[0].product.weight) * liveData.auctions[0].amount}
+									grade={liveData.auctions[0].product.grade}
+									origin={liveData.auctions[0].product.origin}
+									startPrice={liveData.auctions[0].startPrice}
+								/>
+							)}
+						</>
+					) : (
+						<p>라이브 정보가 없습니다.</p>
+					)}
+				</div>
+
+				{/* 역할별 하단 버튼 */}
 				{role === "participant" && (
-					<div style={{ position: "relative" }}>
+					<div>
+						<button
+							style={{
+								backgroundColor: "#6B7280",
+								color: "white",
+								width: "100%",
+								padding: "12px",
+								borderRadius: "8px",
+								fontSize: "16px",
+							}}
+						>
+							수동 입찰
+						</button>
+						<button
+							onClick={leaveRoom}
+							style={{
+								backgroundColor: "#F87171",
+								color: "white",
+								width: "100%",
+								padding: "12px",
+								borderRadius: "8px",
+								marginTop: "10px",
+								fontSize: "16px",
+							}}
+						>
+							라이브 나가기
+						</button>
+					</div>
+				)}
+
+				{role === "host" && (
+					<button
+						onClick={leaveRoom}
+						style={{
+							backgroundColor: "#F87171",
+							color: "white",
+							width: "100%",
+							padding: "12px",
+							borderRadius: "8px",
+							marginTop: "10px",
+							fontSize: "16px",
+						}}
+					>
+						라이브 종료하기
+					</button>
+				)}
+			</div>
+
+			{/* 오른쪽 사이드바 */}
+			<div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
+				{/* 입찰 현황 */}
+				<div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
+					<h3>입찰현황</h3>
+					<ul style={{ listStyle: "none", padding: 0 }}>
+						<li style={{ display: "flex", justifyContent: "space-between" }}>
+							<span>*** 유저</span>
+							<span style={{ color: "#22C55E" }}>55000원</span>
+						</li>
+						<li style={{ display: "flex", justifyContent: "space-between" }}>
+							<span>*** 유저</span>
+							<span style={{ color: "#22C55E" }}>55000원</span>
+						</li>
+						<li style={{ display: "flex", justifyContent: "space-between" }}>
+							<span>*** 유저</span>
+							<span style={{ color: "#22C55E" }}>55000원</span>
+						</li>
+					</ul>
+				</div>
+
+				{/* participant의 내 화면 */}
+				{role === "participant" && (
+					<div>
 						<h4>[내 화면]</h4>
 						<canvas
 							ref={canvasRef}
@@ -380,14 +512,22 @@ const WebRTCParticipantView: React.FC = () => {
 						/>
 					</div>
 				)}
-				<ImageDataDebug imageData={debugImageData} />
 
-				{role === "host" && (
+				{/* host의 예정된 경매 */}
+				{role === "host" && liveData && (
 					<div>
 						<h4>예정된 경매</h4>
 						<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-							<LiveAuctionCard productName="신선한 사과" weight={5} grade="특" origin="국내산" startPrice={10000} />
-							<LiveAuctionCard productName="신선한 사과" weight={5} grade="특" origin="국내산" startPrice={10000} />
+							{liveData.auctions.map((auction) => (
+								<LiveAuctionCard
+									key={auction.id}
+									productName={auction.product.name}
+									weight={Number(auction.product.weight) * auction.amount}
+									grade={auction.product.grade}
+									origin={auction.product.origin}
+									startPrice={auction.startPrice}
+								/>
+							))}
 						</div>
 						<div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
 							<button

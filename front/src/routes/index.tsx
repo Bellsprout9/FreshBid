@@ -8,12 +8,15 @@ import Login from './pages/Accounts/Login'
 import Register from './pages/Accounts/Register'
 import Mypage from './pages/Accounts/Mypage'
 import Detail from './pages/Auction/LiveDetail'
-import LiveAuction from './pages/Live/LiveAuction'
+// import LiveAuction from './pages/Live/LiveAuction'
 import RoomList from "../webrtc-test/RoomList";
-import WebRTCPage from "../webrtc-test/WebRTCPage";
+// import WebRTCPage from "../webrtc-test/WebRTCPage";
 import SellerDetail from './pages/Seller/SellerDetail'
 import InquiryDetail from './pages/Seller/InquiryDetail'
 import InquiryCreate from './pages/Seller/InquiryCreate'
+import ProductCreate from './pages/Product/ProductCreate'
+import AuctionCreate from './pages/Product/AuctionCreate'
+import LiveRoom from './pages/Live/LiveRoom'
 
 
 const router = createBrowserRouter([
@@ -52,10 +55,10 @@ const router = createBrowserRouter([
       path: '/live/detail/:id',
       element: <Detail />
     },
-    {
-      path: '/live/:id',
-      element: <LiveAuction />
-    },
+    // {
+    //   path: '/live/:id',
+    //   element: <LiveAuction />
+    // },
     {
     path: '/seller/detail/:id',
     element: < SellerDetail/>
@@ -74,7 +77,15 @@ const router = createBrowserRouter([
     },
     {
       path: "/webrtc/:id",
-      element: <WebRTCPage />,
+      element: <LiveRoom />,
+    },
+    {
+      path: "/product/create",
+      element: <ProductCreate />,
+    },
+    {
+      path: "/auction/create",
+      element: <AuctionCreate />,
     },
 
   ]}

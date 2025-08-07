@@ -34,7 +34,7 @@ public class SellerBookmarkRepositorySupport extends QuerydslRepositorySupport {
                         sellerBookmark.seller.introduction
                         ))
                 .from(sellerBookmark)
-                .leftJoin(sellerBookmark.seller, user).fetchJoin()
+                .leftJoin(sellerBookmark.seller, user)
                 .where(sellerBookmark.user.id.eq(userId))
                 .fetch();
     }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../../../api/axiosInstance'
 import AuctionCard from '../../../components/Auction/AuctionCard'
@@ -85,11 +85,10 @@ export default function LiveDetail() {
 
   const handleEnterLive = () => {
     if (liveStatus === 'active') {
-      navigate(`/live/${live.id}`, {
-        state: { liveId: live.id }
-      })
+      navigate(`/webrtc/${live.id}`);
     }
-  }
+  };
+
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
@@ -120,7 +119,12 @@ export default function LiveDetail() {
             onClick={handleEnterLive}
             className={`mt-4 sm:mt-0 ${liveStatus !== 'active' ? 'cursor-not-allowed opacity-60' : ''}`}
           >
-            <CountDownButton auctionDate={live.startDate} status={liveStatus} auctionId={live.id} />
+            <CountDownButton
+              auctionDate={live.startDate}
+              status={liveStatus}
+              auctionId={live.id}
+              sellerId={live.seller.sellerId}
+            />
           </div>
         </div>
       </div>

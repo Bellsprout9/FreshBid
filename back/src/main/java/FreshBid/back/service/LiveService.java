@@ -17,7 +17,7 @@ public interface LiveService {
     /**
      * Live 조회 (Auction 포함)
      */
-    LiveResponseDto getLive(Long liveId);
+    LiveResponseDto getLiveWithDetails(Long liveId);
 
     /**
      * Live 검색 및 페이징 조회

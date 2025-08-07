@@ -76,7 +76,7 @@ public class LiveControllerImpl implements LiveController {
         @PathVariable("liveId") Long liveId) {
         log.info("Live 조회 요청 - Live ID: {}", liveId);
 
-        LiveResponseDto liveResponseDto = liveService.getLive(liveId);
+        LiveResponseDto liveResponseDto = liveService.getLiveWithDetails(liveId);
         log.debug("Live 조회 완료 - Live ID: {}", liveId);
 
         CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()

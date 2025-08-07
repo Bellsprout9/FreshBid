@@ -1,4 +1,4 @@
-// components/AuctionCard.tsx
+// components/Live/LiveAuctionCard.tsx
 import React from "react";
 import { FaMapMarkerAlt } from "react-icons/fa";
 
@@ -10,7 +10,7 @@ interface AuctionCardProps {
   startPrice: number;
 }
 
-const AuctionCard: React.FC<AuctionCardProps> = ({
+const LiveAuctionCard: React.FC<AuctionCardProps> = ({
   productName,
   weight,
   grade,
@@ -18,21 +18,22 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
   startPrice,
 }) => {
   return (
-    <div className="border rounded-xl p-4 shadow-sm bg-white w-full max-w-md">
-      <div className="text-lg font-semibold">
-        {productName} <span className="text-green-600 font-bold">{weight}KG</span>
-        <span className="inline-block ml-2 bg-green-200 text-green-800 text-xs font-bold px-2 py-1 rounded">
+    <div className="border border-gray-300 rounded-2xl p-4 bg-white w-full shadow-sm hover:shadow-md transition-all duration-150">
+      <div className="text-xl font-semibold mb-1 flex items-center gap-2">
+        {productName}
+        <span className="text-green-600 text-lg font-bold">{weight}KG</span>
+        <span className="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">
           {grade}
         </span>
       </div>
-      <div className="flex items-center text-sm text-gray-600 mt-2">
+      <div className="flex items-center text-sm text-gray-600">
         <FaMapMarkerAlt className="mr-1 text-red-500" />
         <span>{origin}</span>
         <span className="mx-2">|</span>
-        <span>시작가 {startPrice.toLocaleString()}원</span>
+        <span className="font-medium">시작가 {startPrice.toLocaleString()}원</span>
       </div>
     </div>
   );
 };
 
-export default AuctionCard;
+export default LiveAuctionCard;
