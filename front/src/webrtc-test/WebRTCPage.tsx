@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../components/Live/LiveAuctionCard";
 import axiosInstance from "../api/axiosInstance";
+import { useUserStore } from "../stores/useUserStore";
 
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
@@ -101,8 +102,19 @@ const WebRTCParticipantView: React.FC = () => {
 
   // WebRTC setup
   useEffect(() => {
-    const ws = new WebSocket(SIGNALING_SERVER_URL);
-    wsRef.current = ws;
+    const connectWebSocket = () => {
+      // JWT 토큰 검증
+      const token = useUserStore.getState().accessToken;
+      if (!token) {
+        console.error("❌ JWT 토큰이 없습니다. WebSocket 연결을 중단합니다.");
+        setError("로그인이 필요합니다.");
+        return;
+      }
+      
+      const wsUrl = `${SIGNALING_SERVER_URL}?token=${token}`;
+      console.log("🔌 WebSocket 연결 시도:", wsUrl.replace(/token=[\w.-]+/, 'token=***'));
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
 
     ws.onopen = async () => {
       await startLocalMedia();
@@ -112,6 +124,13 @@ const WebRTCParticipantView: React.FC = () => {
       const data = JSON.parse(msg.data);
       switch (data.type) {
         case "startResponse":
+          console.log("✅ Start Response 수신");
+          // success 필드 확인
+          if ("success" in data && data.success === false) {
+            console.error("❌ Start Response 실패:", data.message || "알 수 없는 오류");
+            alert(`연결 실패: ${data.message || "알 수 없는 오류"}`);
+            return;
+          }
           if (data.sdpAnswer) {
             await pcRef.current?.setRemoteDescription(
               new RTCSessionDescription({
@@ -126,10 +145,57 @@ const WebRTCParticipantView: React.FC = () => {
             await pcRef.current?.addIceCandidate(new RTCIceCandidate(data.candidate));
           }
           break;
+        case "error":
+          const errorMessage = data.message || "Unknown error";
+          console.error("❌ WebRTC error:", errorMessage);
+          
+          // 권한 관련 에러 처리
+          if (errorMessage.includes("권한") || errorMessage.includes("호스트") || errorMessage.includes("판매자")) {
+            alert(`권한 오류: ${errorMessage}`);
+          } else if (errorMessage.includes("라이브")) {
+            alert(`라이브 상태 오류: ${errorMessage}`);
+          } else {
+            alert(`오류: ${errorMessage}`);
+          }
+          break;
         default:
           break;
       }
     };
+
+    ws.onerror = (err) => {
+      console.error("❌ WebSocket ERROR", err);
+      setTimeout(connectWebSocket, 3000);
+    };
+
+    ws.onclose = async (e) => {
+      console.log("🔌 WebSocket CLOSED", e.code, e.reason || "No reason");
+      
+      // 인증 관련 에러 (1006: 비정상 종료, 즉시 닫힘)
+      if (e.code === 1006) {
+        console.warn("⚠️ 인증 실패 감지, 토큰 갱신 시도");
+        try {
+          // 새 토큰 요청
+          const response = await axiosInstance.get('/util/check-token');
+          if (response.status === 200) {
+            console.log("✅ 토큰 갱신 성공, 재연결 시도");
+            setTimeout(connectWebSocket, 1000);
+          }
+        } catch (error) {
+          console.error("❌ 토큰 갱신 실패:", error);
+          setError("인증에 실패했습니다. 다시 로그인해주세요.");
+        }
+        return;
+      }
+      
+      // 기타 연결 오류는 재연결 시도
+      if (e.code !== 1000) {
+        setTimeout(connectWebSocket, 3000);
+      }
+    };
+    };
+
+    connectWebSocket();
 
     return () => {
       cleanupRoom();
