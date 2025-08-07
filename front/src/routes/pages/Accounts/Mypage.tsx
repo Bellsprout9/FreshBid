@@ -1,80 +1,95 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import PurchasedList from "../../../components/Mypage/PurchasedList";
-import Wishlist from "../../../components/Mypage/WishList";
+import WishBidList from "../../../components/Mypage/WishBidList";
+import WishFarmList from "../../../components/Mypage/WishFarmList";
 import EditProfile from "../../../components/Mypage/EditProfile";
+import CartList from "../../../components/Mypage/CartList";
+import axiosInstance from "../../../api/axiosInstance";
 import StoreManagement from "../../../components/Mypage/StoreManagement";
 
-const TABS = ["구매한 목록", "찜 목록", "회원정보 수정", "스토어 관리"] as const;
+const TABS = ["장바구니", "구매 기록", "찜한 경매", "찜한 농장", "회원정보 수정", "스토어 관리"] as const;
 type TabType = (typeof TABS)[number];
 
+interface UserProfile {
+	username: string;
+	nickname: string;
+	phoneNumber: string;
+	email: string;
+	address: string;
+}
+
 const MyPage = () => {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<TabType>("구매한 목록");
+	const [activeTab, setActiveTab] = useState<TabType>("장바구니");
+	const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+	const fetchUserInfo = async () => {
+		try {
+			const response = await axiosInstance.get("my-page");
 
-  return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
-      {/* 유저 프로필 */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center space-x-4">
-          <img
-            src="/profile-user.png"
-            alt="사용자 프로필"
-            className="w-16 h-16 rounded-full object-cover"
-          />
-          <div>
-            <h2 className="text-xl font-bold text-gray-800">홍길동님</h2>
-            <p className="text-sm text-gray-500">안녕하세요, 반가워요!</p>
-          </div>
-        </div>
-        <div className="flex space-x-3">
-          <button
-            onClick={() => navigate("/product/register")}
-            className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition"
-          >
-            경매 상품 등록
-          </button>
-          <button
-            onClick={() => navigate("/auction/create")}
-            className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
-          >
-            실시간 라이브 시작하기
-          </button>
-        </div>
-      </div>
+			const data: UserProfile = response.data.data;
+			console.log(data);
+			setUserInfo(data);
+		} catch (err) {
+			console.error("사용자 정보 조회 실패:", err);
+		}
+	};
 
-      {/* 탭 바 */}
-      <div className="border-b mb-6 flex justify-center">
-        <ul className="flex space-x-6 text-gray-600 font-medium">
-          {TABS.map((tabItem) => (
-            <li
-              key={tabItem}
-              onClick={() => setActiveTab(tabItem)}
-              className={`pb-2 cursor-pointer ${
-                activeTab === tabItem
-                  ? "border-b-2 border-green-500 text-green-500"
-                  : "hover:text-green-500"
-              }`}
-            >
-              {tabItem}
-            </li>
-          ))}
-        </ul>
-      </div>
+	useEffect(() => {
+		window.scrollTo(0, 0);
+		fetchUserInfo();
+	}, []);
 
-      {/* 탭 내용 */}
-      <div className="min-h-32 text-gray-800 text-sm">
-        {activeTab === "구매한 목록" && <PurchasedList />}
-        {activeTab === "찜 목록" && <Wishlist />}
-        {activeTab === "회원정보 수정" && <EditProfile />}
-        {activeTab === "스토어 관리" && <StoreManagement />}
-      </div>
-    </div>
-  );
+	return (
+		<div className="max-w-4xl mx-auto px-4 py-6">
+			{/* 유저 프로필 */}
+			<div className="flex items-center justify-between mb-6">
+				<div className="flex items-center space-x-4">
+					<img src="/default-profile.png" alt="사용자 프로필" className="w-16 h-16 rounded-full object-cover" />
+					<div>
+						<h2 className="text-xl font-bold text-gray-800">
+							{userInfo?.nickname || userInfo?.username || "사용자"}님
+						</h2>
+						<p className="text-sm text-gray-500">안녕하세요, 반가워요!</p>
+						{userInfo?.email && <p className="text-xs text-gray-400">{userInfo.email}</p>}
+					</div>
+				</div>
+			</div>
+
+			{/* 탭 바 */}
+			<div className="border-b mb-6 flex justify-center">
+				<ul className="flex space-x-6 text-gray-600 font-medium">
+					{TABS.map((tabItem) => (
+						<li
+							key={tabItem}
+							onClick={() => setActiveTab(tabItem)}
+							className={`pb-2 cursor-pointer ${
+								activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+							}`}
+						>
+							{tabItem}
+						</li>
+					))}
+				</ul>
+			</div>
+
+			{/* 탭 내용 */}
+			<div className="min-h-32 text-gray-800 text-sm">
+				{activeTab === "장바구니" && <CartList />}
+				{activeTab === "구매 기록" && <PurchasedList />}
+				{activeTab === "찜한 경매" && <WishBidList />}
+				{activeTab === "찜한 농장" && <WishFarmList />}
+				{activeTab === "회원정보 수정" && (
+					<EditProfile
+						userInfo={userInfo}
+						onSuccess={() => setActiveTab("장바구니")}
+						onCancel={() => setActiveTab("장바구니")}
+					/>
+				)}
+				{activeTab === "스토어 관리" && <StoreManagement />}
+			</div>
+		</div>
+	);
 };
 
 export default MyPage;

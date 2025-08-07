@@ -31,7 +31,7 @@ public class LiveBookmarkRepositorySupport extends QuerydslRepositorySupport {
                         liveBookmark.live.endDate
                 ))
                 .from(liveBookmark)
-                .leftJoin(liveBookmark.live, live).fetchJoin()
+                .leftJoin(liveBookmark.live, live)
                 .where(liveBookmark.user.id.eq(userId))
                 .fetch();
 
