@@ -186,49 +186,27 @@ public class OrderServiceImpl implements OrderService {
         return switch (currentUser.getRole()) {
             case ROLE_CUSTOMER -> findOrdersByCustomerId(currentUser.getId());
             case ROLE_SELLER -> findOrdersBySellerId(currentUser.getId());
+            case ROLE_ADMIN -> findAllOrders();
             default -> {
                 log.warn("지원하지 않는 사용자 역할 - User ID: {}, Role: {}", currentUser.getId(),
                     currentUser.getRole());
                 throw new ForbiddenException(
-                    "관리자는 주문 목록 조회 권한이 없습니다. auctionId 혹은 orderId로 조회해주세요.");
+                    "주문 목록 조회 권한이 없습니다.");
             }
         };
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<OrderResponseDto> getOrdersByCustomerId(Long customerId) {
-        log.debug("구매자 주문 목록 조회 - Customer ID: {}", customerId);
-
-        List<Order> orders = orderRepository.findByCustomerId(customerId);
-
-        log.debug("구매자 주문 목록 조회 완료 - Customer ID: {}, Count: {}", customerId, orders.size());
-
-        return orders.stream()
-            .map(OrderResponseDto::from)
-            .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<OrderResponseDto> getOrdersBySellerId(Long sellerId) {
-        log.debug("판매자 주문 목록 조회 - Seller ID: {}", sellerId);
-
-        List<Order> orders = orderRepository.findBySellerId(sellerId);
-
-        log.debug("판매자 주문 목록 조회 완료 - Seller ID: {}, Count: {}", sellerId, orders.size());
-
-        return orders.stream()
-            .map(OrderResponseDto::from)
-            .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<OrderResponseDto> getOrdersByAuctionId(Long auctionId) {
+    public List<OrderResponseDto> getOrdersByAuctionId(User currentUser, Long auctionId) {
         log.debug("경매별 주문 목록 조회 - Auction ID: {}", auctionId);
 
         List<Order> orders = orderRepository.findByAuctionId(auctionId);
+
+        if (currentUser.getRole() != Role.ROLE_ADMIN ||
+            (!orders.isEmpty() && !orders.get(0).getSeller().getId().equals(currentUser.getId()))) {
+            throw new ForbiddenException("관리자 혹은 판매자만 조회할 수 있습니다.");
+        }
 
         log.debug("경매별 주문 목록 조회 완료 - Auction ID: {}, Count: {}", auctionId, orders.size());
 
@@ -416,6 +394,18 @@ public class OrderServiceImpl implements OrderService {
         List<Order> orders = orderRepository.findBySellerId(sellerId);
 
         log.debug("판매자 주문 목록 조회 완료 - Seller ID: {}, Count: {}", sellerId, orders.size());
+
+        return orders.stream()
+            .map(OrderResponseDto::from)
+            .toList();
+    }
+
+    private List<OrderResponseDto> findAllOrders() {
+        log.debug("전체 주문 목록 조회");
+
+        List<Order> orders = orderRepository.findAll();
+
+        log.debug("전체 주문 목록 조회 완료");
 
         return orders.stream()
             .map(OrderResponseDto::from)

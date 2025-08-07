@@ -18,11 +18,7 @@ public interface OrderService {
 
     List<OrderResponseDto> getOrdersByUser(User currentUser);
 
-    List<OrderResponseDto> getOrdersBySellerId(Long sellerId);
-
-    List<OrderResponseDto> getOrdersByCustomerId(Long customerId);
-
-    List<OrderResponseDto> getOrdersByAuctionId(Long auctionId);
+    List<OrderResponseDto> getOrdersByAuctionId(User currentUser, Long auctionId);
 
     boolean processNextBidder(Long auctionId);
 
