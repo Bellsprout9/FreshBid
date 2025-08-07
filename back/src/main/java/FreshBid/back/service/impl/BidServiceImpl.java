@@ -15,6 +15,7 @@ import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.BidRedisRepositorySupport;
 import FreshBid.back.repository.UserRepository;
 import FreshBid.back.service.BidService;
+import FreshBid.back.service.OrderService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BidServiceImpl implements BidService {
 
+    private final OrderService orderService;
     private final BidRedisRepositorySupport bidRedisRepositorySupport;
     private final AuctionRepository auctionRepository;
     private final AuctionHistoryRepository auctionHistoryRepository;
@@ -159,6 +161,14 @@ public class BidServiceImpl implements BidService {
 
         log.info("경매 낙찰 처리 완료 - 낙찰자: {}, 낙찰가: {}", highestBid.getUserNickName(),
             highestBid.getBidPrice());
+
+        // 7. 주문 생성
+        if (orderService.createOrder(winningBid)){
+            log.info("낙찰 경매 주문 생성 성공");
+        } else {
+            throw new RuntimeException("경매 주문 생성에 실패했습니다.");
+        }
+
         return response;
     }
 
