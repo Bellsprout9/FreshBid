@@ -10,6 +10,7 @@ interface UserProfile {
 	email: string;
 	address: string;
 }
+
 interface EditProfileProps {
 	userInfo: UserProfile | null;
 	onSuccess?: () => void; // 수정 성공 후 콜백
@@ -43,8 +44,6 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 			formData.append("phoneNumber", form.phoneNumber);
 			formData.append("email", form.email);
 			formData.append("address", form.address);
-			// formData.append("introduction", form.introduction);
-			// formData.append("profile_image", form.profile_image);
 
 			console.log("FormData entries:");
 			for (const [key, value] of formData.entries()) {
@@ -80,85 +79,86 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 	}
 
 	return (
-		<div className="max-w-2xl mx-auto p-6">
-			<div className="flex justify-between items-center mb-6">
-				<h2 className="text-2xl font-bold text-gray-800">회원정보 수정</h2>
+		<div>
+			<h2 className="text-xl font-semibold mb-4">회원정보 수정</h2>
+
+			{/* 큰 사각형 컨테이너로 form 감싸기 */}
+			<div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+				<form onSubmit={handleSubmit} className="space-y-6">
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">아이디 (username)</label>
+						<input
+							type="text"
+							name="username"
+							value={form.username}
+							disabled
+							className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
+						/>
+						<p className="text-sm text-gray-500">아이디는 변경할 수 없습니다</p>
+					</div>
+
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">닉네임</label>
+						<input
+							type="text"
+							name="nickname"
+							value={form.nickname}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+						/>
+					</div>
+
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">이메일</label>
+						<input
+							type="email"
+							name="email"
+							value={form.email}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+						/>
+					</div>
+
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">휴대폰 번호</label>
+						<input
+							type="tel"
+							name="phoneNumber"
+							value={form.phoneNumber}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+						/>
+					</div>
+
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">주소</label>
+						<input
+							type="text"
+							name="address"
+							value={form.address}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+						/>
+					</div>
+
+					<div className="flex justify-end space-x-3 pt-6">
+						<button
+							type="button"
+							onClick={handleCancel}
+							className="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 transition-colors"
+						>
+							취소
+						</button>
+						<button
+							type="submit"
+							disabled={loading}
+							className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 disabled:bg-green-300 disabled:cursor-not-allowed transition-colors"
+						>
+							{loading ? "저장 중..." : "저장"}
+						</button>
+					</div>
+				</form>
 			</div>
-
-			<form onSubmit={handleSubmit} className="space-y-6">
-				<div className="space-y-2">
-					<label className="block text-sm font-medium text-gray-700">아이디 (username)</label>
-					<input
-						type="text"
-						name="username"
-						value={form.username}
-						disabled
-						className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
-					/>
-					<p className="text-sm text-gray-500">아이디는 변경할 수 없습니다</p>
-				</div>
-
-				<div className="space-y-2">
-					<label className="block text-sm font-medium text-gray-700">닉네임</label>
-					<input
-						type="text"
-						name="nickname"
-						value={form.nickname}
-						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-					/>
-				</div>
-
-				<div className="space-y-2">
-					<label className="block text-sm font-medium text-gray-700">이메일</label>
-					<input
-						type="email"
-						name="email"
-						value={form.email}
-						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-					/>
-				</div>
-
-				<div className="space-y-2">
-					<label className="block text-sm font-medium text-gray-700">휴대폰 번호</label>
-					<input
-						type="tel"
-						name="phoneNumber"
-						value={form.phoneNumber}
-						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-					/>
-				</div>
-
-				<div className="space-y-2">
-					<label className="block text-sm font-medium text-gray-700">주소</label>
-					<input
-						type="text"
-						name="address"
-						value={form.address}
-						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-					/>
-				</div>
-
-				<div className="flex justify-end space-x-3 pt-6">
-					<button
-						type="button"
-						onClick={handleCancel}
-						className="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 transition-colors"
-					>
-						취소
-					</button>
-					<button
-						type="submit"
-						disabled={loading}
-						className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 disabled:bg-green-300 disabled:cursor-not-allowed transition-colors"
-					>
-						{loading ? "저장 중..." : "저장"}
-					</button>
-				</div>
-			</form>
 		</div>
 	);
 };
