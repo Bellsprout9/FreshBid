@@ -1,7 +1,8 @@
 // axios 요청 검증 필요
 
 import { useEffect, useState } from "react"
-import axios from "axios"
+import axiosInstance from "../../api/axiosInstance"
+import { useUserStore } from "../../stores/useUserStore"
 
 interface UserProfile {
   username: string
@@ -16,21 +17,21 @@ const EditProfile = () => {
   const [loading, setLoading] = useState(true)
 
   // 토큰은 Zustand에서 가져오거나 localStorage에서 꺼내올 수 있음
-  const token = localStorage.getItem("access_token")
+  const token = useUserStore().accessToken
 
   // 초기 데이터 요청
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const res = await axios.get<UserProfile>("/user/profile", {
+        await axiosInstance.get<UserProfile>("/my-page", {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         })
-        setForm(res.data)
-      } catch (err) {
-        console.error("회원정보를 불러오는 중 오류 발생", err)
-      } finally {
+        .then((res) => setForm(res.data))
+        .catch ((err) => console.error("회원정보를 불러오는 중 오류 발생", err))
+        }
+        finally {
         setLoading(false)
       }
     }
@@ -47,7 +48,7 @@ const EditProfile = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await axios.patch("/api/user/profile", form, {
+      await axiosInstance.patch("/api/user/profile", form, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
