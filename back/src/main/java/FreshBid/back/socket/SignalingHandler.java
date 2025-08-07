@@ -51,7 +51,7 @@ public class SignalingHandler extends TextWebSocketHandler {
         log.debug("Incoming message from session '{}': {}", session.getId(), jsonMessage);
 
         String type = jsonMessage.get("type").getAsString();
-        Long liveId = jsonMessage.get("liveId").getAsLong(); // 방 번호 받기
+        Long liveId = jsonMessage.get("roomId").getAsLong(); // 방 번호 받기
 
         switch (type) {
             case "host":
