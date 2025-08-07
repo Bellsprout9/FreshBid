@@ -14,7 +14,6 @@ services:
       - freshbid_network
       - redis_network
       - kms_network
-      - minio_network
 
   frontend:
     build: ./front
@@ -45,6 +44,7 @@ services:
       - freshbid_network
       - jenkins_network
       - portainer_network
+      - minio_network
 
   certbot:
     image: certbot/certbot

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import PurchasedList from "../../../components/Mypage/PurchasedList";
 import WishBidList from "../../../components/Mypage/WishBidList";
 import WishFarmList from "../../../components/Mypage/WishFarmList";
