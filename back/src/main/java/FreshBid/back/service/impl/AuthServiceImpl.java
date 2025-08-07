@@ -4,6 +4,7 @@ import FreshBid.back.dto.user.LoginRequestDto;
 import FreshBid.back.dto.user.SignupRequestDto;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.DuplicateUserException;
+import FreshBid.back.repository.AuthTokenRedisRepository;
 import FreshBid.back.repository.UserRepository;
 import FreshBid.back.repository.UserRepositorySupport;
 import FreshBid.back.service.AuthService;
@@ -15,6 +16,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -24,6 +28,8 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
 
     private final UserRepositorySupport userRepositorySupport;
+
+    private final AuthTokenRedisRepository authTokenRedisRepository;
 
     private final PasswordEncoder passwordEncoder;
 
@@ -48,7 +54,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     @Override
-    public String login(LoginRequestDto loginRequestDto) {
+    public Map<String, String> login(LoginRequestDto loginRequestDto) {
         User user = userRepositorySupport.findByUsername(loginRequestDto.getUsername());
         if (user == null) {
             throw new UsernameNotFoundException("해당 아이디의 유저를 찾을 수 없습니다.");
@@ -56,9 +62,16 @@ public class AuthServiceImpl implements AuthService {
         //비밀번호 맞는지 확인
         if (passwordEncoder.matches(loginRequestDto.getPassword(), user.getPassword())) {
             //jwt 토큰 발행
-            String accessToken = jwtTokenProvider.generateAccessToken(user);
+            String accessToken = jwtTokenProvider.generateAccessToken(user.getUsername());
+            //refreshToken Redis에 저장
+            String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUsername());
+            authTokenRedisRepository.saveToken(user.getUsername(), refreshToken);
 
-            return accessToken;
+            Map<String, String> tokens = new HashMap<>();
+            tokens.put("AccessToken", accessToken);
+            tokens.put("RefreshToken", refreshToken);
+
+            return tokens;
         } else {
             throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
         }

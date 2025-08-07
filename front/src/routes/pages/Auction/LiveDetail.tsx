@@ -1,8 +1,7 @@
-// pages/LiveDetail.tsx
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../../../api/axiosInstance'
-import AuctionCard from '../../../components/AuctionCard'
+import AuctionCard from '../../../components/Auction/AuctionCard'
 import CountDownButton from '../../../components/Auction/CountDownButton'
 import dayjs from 'dayjs'
 
@@ -86,11 +85,10 @@ export default function LiveDetail() {
 
   const handleEnterLive = () => {
     if (liveStatus === 'active') {
-      navigate(`/live/${live.id}`, {
-        state: { liveId: live.id }
-      })
+      navigate(`/webrtc/${live.id}`);
     }
-  }
+  };
+
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
@@ -121,7 +119,12 @@ export default function LiveDetail() {
             onClick={handleEnterLive}
             className={`mt-4 sm:mt-0 ${liveStatus !== 'active' ? 'cursor-not-allowed opacity-60' : ''}`}
           >
-            <CountDownButton auctionDate={live.startDate} status={liveStatus} auctionId={live.id} />
+            <CountDownButton
+              auctionDate={live.startDate}
+              status={liveStatus}
+              auctionId={live.id}
+              sellerId={live.seller.sellerId}
+            />
           </div>
         </div>
       </div>
@@ -135,7 +138,15 @@ export default function LiveDetail() {
       {/* 경매 목록 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
         {live.auctions.map((auction) => (
-          <AuctionCard key={auction.id} product={auction.product} />
+          <AuctionCard
+            key={auction.id}
+            imageUrl={auction.product.imageUrl ?? '/default.jpg'}
+            name={auction.product.name}
+            description={auction.product.description}
+            auctionDate={dayjs(auction.startTime).format('YYYY.MM.DD HH:mm')}
+            category={auction.product.origin}
+            badges={['무료 배송']}
+          />
         ))}
       </div>
     </div>

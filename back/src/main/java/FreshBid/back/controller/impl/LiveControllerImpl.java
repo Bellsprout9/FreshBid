@@ -33,90 +33,90 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auction/live")
 public class LiveControllerImpl implements LiveController {
 
-    private final LiveService liveService;
+        private final LiveService liveService;
 
-    @Override
-    @PostMapping("")
-    public ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(
-        @AuthenticationPrincipal FreshBidUserDetails userDetails,
-        @RequestBody LiveCreateRequestDto liveCreateRequestDto) {
-        log.info("Live 등록 요청 - 요청 데이터: {}", liveCreateRequestDto);
+        @Override
+        @PostMapping("")
+        public ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(
+                        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+                        @RequestBody LiveCreateRequestDto liveCreateRequestDto) {
+                log.info("Live 등록 요청 - 요청 데이터: {}", liveCreateRequestDto);
 
-        User currentUser = userDetails.getUser();
+                User currentUser = userDetails.getUser();
 
-        LiveResponseDto liveResponseDto = liveService.createLiveWithAuctions(liveCreateRequestDto,
-            currentUser);
-        log.info("Live 등록 완료 - Live ID: {}, 사용자 ID: {}", liveResponseDto.getId(),
-            currentUser.getId());
+                LiveResponseDto liveResponseDto = liveService.createLiveWithAuctions(liveCreateRequestDto,
+                                currentUser);
+                log.info("Live 등록 완료 - Live ID: {}, 사용자 ID: {}", liveResponseDto.getId(),
+                                currentUser.getId());
 
-        CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()
-            .success(true).message("Live 등록에 성공했습니다.").data(liveResponseDto).build();
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
+                CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()
+                                .success(true).message("Live 등록에 성공했습니다.").data(liveResponseDto).build();
+                return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        }
 
-    @Override
-    @GetMapping("")
-    public ResponseEntity<CommonResponse<Page<LiveResponseDto>>> getAllLives(
-        LiveSearchRequestDto searchRequest) {
-        log.info("Live 검색 요청 - 요청 정보 : {}", searchRequest.toString());
+        @Override
+        @GetMapping("")
+        public ResponseEntity<CommonResponse<Page<LiveResponseDto>>> getAllLives(
+                        LiveSearchRequestDto searchRequest) {
+                log.info("Live 검색 요청 - 요청 정보 : {}", searchRequest.toString());
 
-        // 검색 수행
-        Page<LiveResponseDto> searchResult = liveService.searchLives(searchRequest);
-        log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(),
-            searchResult.getNumberOfElements());
+                // 검색 수행
+                Page<LiveResponseDto> searchResult = liveService.searchLives(searchRequest);
+                log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", searchResult.getTotalElements(),
+                                searchResult.getNumberOfElements());
 
-        CommonResponse<Page<LiveResponseDto>> response = CommonResponse.<Page<LiveResponseDto>>builder()
-            .success(true).message("Live 목록 조회에 성공했습니다.").data(searchResult).build();
-        return ResponseEntity.ok(response);
-    }
+                CommonResponse<Page<LiveResponseDto>> response = CommonResponse.<Page<LiveResponseDto>>builder()
+                                .success(true).message("Live 목록 조회에 성공했습니다.").data(searchResult).build();
+                return ResponseEntity.ok(response);
+        }
 
-    @Override
-    @GetMapping("/{liveId}")
-    public ResponseEntity<CommonResponse<LiveResponseDto>> getLive(
-        @PathVariable("liveId") Long liveId) {
-        log.info("Live 조회 요청 - Live ID: {}", liveId);
+        @Override
+        @GetMapping("/{liveId}")
+        public ResponseEntity<CommonResponse<LiveResponseDto>> getLive(
+                        @PathVariable("liveId") Long liveId) {
+                log.info("Live 조회 요청 - Live ID: {}", liveId);
 
-        LiveResponseDto liveResponseDto = liveService.getLive(liveId);
-        log.debug("Live 조회 완료 - Live ID: {}", liveId);
+                LiveResponseDto liveResponseDto = liveService.getLive(liveId);
+                log.debug("Live 조회 완료 - Live ID: {}", liveId);
 
-        CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()
-            .success(true).message("Live 정보 조회에 성공했습니다.").data(liveResponseDto).build();
-        return ResponseEntity.ok(response);
-    }
+                CommonResponse<LiveResponseDto> response = CommonResponse.<LiveResponseDto>builder()
+                                .success(true).message("Live 정보 조회에 성공했습니다.").data(liveResponseDto).build();
+                return ResponseEntity.ok(response);
+        }
 
-    @Override
-    @PutMapping("/{liveId}")
-    public ResponseEntity<CommonResponse<Void>> updateLive(
-        @AuthenticationPrincipal FreshBidUserDetails userDetails,
-        @PathVariable("liveId") Long liveId,
-        @RequestBody LiveUpdateRequestDto liveUpdateRequestDto) {
-        log.info("Live 수정 요청 - Live ID: {}, 요청 데이터: {}", liveId, liveUpdateRequestDto);
+        @Override
+        @PutMapping("/{liveId}")
+        public ResponseEntity<CommonResponse<Void>> updateLive(
+                        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+                        @PathVariable("liveId") Long liveId,
+                        @RequestBody LiveUpdateRequestDto liveUpdateRequestDto) {
+                log.info("Live 수정 요청 - Live ID: {}, 요청 데이터: {}", liveId, liveUpdateRequestDto);
 
-        Long currentUserId = userDetails.getUser().getId();
+                Long currentUserId = userDetails.getUser().getId();
 
-        liveService.updateLive(currentUserId, liveId, liveUpdateRequestDto);
-        log.debug("Live 수정 완료 - Live ID: {}", liveId);
+                liveService.updateLive(currentUserId, liveId, liveUpdateRequestDto);
+                log.debug("Live 수정 완료 - Live ID: {}", liveId);
 
-        CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
-            .message("Live 수정에 성공했습니다.").data(null).build();
-        return ResponseEntity.ok(response);
-    }
+                CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
+                                .message("Live 수정에 성공했습니다.").data(null).build();
+                return ResponseEntity.ok(response);
+        }
 
-    @Override
-    @DeleteMapping("/{liveId}")
-    public ResponseEntity<CommonResponse<Void>> deleteLive(
-        @AuthenticationPrincipal FreshBidUserDetails userDetails,
-        @PathVariable("liveId") Long liveId) {
-        log.info("Live 삭제 요청 - Live ID: {}", liveId);
+        @Override
+        @DeleteMapping("/{liveId}")
+        public ResponseEntity<CommonResponse<Void>> deleteLive(
+                        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+                        @PathVariable("liveId") Long liveId) {
+                log.info("Live 삭제 요청 - Live ID: {}", liveId);
 
-        Long currentUserId = userDetails.getUser().getId();
+                Long currentUserId = userDetails.getUser().getId();
 
-        liveService.deleteLive(currentUserId, liveId);
+                liveService.deleteLive(currentUserId, liveId);
 
-        log.debug("Live 삭제 완료 - Live ID: {}", liveId);
+                log.debug("Live 삭제 완료 - Live ID: {}", liveId);
 
-        CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
-            .message("Live 삭제에 성공했습니다.").data(null).build();
-        return ResponseEntity.ok(response);
-    }
+                CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
+                                .message("Live 삭제에 성공했습니다.").data(null).build();
+                return ResponseEntity.ok(response);
+        }
 }

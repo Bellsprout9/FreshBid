@@ -142,6 +142,18 @@ public class GlobalExceptionHandler {
             .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+    
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<CommonResponse<Void>> handleUserNotFoundException(
+        UserNotFoundException e) {
+        log.warn("사용자 조회 실패: {}", e.getMessage());
+        CommonResponse<Void> response = CommonResponse.<Void>builder()
+            .success(false)
+            .message("사용자 조회 실패")
+            .data(null)
+            .build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<CommonResponse<Void>> handleException(Exception e) {

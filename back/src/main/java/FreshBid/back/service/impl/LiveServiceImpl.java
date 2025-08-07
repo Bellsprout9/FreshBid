@@ -38,16 +38,16 @@ public class LiveServiceImpl implements LiveService {
     @Override
     @Transactional
     public LiveResponseDto createLiveWithAuctions(LiveCreateRequestDto liveCreateRequestDto,
-        User seller) {
+            User seller) {
         log.info("Live 및 경매 생성 시작 - 판매자 ID: {}, 경매 수: {}", seller.getId(),
-            liveCreateRequestDto.getAuctions().size());
+                liveCreateRequestDto.getAuctions().size());
         // Product 임시 저장할 맵 생성
         log.debug("Product 임시 저장용 맵 생성");
         Map<Long, Product> productMap = new HashMap<>();
 
         // 1. Live에 대한 검증
         log.debug("Live 날짜 검증 시작 - 시작일: {}, 종료일: {}", liveCreateRequestDto.getStartDate(),
-            liveCreateRequestDto.getEndDate());
+                liveCreateRequestDto.getEndDate());
         if (liveCreateRequestDto.getStartDate().isAfter(liveCreateRequestDto.getEndDate())) {
             log.warn("Live 날짜 검증 실패 - 종료 날짜가 시작 날짜보다 이전입니다");
             throw new IllegalArgumentException("종료 날짜는 시작 날짜 이후여야 합니다");
@@ -56,7 +56,8 @@ public class LiveServiceImpl implements LiveService {
         // 2. 각 Auction에 대한 검증
         log.debug("경매 데이터 검증 시작 - 총 {} 개 경매", liveCreateRequestDto.getAuctions().size());
         liveCreateRequestDto.getAuctions().forEach(auctionRequestDto -> {
-            productMap.put(auctionRequestDto.getProductId(), auctionService.validateAuctionRequest(auctionRequestDto, seller.getId()));
+            productMap.put(auctionRequestDto.getProductId(),
+                    auctionService.validateAuctionRequest(auctionRequestDto, seller.getId()));
         });
 
         // 3. Live 생성
@@ -94,8 +95,8 @@ public class LiveServiceImpl implements LiveService {
     @Transactional(readOnly = true)
     public Page<LiveResponseDto> searchLives(LiveSearchRequestDto searchRequest) {
         log.info("Live 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}",
-            searchRequest.getPage(), searchRequest.getSize(),
-            searchRequest.getSortBy(), searchRequest.getSortDirection());
+                searchRequest.getPage(), searchRequest.getSize(),
+                searchRequest.getSortBy(), searchRequest.getSortDirection());
 
         // Repository에서 검색 수행
         Page<Live> livePage = liveRepositorySupport.searchLives(searchRequest);
@@ -104,7 +105,7 @@ public class LiveServiceImpl implements LiveService {
         Page<LiveResponseDto> result = livePage.map(LiveResponseDto::from);
 
         log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", livePage.getTotalElements(),
-            livePage.getNumberOfElements());
+                livePage.getNumberOfElements());
         return result;
     }
 
@@ -128,16 +129,16 @@ public class LiveServiceImpl implements LiveService {
 
         // 1. liveId로 live 조회
         Live live = liveRepository.findById(liveId)
-            .orElseThrow(() -> {
-                log.warn("존재하지 않는 Live - Live ID: {}", liveId);
-                return new NotFoundException("존재하지 않는 Live입니다");
-            });
+                .orElseThrow(() -> {
+                    log.warn("존재하지 않는 Live - Live ID: {}", liveId);
+                    return new NotFoundException("존재하지 않는 Live입니다");
+                });
 
         // 2. 판매자 일치 검증
         log.debug("Live 검증 시작 - Live ID: {}, 판매자 ID: {}", live.getId(), live.getSeller().getId());
         if (!sellerId.equals(live.getSeller().getId())) {
             log.warn("Live 판매자 ID 불일치 - Live ID: {}, 요청 판매자: {}, 실제 판매자: {}",
-                live.getId(), sellerId, live.getSeller().getId());
+                    live.getId(), sellerId, live.getSeller().getId());
             throw new ForbiddenException("Live 판매자가 일치하지 않습니다");
         }
 
@@ -165,16 +166,16 @@ public class LiveServiceImpl implements LiveService {
 
         // 1. liveId로 live 조회
         Live live = liveRepository.findById(liveId)
-            .orElseThrow(() -> {
-                log.warn("존재하지 않는 Live - Live ID: {}", liveId);
-                return new NotFoundException("존재하지 않는 Live입니다");
-            });
+                .orElseThrow(() -> {
+                    log.warn("존재하지 않는 Live - Live ID: {}", liveId);
+                    return new NotFoundException("존재하지 않는 Live입니다");
+                });
 
         // 2. 판매자 일치 검증
         log.debug("Live 검증 시작 - Live ID: {}, 판매자 ID: {}", live.getId(), live.getSeller().getId());
         if (!sellerId.equals(live.getSeller().getId())) {
             log.warn("Live 판매자 ID 불일치 - Live ID: {}, 요청 판매자: {}, 실제 판매자: {}",
-                live.getId(), sellerId, live.getSeller().getId());
+                    live.getId(), sellerId, live.getSeller().getId());
             throw new ForbiddenException("Live 판매자가 일치하지 않습니다");
         }
 

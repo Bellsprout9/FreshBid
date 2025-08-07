@@ -7,6 +7,7 @@ import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import FreshBid.back.entity.Auction.Status;
 import FreshBid.back.entity.Live;
 import FreshBid.back.entity.Product;
+import java.util.List;
 import org.springframework.data.domain.Page;
 
 public interface AuctionService {
