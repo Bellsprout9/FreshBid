@@ -44,7 +44,6 @@ const Login = () => {
 					if (accessToken && accessToken.startsWith("Bearer ")) {
 						const token = accessToken.split(" ")[1];
 						useUserStore.getState().login(token);
-						useUserStore.getState().updateuser(form.username);
 						window.alert("로그인 성공!");
 						navigate("/");
 					}
