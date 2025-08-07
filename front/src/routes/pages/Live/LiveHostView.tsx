@@ -5,7 +5,7 @@ import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import freshCheckApiInstance from "../../../api/freshCheckApiInstance";
-import FreshCheckLoadingModal from "./FreshCheckLoadingModal";
+import FreshCheckLoadingModal from "../../../components/Live/FreshCheckLoadingModal";
 
 interface Product {
   id: number;
@@ -109,11 +109,13 @@ const LiveHostView: React.FC = () => {
         console.log('서버 응답:', response.data);
 
         setFreshCheckLoading(false);
-        if(response.data.freshness == "This item is VERY FRESH!") {
+        if(response.data.freshness === "The item is VERY FRESH!") {
+          console.log("very fresh");
           setFreshNess(2);
-        } else if(response.data.freshness == "This item is FRESH") {
+        } else if(response.data.freshness === "The item is FRESH") {
+          console.log("fresh");
           setFreshNess(1);
-        } else if(response.data.freshness == "This item is NOT FRESH") {
+        } else if(response.data.freshness === "The item is NOT FRESH") {
           setFreshNess(0);
         } else {
           setFreshNess(-1);   //신선도 파악 불가!
@@ -143,8 +145,18 @@ const LiveHostView: React.FC = () => {
             style={{ position: "absolute", top: 10, left: 70, background: "green", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold", cursor: "pointer"}}>
             신선도 파악
           </button>
-          <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
-            
+          <div style={{ position: "absolute", top: 50, left: 10, background: "white", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
+            {
+              freshNess === 2 ? (
+                <p className="text-blue-500">신선도 : 상</p>
+              ) : freshNess === 1 ? (
+                <p className="text-green-500">신선도 : 중</p>
+              ) : freshNess === 0 ? (
+                <p className="text-red-500">신선도 : 하</p>
+              ) : freshNess === -1 ? (
+                <p className="text-black">신선도 파악 불가</p>
+              ) : <p></p>
+            }
           </div>
           <div>
 
