@@ -226,23 +226,6 @@ const LiveHostView: React.FC = () => {
               onPlay={() => console.log("🎬 호스트 원격 비디오 재생 시작됨")}
               onError={(e) => console.error("❌ 호스트 원격 비디오 오류:", e)}
             />
-            <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                backgroundColor: "rgba(0, 0, 0, 0.8)",
-                color: "white",
-                padding: "8px 16px",
-                borderRadius: "6px",
-                fontSize: "14px",
-                fontWeight: "bold",
-                zIndex: 10
-              }}
-            >
-              추후 개발 예정
-            </div>
           </div>
         </div>
       </div>
