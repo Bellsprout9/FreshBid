@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useUserStore } from "../stores/useUserStore";
 
 const SIGNALING_SERVER_URL = "ws://localhost:8088/api/call";
 
@@ -104,8 +105,16 @@ export function useWebRTC(
 
   useEffect(() => {
     const connectWebSocket = () => {
-      console.log("🔌 WebSocket 연결 시도:", SIGNALING_SERVER_URL);
-      const ws = new WebSocket(SIGNALING_SERVER_URL);
+      // JWT 토큰 검증
+      const token = useUserStore.getState().accessToken;
+      if (!token) {
+        console.error("❌ JWT 토큰이 없습니다. WebSocket 연결을 중단합니다.");
+        return;
+      }
+      
+      const wsUrl = `${SIGNALING_SERVER_URL}?token=${token}`;
+      console.log("🔌 WebSocket 연결 시도:", wsUrl.replace(/token=[\w.-]+/, 'token=***'));
+      const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
       ws.onopen = async () => {
