@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import PurchasedList from "../../../components/Mypage/PurchasedList";
 import WishBidList from "../../../components/Mypage/WishBidList";
 import WishFarmList from "../../../components/Mypage/WishFarmList";
 import EditProfile from "../../../components/Mypage/EditProfile";
 import CartList from "../../../components/Mypage/CartList";
 import axiosInstance from "../../../api/axiosInstance";
+import StoreManagement from "../../../components/Mypage/StoreManagement";
 
-const TABS = ["장바구니", "구매 기록", "찜한 경매", "찜한 농장", "회원정보 수정"] as const;
+const TABS = ["장바구니", "구매 기록", "찜한 경매", "찜한 농장", "회원정보 수정", "스토어 관리"] as const;
 type TabType = (typeof TABS)[number];
 
 interface UserProfile {
@@ -84,6 +86,7 @@ const MyPage = () => {
 						onCancel={() => setActiveTab("장바구니")}
 					/>
 				)}
+				{activeTab === "스토어 관리" && <StoreManagement />}
 			</div>
 		</div>
 	);

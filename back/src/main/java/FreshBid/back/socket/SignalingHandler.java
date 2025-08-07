@@ -1,16 +1,8 @@
 package FreshBid.back.socket;
 
-import FreshBid.back.dto.bid.BidResponseDto;
-import FreshBid.back.dto.bid.BidStatusDto;
-import FreshBid.back.repository.BidRedisRepositorySupport;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
 import java.io.IOException;
-import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
+
 import org.kurento.client.Composite;
 import org.kurento.client.HubPort;
 import org.kurento.client.IceCandidate;
@@ -23,6 +15,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+
+import FreshBid.back.dto.bid.BidStatusDto;
+import FreshBid.back.repository.BidRedisRepositorySupport;
+import lombok.extern.slf4j.Slf4j;
+
 
 @Slf4j
 public class SignalingHandler extends TextWebSocketHandler {
@@ -115,6 +116,8 @@ public class SignalingHandler extends TextWebSocketHandler {
         hostEndpoint.gatherCandidates();
 
         rooms.put(roomId, room);
+        
+        log.info("Host started for room: {}", roomId);
     }
 
     /**
@@ -149,10 +152,14 @@ public class SignalingHandler extends TextWebSocketHandler {
         String sdpOffer = jsonMessage.get("sdpOffer").getAsString();
         String sdpAnswer = participantEndpoint.processOffer(sdpOffer);
 
-        // ✅ 호스트의 WebRtcEndpoint → 참가자에게 연결
+        // ✅ 호스트와 참가자 간 양방향 미디어 연결
         WebRtcEndpoint hostWebRtc = room.getHostEndpoint();
+        
+        // 참가자 → 호스트 연결 (참가자 미디어를 호스트가 받음)
         participantEndpoint.connect(hostWebRtc);
-        hostWebRtc.connect(participantEndpoint);  // 핵심: 호스트 미디어를 참가자에게 보냄
+        
+        // 호스트 → 참가자 연결 (호스트 미디어를 참가자가 받음)
+        hostWebRtc.connect(participantEndpoint);
 
         JsonObject response = new JsonObject();
         response.addProperty("type", "startResponse");
@@ -177,22 +184,31 @@ public class SignalingHandler extends TextWebSocketHandler {
     private void onIceCandidate(WebSocketSession session, Long roomId, JsonObject candidateJson) {
         LiveRoom room = rooms.get(roomId);
         if (room == null) {
+            log.warn("Room not found for ICE candidate: {}", roomId);
             return;
         }
 
-        IceCandidate candidate = new IceCandidate(
-            candidateJson.get("candidate").getAsString(),
-            candidateJson.get("sdpMid").getAsString(),
-            candidateJson.get("sdpMLineIndex").getAsInt()
-        );
+        try {
+            IceCandidate candidate = new IceCandidate(
+                candidateJson.get("candidate").getAsString(),
+                candidateJson.get("sdpMid").getAsString(),
+                candidateJson.get("sdpMLineIndex").getAsInt()
+            );
 
-        if (session.equals(room.getHostSession())) {
-            room.getHostEndpoint().addIceCandidate(candidate);
-        } else {
-            UserSession ps = room.getParticipants().get(session);
-            if (ps != null) {
-                ps.getWebRtcEndpoint().addIceCandidate(candidate);
+            if (session.equals(room.getHostSession())) {
+                room.getHostEndpoint().addIceCandidate(candidate);
+                log.debug("Added ICE candidate to host endpoint for room: {}", roomId);
+            } else {
+                UserSession ps = room.getParticipants().get(session);
+                if (ps != null) {
+                    ps.getWebRtcEndpoint().addIceCandidate(candidate);
+                    log.debug("Added ICE candidate to participant endpoint for room: {}", roomId);
+                } else {
+                    log.warn("Participant session not found for ICE candidate");
+                }
             }
+        } catch (Exception e) {
+            log.error("Error adding ICE candidate: {}", e.getMessage(), e);
         }
     }
 
@@ -333,4 +349,10 @@ public class SignalingHandler extends TextWebSocketHandler {
         
         log.debug("입찰 상태 브로드캐스트 완료 - 룸 ID: {}, 경매 ID: {}", roomId, bidStatus.getAuctionId());
     }
+    @Override
+    public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+        log.debug("▶ WebSocket 연결 수립! sessionId={}", session.getId());
+        super.afterConnectionEstablished(session);
+    }
+
 }

@@ -14,6 +14,8 @@ import RoomList from "../webrtc-test/RoomList";
 import SellerDetail from './pages/Seller/SellerDetail'
 import InquiryDetail from './pages/Seller/InquiryDetail'
 import InquiryCreate from './pages/Seller/InquiryCreate'
+import ProductCreate from './pages/Product/ProductCreate'
+import AuctionCreate from './pages/Product/AuctionCreate'
 import LiveRoom from './pages/Live/LiveRoom'
 
 
@@ -76,6 +78,14 @@ const router = createBrowserRouter([
     {
       path: "/webrtc/:id",
       element: <LiveRoom />,
+    },
+    {
+      path: "/product/create",
+      element: <ProductCreate />,
+    },
+    {
+      path: "/auction/create",
+      element: <AuctionCreate />,
     },
 
   ]}
