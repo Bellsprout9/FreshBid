@@ -1,7 +1,9 @@
 package FreshBid.back.config;
 
+import FreshBid.back.interceptor.JwtWebSocketHandshakeInterceptor;
 import FreshBid.back.socket.BidHandler;
 import FreshBid.back.socket.SignalingHandler;
+import lombok.RequiredArgsConstructor;
 import org.kurento.client.KurentoClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,7 +15,10 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
 
 @Configuration
 @EnableWebSocket
+@RequiredArgsConstructor
 public class WebSocketConfig implements WebSocketConfigurer {
+
+    private final JwtWebSocketHandshakeInterceptor jwtWebSocketHandshakeInterceptor;
 
     @Value("${socket.server.address}")
     private String address;
@@ -46,6 +51,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(signalingHandler(), "/call")
+            .addInterceptors(jwtWebSocketHandshakeInterceptor)
             .setAllowedOrigins("*");
     }
 }

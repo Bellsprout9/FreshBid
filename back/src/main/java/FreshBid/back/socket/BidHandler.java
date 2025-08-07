@@ -15,6 +15,7 @@ import FreshBid.back.dto.bid.BidResponseDto;
 import FreshBid.back.dto.bid.BidStatusDto;
 import FreshBid.back.entity.Auction;
 import FreshBid.back.entity.Auction.Status;
+import FreshBid.back.entity.User;
 import FreshBid.back.repository.BidRedisRepositorySupport;
 import FreshBid.back.service.AuctionService;
 import FreshBid.back.service.BidService;
@@ -38,17 +39,16 @@ public class BidHandler {
             (src, typeOfSrc, context) -> context.serialize(
                 src.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))).create();
 
-    public JsonObject submitBid(JsonObject jsonMessage) {
+    public JsonObject submitBid(User user, JsonObject jsonMessage) {
         try {
             // 1. 입찰 정보 추출
-            Long userId = jsonMessage.get("userId").getAsLong();
             Long auctionId = jsonMessage.get("auctionId").getAsLong();
             Long bidPrice = jsonMessage.get("bidPrice").getAsLong();
 
             // 2. 입찰 시도
-            log.info("입찰 시도 - 사용자 ID: {}, 경매 ID: {}, 입찰가: {}", userId, auctionId, bidPrice);
-            bidService.createBid(auctionId, userId, bidPrice);
-            log.info("입찰 성공 - 사용자 ID: {}, 경매 ID: {}, 입찰가: {}", userId, auctionId, bidPrice);
+            log.info("입찰 시도 - 사용자 ID: {}, 경매 ID: {}, 입찰가: {}", user.getId(), auctionId, bidPrice);
+            bidService.createBid(auctionId, user, bidPrice);
+            log.info("입찰 성공 - 사용자 ID: {}, 경매 ID: {}, 입찰가: {}", user.getId(), auctionId, bidPrice);
             return createResponse("submitBidResult", true, "입찰 성공");
 
         } catch (RuntimeException e) {
@@ -57,10 +57,9 @@ public class BidHandler {
         }
     }
 
-    public JsonObject startAuction(Long roomId, JsonObject jsonMessage) {
+    public JsonObject startAuction(Long sellerId, Long roomId, JsonObject jsonMessage) {
         try {
             // AuctionController와 동일한 처리
-            Long sellerId = jsonMessage.get("sellerId").getAsLong();
             Long auctionId = jsonMessage.get("auctionId").getAsLong();
             log.info("경매 시작 요청 - 경매 ID: {}", auctionId);
 
@@ -77,10 +76,9 @@ public class BidHandler {
         }
     }
 
-    public JsonObject stopAuction(Long roomId, JsonObject jsonMessage) {
+    public JsonObject stopAuction(Long sellerId, JsonObject jsonMessage) {
         try {
             // AuctionController와 동일한 처리
-            Long sellerId = jsonMessage.get("sellerId").getAsLong();
             Long auctionId = jsonMessage.get("auctionId").getAsLong();
             log.info("경매 종료 요청 - 경매 ID: {}", auctionId);
 

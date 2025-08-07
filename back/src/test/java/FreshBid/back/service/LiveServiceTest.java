@@ -178,12 +178,12 @@ class LiveServiceTest {
 
     @Test
     @DisplayName("Live 조회 성공")
-    void getLive_Success() {
+    void getLive_WithDetails_Success() {
         // given
         given(liveRepositorySupport.findByIdWithAuctionsAndProducts(1L)).willReturn(testLive);
 
         // when
-        LiveResponseDto result = liveService.getLive(1L);
+        LiveResponseDto result = liveService.getLiveWithDetails(1L);
 
         // then
         assertThat(result).isNotNull();
@@ -194,12 +194,12 @@ class LiveServiceTest {
 
     @Test
     @DisplayName("Live 조회 실패 - 존재하지 않는 Live")
-    void getLive_NotFound() {
+    void getLive_WithDetails_NotFound() {
         // given
         given(liveRepositorySupport.findByIdWithAuctionsAndProducts(999L)).willReturn(null);
 
         // when & then
-        assertThatThrownBy(() -> liveService.getLive(999L))
+        assertThatThrownBy(() -> liveService.getLiveWithDetails(999L))
             .isInstanceOf(NotFoundException.class)
             .hasMessage("존재하지 않는 Live입니다: 999");
     }
