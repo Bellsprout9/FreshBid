@@ -5,6 +5,8 @@ import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
+import freshCheckApiInstance from "../../../api/freshCheckApiInstance";
+import FreshCheckLoadingModal from "../../../components/Live/FreshCheckLoadingModal";
 
 // 타입 정의
 interface Product {
@@ -63,6 +65,8 @@ const LiveHostView: React.FC = () => {
 
   const [liveData, setLiveData] = useState<LiveData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [freshCheckLoading, setFreshCheckLoading] = useState<boolean>(false);
+  const [freshNess, setFreshNess] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [bids, setBids] = useState<BidListItem[]>([]);
 
@@ -113,6 +117,45 @@ const LiveHostView: React.FC = () => {
     });
   };
 
+  const freshCheck = () => {
+    setFreshNess(null);
+    const canvas = document.createElement('canvas');
+    if(!localVideoRef.current) return;
+    canvas.width = localVideoRef.current.videoWidth;
+    canvas.height = localVideoRef.current.videoHeight;
+    
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(localVideoRef.current, 0, 0, canvas.width, canvas.height);
+
+    // Blob 형태로 변환 (image/jpeg or image/png 가능)
+    canvas.toBlob(async (blob) => {
+      const formData = new FormData();
+      formData.append('image', blob, 'capture.jpg');
+
+      try {
+        setFreshCheckLoading(true);
+        const response = await freshCheckApiInstance.post('/classify', formData);
+        console.log('서버 응답:', response.data);
+
+        setFreshCheckLoading(false);
+        if(response.data.freshness === "The item is VERY FRESH!") {
+          console.log("very fresh");
+          setFreshNess(2);
+        } else if(response.data.freshness === "The item is FRESH") {
+          console.log("fresh");
+          setFreshNess(1);
+        } else if(response.data.freshness === "The item is NOT FRESH") {
+          setFreshNess(0);
+        } else {
+          setFreshNess(-1);   //신선도 파악 불가!
+        }
+      } catch (error) {
+        setFreshCheckLoading(false);
+        console.error('업로드 실패:', error);
+      }
+    }, 'image/jpeg');
+  };
+
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
       <div style={{ flex: 2 }}>
@@ -147,6 +190,27 @@ const LiveHostView: React.FC = () => {
           >
             내 화면 (호스트)
           </div>
+          <button onClick={freshCheck}
+            style={{ position: "absolute", top: 10, left: 70, background: "green", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold", cursor: "pointer"}}>
+            신선도 파악
+          </button>
+          <div style={{ position: "absolute", top: 50, left: 10, background: "white", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
+            {
+              freshNess === 2 ? (
+                <p className="text-blue-500">신선도 : 상</p>
+              ) : freshNess === 1 ? (
+                <p className="text-green-500">신선도 : 중</p>
+              ) : freshNess === 0 ? (
+                <p className="text-red-500">신선도 : 하</p>
+              ) : freshNess === -1 ? (
+                <p className="text-black">신선도 파악 불가</p>
+              ) : <p></p>
+            }
+          </div>
+          <div>
+
+          </div>
+          {freshCheckLoading ? <FreshCheckLoadingModal /> : <></>}
         </div>
 
         <div style={{ padding: "10px 0" }}>
