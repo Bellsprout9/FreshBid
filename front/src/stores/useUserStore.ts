@@ -12,7 +12,6 @@ export const useUserStore = create<UserState>()(
   persist(
     (set) => ({
       accessToken: null,
-      username: null,
       isLoggedIn: false,
       login: (token) => {
         set({
