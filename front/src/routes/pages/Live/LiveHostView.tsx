@@ -53,12 +53,6 @@ interface ApiResponse {
   data: LiveData;
 }
 
-interface FreshCheckApiResponse {
-  freshness: string;
-  prediction: number;
-  type: string;
-}
-
 interface BidListItem {
   userNickName: string;
   bidPrice: number;
