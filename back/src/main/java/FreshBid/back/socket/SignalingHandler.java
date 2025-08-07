@@ -277,7 +277,7 @@ public class SignalingHandler extends TextWebSocketHandler {
             return;
         }
 
-        JsonObject result = bidHandler.stopAuction(jsonMessage);
+        JsonObject result = bidHandler.stopAuction(roomId, jsonMessage);
         sendMessage(session, result);       // 호스트에게 처리 정보 전달
         if (result.get("success").getAsBoolean()) {
             broadcastToParticipants(room, result);      // 전체 참여자에게 정보 전달

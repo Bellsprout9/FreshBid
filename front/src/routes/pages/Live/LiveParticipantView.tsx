@@ -6,7 +6,6 @@ import AuctionList from "../../../components/Live/AuctionList";
 import BidModal from "../../../components/Live/BidModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
-import type { BidStatusMessage } from "../../../hooks/useWebRTC";
 
 interface Product {
   id: number;
@@ -55,6 +54,7 @@ interface ApiResponse {
 interface BidListItem {
   userNickName: string;
   bidPrice: number;
+  bidTime?: string;
 }
 
 const LiveParticipantView: React.FC = () => {
@@ -71,26 +71,56 @@ const LiveParticipantView: React.FC = () => {
   const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
     roomId,
     "participant",
-    (msg: BidStatusMessage & { bidListJson?: string }) => {
-      console.log("💰 BidStatusMessage 수신:", msg);
+    (msg) => {
+      console.log("💰 WebSocket 메시지 수신:", msg);
       if (msg.type === "bidStatusUpdate") {
-        if (typeof msg.bidListJson === "string") {
-          try {
-            const bidList = JSON.parse(msg.bidListJson);
-            console.log("✅ bidListJson 파싱 성공:", bidList);
-            setBids(bidList);
-          } catch (e) {
-            console.error("❌ bidListJson 파싱 실패:", e);
-          }
-        } else if (Array.isArray(msg.bidList)) {
+        if (Array.isArray(msg.bidList)) {
           console.log("✅ bidList 직접 사용:", msg.bidList);
           setBids(msg.bidList);
         } else {
           console.warn("⚠️ bidList가 없습니다:", msg);
         }
+      } else if (msg.type === "startAuctionResult") {
+        console.log("🎯 [PARTICIPANT] 경매 시작 결과 수신:", msg);
+        if (msg.success) {
+          console.log("✅ [PARTICIPANT] 경매 시작 성공 - 알림 표시");
+          alert("경매가 시작되었습니다!");
+          // 라이브 데이터 새로고침
+          refreshLiveData();
+        } else {
+          console.log("❌ [PARTICIPANT] 경매 시작 실패:", msg.message);
+          alert("경매 시작에 실패했습니다: " + msg.message);
+        }
+      } else if (msg.type === "stopAuctionResult") {
+        console.log("🎯 [PARTICIPANT] 경매 종료 결과 수신:", msg);
+        if (msg.success) {
+          console.log("✅ [PARTICIPANT] 경매 종료 성공 - 알림 표시");
+          alert("경매가 종료되었습니다!");
+          // 라이브 데이터 새로고침
+          refreshLiveData();
+        } else {
+          console.log("❌ [PARTICIPANT] 경매 종료 실패:", msg.message);
+          alert("경매 종료에 실패했습니다: " + msg.message);
+        }
+      } else {
+        console.log("📝 [PARTICIPANT] 기타 메시지:", msg.type);
       }
     }
   );
+
+  const refreshLiveData = () => {
+    setLoading(true);
+    axiosInstance
+      .get<ApiResponse>(`/auction/live/${roomId}`)
+      .then((response) => {
+        setLiveData(response.data.data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("❌ 라이브 정보 새로고침 실패:", err);
+        setLoading(false);
+      });
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -113,7 +143,14 @@ const LiveParticipantView: React.FC = () => {
 
   const handleSubmitBid = (amount: number) => {
     console.log("💰 입찰 전송: ", amount);
-    if (!currentAuction) return;
+    if (!currentAuction) {
+      alert("경매 정보를 찾을 수 없습니다.");
+      return;
+    }
+    if (currentAuction.status !== "IN_PROGRESS") {
+      alert("진행 중인 경매가 아닙니다.");
+      return;
+    }
     sendMessage({
       type: "submitBid",
       roomId,
@@ -123,7 +160,7 @@ const LiveParticipantView: React.FC = () => {
     });
   };
 
-  const currentAuction = liveData?.auctions[0];
+  const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
 
   const latestBidPrice = bids.length > 0
     ? Math.max(...bids.map(b => b.bidPrice))
@@ -179,13 +216,24 @@ const LiveParticipantView: React.FC = () => {
                 수신호로 편하게 입찰해보세요!
               </p>
               {currentAuction && (
-                <LiveAuctionCard
-                  productName={currentAuction.product.name}
-                  weight={Number(currentAuction.product.weight) * currentAuction.amount}
-                  grade={currentAuction.product.grade}
-                  origin={currentAuction.product.origin}
-                  startPrice={currentAuction.startPrice}
-                />
+                <>
+                  <LiveAuctionCard
+                    productName={currentAuction.product.name}
+                    weight={Number(currentAuction.product.weight) * currentAuction.amount}
+                    grade={currentAuction.product.grade}
+                    origin={currentAuction.product.origin}
+                    startPrice={currentAuction.startPrice}
+                  />
+                  <div style={{ marginTop: "8px", padding: "8px", borderRadius: "4px", backgroundColor: "#f3f4f6" }}>
+                    <p style={{ fontSize: "14px", color: "#374151", margin: "0" }}>
+                      📊 경매 상태: <strong>
+                        {currentAuction.status === "IN_PROGRESS" 
+                          ? "진행 중" 
+                          : "대기 중"}
+                      </strong>
+                    </p>
+                  </div>
+                </>
               )}
               <p style={{ marginTop: "8px", fontSize: "16px" }}>
                 🔁 최신 입찰가: <strong>{latestBidPrice.toLocaleString()}원</strong>
@@ -199,16 +247,21 @@ const LiveParticipantView: React.FC = () => {
         <div>
           <button
             onClick={() => setShowModal(true)}
+            disabled={!currentAuction || currentAuction.status !== "IN_PROGRESS"}
             style={{
-              backgroundColor: "#6B7280",
+              backgroundColor: currentAuction?.status === "IN_PROGRESS" ? "#6B7280" : "#d1d5db",
               color: "white",
               width: "100%",
               padding: "12px",
               borderRadius: "8px",
               fontSize: "16px",
+              cursor: currentAuction?.status === "IN_PROGRESS" ? "pointer" : "not-allowed",
+              opacity: currentAuction?.status === "IN_PROGRESS" ? 1 : 0.6,
             }}
           >
-            수동 입찰
+            {currentAuction?.status === "IN_PROGRESS" 
+              ? "수동 입찰" 
+              : "경매 대기 중"}
           </button>
           <button
             onClick={leaveRoom}
@@ -257,7 +310,7 @@ const LiveParticipantView: React.FC = () => {
         </div>
       </div>
 
-      {showModal && currentAuction && (
+      {showModal && currentAuction && currentAuction.status === "IN_PROGRESS" && (
         <BidModal
           key={`modal-${latestBidPrice}`} // 중요!
           currentPrice={latestBidPrice}

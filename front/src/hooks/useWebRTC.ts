@@ -36,9 +36,16 @@ export interface BidStatusMessage {
   bidList: {
     userNickName: string;
     bidPrice: number;
+    bidTime?: string;
   }[];
   currentHighestPrice: number;
   auctionId: number;
+}
+
+interface AuctionResultMessage {
+  type: "startAuctionResult" | "stopAuctionResult";
+  success: boolean;
+  message: string;
 }
 
 interface ErrorMessage {
@@ -52,13 +59,14 @@ type WebSocketMessage =
   | IceCandidateMessage
   | NewParticipantArrivedMessage
   | BidStatusMessage
+  | AuctionResultMessage
   | ErrorMessage
   | { type: string; [key: string]: unknown };
 
 export function useWebRTC(
   roomId: number,
   role: "host" | "participant",
-  onBidUpdate?: (msg: BidStatusMessage) => void
+  onMessage?: (msg: BidStatusMessage | AuctionResultMessage) => void
 ) {
   const answeredRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
@@ -262,7 +270,7 @@ export function useWebRTC(
               try {
                 const parsedList = JSON.parse(data.bidListJson);
                 console.log(`💰 [${role.toUpperCase()}] Bid List 파싱 성공:`, parsedList);
-                onBidUpdate?.({
+                onMessage?.({
                   type: "bidStatusUpdate",
                   bidList: parsedList,
                   currentHighestPrice: Number(data.currentHighestPrice),
@@ -274,6 +282,12 @@ export function useWebRTC(
             } else {
               console.warn(`⚠️ [${role.toUpperCase()}] bidStatusUpdate message is malformed:`, data);
             }
+            break;
+
+          case "startAuctionResult":
+          case "stopAuctionResult":
+            console.log(`🎯 [${role.toUpperCase()}] Auction Result 수신:`, data);
+            onMessage?.(data as AuctionResultMessage);
             break;
 
           case "error":
