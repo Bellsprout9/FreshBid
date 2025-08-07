@@ -56,6 +56,7 @@ interface ApiResponse {
 interface BidListItem {
   userNickName: string;
   bidPrice: number;
+  bidTime?: string;
 }
 
 const LiveHostView: React.FC = () => {
@@ -71,17 +72,61 @@ const LiveHostView: React.FC = () => {
   const [bids, setBids] = useState<BidListItem[]>([]);
 
   const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
+  const nextAuction = liveData?.auctions.find((a) => a.status === "SCHEDULED");
+
+  // 최신 입찰가 계산
+  const latestBidPrice = bids.length > 0
+    ? Math.max(...bids.map(b => b.bidPrice))
+    : currentAuction?.startPrice ?? 0;
 
   const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
     roomId,
     "host",
     (msg) => {
-      console.log("💰 BidStatusMessage 수신:", msg);
+      console.log("💰 WebSocket 메시지 수신:", msg);
       if (msg.type === "bidStatusUpdate") {
         setBids(msg.bidList);
+      } else if (msg.type === "startAuctionResult") {
+        console.log("🎯 [HOST] 경매 시작 결과 수신:", msg);
+        if (msg.success) {
+          console.log("✅ [HOST] 경매 시작 성공 - 알림 표시");
+          alert("경매가 시작되었습니다!");
+          // 라이브 데이터 새로고침
+          refreshLiveData();
+        } else {
+          console.log("❌ [HOST] 경매 시작 실패:", msg.message);
+          alert("경매 시작에 실패했습니다: " + msg.message);
+        }
+      } else if (msg.type === "stopAuctionResult") {
+        console.log("🎯 [HOST] 경매 종료 결과 수신:", msg);
+        if (msg.success) {
+          console.log("✅ [HOST] 경매 종료 성공 - 알림 표시");
+          alert("경매가 종료되었습니다!");
+          // 라이브 데이터 새로고침
+          refreshLiveData();
+        } else {
+          console.log("❌ [HOST] 경매 종료 실패:", msg.message);
+          alert("경매 종료에 실패했습니다: " + msg.message);
+        }
+      } else {
+        console.log("📝 [HOST] 기타 메시지:", msg.type);
       }
     }
   );
+
+  const refreshLiveData = () => {
+    setLoading(true);
+    axiosInstance
+      .get<ApiResponse>(`/auction/live/${roomId}`)
+      .then((response) => {
+        setLiveData(response.data.data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("❌ 라이브 정보 새로고침 실패:", err);
+        setLoading(false);
+      });
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -102,6 +147,49 @@ const LiveHostView: React.FC = () => {
     navigate("/live");
   };
 
+  // 경매 상태에 따른 버튼 텍스트와 기능 결정
+  const getAuctionButtonInfo = () => {
+    if (!liveData) return { text: "로딩 중...", action: () => {}, disabled: true };
+
+    const hasInProgressAuction = liveData.auctions.some(a => a.status === "IN_PROGRESS");
+    const hasScheduledAuction = liveData.auctions.some(a => a.status === "SCHEDULED");
+    const hasCompletedAuction = liveData.auctions.some(a => a.status === "COMPLETED");
+
+    if (hasInProgressAuction) {
+      // 진행 중인 경매가 있으면 "낙찰 확정" 버튼
+      return {
+        text: "낙찰 확정",
+        action: () => confirmAuction(),
+        disabled: false,
+        className: "bg-red-500 hover:bg-red-600"
+      };
+    } else if (hasScheduledAuction) {
+      // 예정된 경매가 있으면 "경매 시작" 버튼
+      return {
+        text: "경매 시작",
+        action: () => startAuction(),
+        disabled: false,
+        className: "bg-green-500 hover:bg-green-600"
+      };
+    } else if (hasCompletedAuction) {
+      // 완료된 경매가 있고 다음 경매가 있으면 "다음 경매" 버튼
+      return {
+        text: "다음 경매",
+        action: () => moveToNextAuction(),
+        disabled: !hasScheduledAuction,
+        className: "bg-blue-500 hover:bg-blue-600"
+      };
+    } else {
+      // 모든 경매가 완료된 경우
+      return {
+        text: "모든 경매 완료",
+        action: () => {},
+        disabled: true,
+        className: "bg-gray-400 cursor-not-allowed"
+      };
+    }
+  };
+
   const startAuction = () => {
     if (!liveData) return;
     const auctionToStart = liveData.auctions.find((a) => a.status === "SCHEDULED");
@@ -116,6 +204,34 @@ const LiveHostView: React.FC = () => {
       sellerId: liveData.seller.sellerId,
     });
   };
+
+  const confirmAuction = () => {
+    if (!liveData || !currentAuction) return;
+    
+    const message = {
+      type: "stopAuction",
+      roomId: liveData.id,
+      sellerId: liveData.seller.sellerId,
+      auctionId: currentAuction.id,
+    };
+    
+    console.log("🎯 경매 종료 메시지 전송:", message);
+    sendMessage(message);
+  };
+
+  const moveToNextAuction = () => {
+    if (!liveData || !nextAuction) {
+      alert("다음 경매가 없습니다.");
+      return;
+    }
+    // 다음 경매를 현재 경매로 설정하는 로직
+    // 실제로는 서버에서 경매 상태를 업데이트해야 함
+    console.log("다음 경매로 이동:", nextAuction.id);
+    // 여기서는 단순히 페이지를 새로고침하여 최신 상태를 가져옴
+    window.location.reload();
+  };
+
+  const buttonInfo = getAuctionButtonInfo();
 
   const freshCheck = () => {
     setFreshNess(null);
@@ -222,14 +338,30 @@ const LiveHostView: React.FC = () => {
             <>
               <p>라이브 제목: {liveData.title}</p>
               {currentAuction && (
-                <LiveAuctionCard
-                  productName={currentAuction.product.name}
-                  weight={Number(currentAuction.product.weight) * currentAuction.amount}
-                  grade={currentAuction.product.grade}
-                  origin={currentAuction.product.origin}
-                  startPrice={currentAuction.startPrice}
-                />
+                <>
+                  <LiveAuctionCard
+                    productName={currentAuction.product.name}
+                    weight={Number(currentAuction.product.weight) * currentAuction.amount}
+                    grade={currentAuction.product.grade}
+                    origin={currentAuction.product.origin}
+                    startPrice={currentAuction.startPrice}
+                  />
+                  <div style={{ marginTop: "8px", padding: "8px", borderRadius: "4px", backgroundColor: "#f3f4f6" }}>
+                    <p style={{ fontSize: "14px", color: "#374151", margin: "0" }}>
+                      📊 경매 상태: <strong>
+                        {currentAuction.status === "IN_PROGRESS" 
+                          ? "진행 중" 
+                          : currentAuction.status === "COMPLETED"
+                            ? "완료"
+                            : "대기 중"}
+                      </strong>
+                    </p>
+                  </div>
+                </>
               )}
+              <p style={{ marginTop: "8px", fontSize: "16px" }}>
+                🔁 최신 입찰가: <strong>{latestBidPrice.toLocaleString()}원</strong>
+              </p>
             </>
           ) : (
             <p>라이브 정보가 없습니다.</p>
@@ -259,15 +391,15 @@ const LiveHostView: React.FC = () => {
           <h4 className="text-lg font-bold mb-2">경매 리스트</h4>
           {liveData && <AuctionList auctions={liveData.auctions} />}
 
-          <div className="mt-4 flex gap-4">
+          <div className="mt-4">
             <button
-              onClick={startAuction}
-              className="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-xl text-base font-semibold transition"
+              onClick={buttonInfo.action}
+              disabled={buttonInfo.disabled}
+              className={`w-full text-white py-2 rounded-xl text-base font-semibold transition ${
+                buttonInfo.disabled ? 'opacity-50 cursor-not-allowed' : ''
+              } ${buttonInfo.className}`}
             >
-              경매 시작
-            </button>
-            <button className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-xl text-base font-semibold transition">
-              다음 경매
+              {buttonInfo.text}
             </button>
           </div>
         </div>
