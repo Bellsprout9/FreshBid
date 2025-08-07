@@ -1,16 +1,23 @@
 package FreshBid.back.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
+import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
-
+@Data
 @Entity
 @Table(name = "auction_history")
-@Getter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -51,11 +58,11 @@ public class AuctionHistory {
 
     public static AuctionHistory fromBidRecord(BidRecord bidRecord) {
         return AuctionHistory.builder()
-                .auctionId(bidRecord.getAuctionId())
-                .userId(bidRecord.getUserId())
-                .action(Action.valueOf(bidRecord.getAction()))
-                .actionTime(bidRecord.getBidTime())
-                .price(bidRecord.getBidPrice())
-                .build();
+            .auctionId(bidRecord.getAuctionId())
+            .userId(bidRecord.getUserId())
+            .action(Action.valueOf(bidRecord.getAction()))
+            .actionTime(bidRecord.getBidTime())
+            .price(bidRecord.getBidPrice())
+            .build();
     }
 }
