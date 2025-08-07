@@ -66,12 +66,14 @@ const LiveHostView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [bids, setBids] = useState<BidListItem[]>([]);
 
+  const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
+
   const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
     roomId,
     "host",
-    (msg) => { // onBidUpdate 콜백
+    (msg) => {
+      console.log("💰 BidStatusMessage 수신:", msg);
       if (msg.type === "bidStatusUpdate") {
-        // bidListJson 파싱 로직 제거, 이미 파싱된 bidList를 직접 사용
         setBids(msg.bidList);
       }
     }
@@ -111,8 +113,6 @@ const LiveHostView: React.FC = () => {
     });
   };
 
-  const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
-
   return (
     <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
       <div style={{ flex: 2 }}>
@@ -122,7 +122,16 @@ const LiveHostView: React.FC = () => {
             autoPlay
             playsInline
             muted
-            style={{ width: "100%", borderRadius: "12px", backgroundColor: "#000" }}
+            style={{ 
+              width: "100%", 
+              height: "400px",
+              borderRadius: "12px", 
+              backgroundColor: "#000",
+              objectFit: "cover"
+            }}
+            onLoadedMetadata={() => console.log("✅ 호스트 로컬 비디오 메타데이터 로드됨")}
+            onCanPlay={() => console.log("✅ 호스트 로컬 비디오 재생 가능")}
+            onError={(e) => console.error("❌ 호스트 로컬 비디오 에러:", e)}
           />
           <div
             style={{
@@ -136,7 +145,7 @@ const LiveHostView: React.FC = () => {
               fontWeight: "bold",
             }}
           >
-            LIVE
+            내 화면 (호스트)
           </div>
         </div>
 
@@ -199,20 +208,42 @@ const LiveHostView: React.FC = () => {
           </div>
         </div>
 
-        <div>
-          <h4 className="text-lg font-bold mb-2">참가자 화면</h4>
-          <video
-            ref={remoteVideoRef} // 상대방(Participant) 화면
-            autoPlay
-            playsInline
-            muted
-            style={{
-              width: "100%",
-              borderRadius: "8px",
-              border: "1px solid #ccc",
-              backgroundColor: "#000",
-            }}
-          />
+        <div style={{ flex: 1 }}>
+          <h3>참가자 화면</h3>
+          <div style={{ position: "relative" }}>
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              style={{ 
+                width: "300px", 
+                height: "200px", 
+                border: "2px solid blue",
+                borderRadius: "8px"
+              }}
+              onLoadedMetadata={() => console.log("✅ 호스트 원격 비디오 메타데이터 로드됨")}
+              onCanPlay={() => console.log("✅ 호스트 원격 비디오 재생 가능")}
+              onPlay={() => console.log("🎬 호스트 원격 비디오 재생 시작됨")}
+              onError={(e) => console.error("❌ 호스트 원격 비디오 오류:", e)}
+            />
+            <div
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+                backgroundColor: "rgba(0, 0, 0, 0.8)",
+                color: "white",
+                padding: "8px 16px",
+                borderRadius: "6px",
+                fontSize: "14px",
+                fontWeight: "bold",
+                zIndex: 10
+              }}
+            >
+              추후 개발 예정
+            </div>
+          </div>
         </div>
       </div>
     </div>

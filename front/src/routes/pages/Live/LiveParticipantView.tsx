@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
-import BidModal from "../../../components/Live/BidModal";
 import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
+import BidModal from "../../../components/Live/BidModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import type { BidStatusMessage } from "../../../hooks/useWebRTC";
@@ -65,24 +65,28 @@ const LiveParticipantView: React.FC = () => {
   const [liveData, setLiveData] = useState<LiveData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [showModal, setShowModal] = useState<boolean>(false);
   const [bids, setBids] = useState<BidListItem[]>([]);
+  const [showModal, setShowModal] = useState<boolean>(false);
 
   const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
     roomId,
     "participant",
     (msg: BidStatusMessage & { bidListJson?: string }) => {
+      console.log("💰 BidStatusMessage 수신:", msg);
       if (msg.type === "bidStatusUpdate") {
         if (typeof msg.bidListJson === "string") {
           try {
             const bidList = JSON.parse(msg.bidListJson);
+            console.log("✅ bidListJson 파싱 성공:", bidList);
             setBids(bidList);
-            console.log("✅ 입찰 내역 갱신:", bidList);
           } catch (e) {
             console.error("❌ bidListJson 파싱 실패:", e);
           }
         } else if (Array.isArray(msg.bidList)) {
+          console.log("✅ bidList 직접 사용:", msg.bidList);
           setBids(msg.bidList);
+        } else {
+          console.warn("⚠️ bidList가 없습니다:", msg);
         }
       }
     }
@@ -135,7 +139,17 @@ const LiveParticipantView: React.FC = () => {
             ref={remoteVideoRef}
             autoPlay
             playsInline
-            style={{ width: "100%", borderRadius: "12px", backgroundColor: "#000" }}
+            style={{ 
+              width: "100%", 
+              height: "400px",
+              borderRadius: "12px", 
+              backgroundColor: "#000",
+              objectFit: "cover"
+            }}
+            onLoadedMetadata={() => console.log("✅ 원격 비디오 메타데이터 로드됨")}
+            onCanPlay={() => console.log("✅ 원격 비디오 재생 가능")}
+            onPlay={() => console.log("🎬 원격 비디오 재생 시작됨")}
+            onError={(e) => console.error("❌ 원격 비디오 에러:", e)}
           />
           <div
             style={{
@@ -149,7 +163,7 @@ const LiveParticipantView: React.FC = () => {
               fontWeight: "bold",
             }}
           >
-            LIVE
+            호스트 화면
           </div>
         </div>
 
@@ -224,7 +238,7 @@ const LiveParticipantView: React.FC = () => {
         )}
 
         <div>
-          <h4>[내 화면]</h4>
+          <h4 style={{ marginBottom: "8px", fontSize: "16px", fontWeight: "bold" }}>내 화면</h4>
           <video
             ref={localVideoRef}
             autoPlay
@@ -232,9 +246,13 @@ const LiveParticipantView: React.FC = () => {
             muted
             style={{
               width: "100%",
-              border: "1px solid #ccc",
+              border: "2px solid #ccc",
               borderRadius: "8px",
+              backgroundColor: "#000",
             }}
+            onLoadedMetadata={() => console.log("✅ 로컬 비디오 메타데이터 로드됨")}
+            onCanPlay={() => console.log("✅ 로컬 비디오 재생 가능")}
+            onError={(e) => console.error("❌ 로컬 비디오 에러:", e)}
           />
         </div>
       </div>

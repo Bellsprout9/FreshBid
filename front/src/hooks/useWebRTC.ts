@@ -1,12 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-const SERVER_URL = import.meta.env.VITE_SERVER_URL;
-const SIGNALING_SERVER_URL = `${protocol}//${SERVER_URL}/api/call`;
-
-const EC2_PUBLIC_IP = import.meta.env.VITE_EC2_PUBLIC_IP;
-const TURNUSER = import.meta.env.VITE_TURNUSER;
-const TURNPASS = import.meta.env.VITE_TURNPASS;
+const SIGNALING_SERVER_URL = "ws://localhost:8088/api/call";
 
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -14,18 +8,6 @@ const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun2.l.google.com:19302" },
   { urls: "stun:stun3.l.google.com:19302" },
   { urls: "stun:stun4.l.google.com:19302" },
-  ...(EC2_PUBLIC_IP && TURNUSER && TURNPASS
-    ? [
-        {
-          urls: [
-            `turn:${EC2_PUBLIC_IP}:3478?transport=udp`,
-            `turn:${EC2_PUBLIC_IP}:3478?transport=tcp`,
-          ],
-          username: `${TURNUSER}`,
-          credential: `${TURNPASS}`,
-        },
-      ]
-    : []),
 ];
 
 interface OfferMessage {
@@ -114,11 +96,14 @@ export function useWebRTC(
 
   useEffect(() => {
     const connectWebSocket = () => {
+      console.log("🔌 WebSocket 연결 시도:", SIGNALING_SERVER_URL);
       const ws = new WebSocket(SIGNALING_SERVER_URL);
       wsRef.current = ws;
 
       ws.onopen = async () => {
+        console.log("✅ WebSocket 연결 성공");
         try {
+          // 간단한 카메라 요청
           const localStream = await navigator.mediaDevices.getUserMedia({
             video: true,
             audio: false,
@@ -127,17 +112,20 @@ export function useWebRTC(
 
           if (localVideoRef.current) {
             localVideoRef.current.srcObject = localStream;
+            console.log("✅ 로컬 비디오 스트림 설정 완료");
           }
 
           const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
           pcRef.current = pc;
 
-          localStream.getTracks().forEach((track) =>
-            pc.addTrack(track, localStream)
-          );
+          localStream.getTracks().forEach((track) => {
+            pc.addTrack(track, localStream);
+            console.log("✅ 트랙 추가:", track.kind);
+          });
 
           pc.onicecandidate = (event) => {
             if (event.candidate) {
+              console.log("🧊 ICE candidate 생성:", event.candidate);
               sendMessage({
                 type: "onIceCandidate",
                 roomId,
@@ -146,21 +134,34 @@ export function useWebRTC(
             }
           };
 
+          // 원격 스트림 수신
           pc.ontrack = (event) => {
+            console.log("🎥 Remote stream received from server");
             const stream = event.streams[0];
+            
             if (remoteVideoRef.current) {
               remoteVideoRef.current.srcObject = stream;
             }
           };
 
-          if (role === "participant") {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            sendMessage({ type: "participant", roomId, sdpOffer: offer.sdp });
-          } else {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
+          pc.oniceconnectionstatechange = () => {
+            console.log("🧊 ICE 연결 상태:", pc.iceConnectionState);
+          };
+
+          pc.onconnectionstatechange = () => {
+            console.log("🔗 연결 상태:", pc.connectionState);
+          };
+
+          // Host와 Participant 모두 Offer 생성
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          
+          if (role === "host") {
+            console.log("🎤 [HOST] Host Offer 전송");
             sendMessage({ type: "host", roomId, sdpOffer: offer.sdp });
+          } else {
+            console.log("👤 [PARTICIPANT] Participant Offer 전송");
+            sendMessage({ type: "participant", roomId, sdpOffer: offer.sdp });
           }
         } catch (error) {
           console.error("❌ Failed to initialize WebRTC:", error);
@@ -171,6 +172,7 @@ export function useWebRTC(
         let data: WebSocketMessage;
         try {
           data = JSON.parse(msg.data) as WebSocketMessage;
+          console.log(`📨 [${role.toUpperCase()}] WebSocket 메시지 수신:`, data.type);
         } catch (error) {
           console.error("❌ WebSocket JSON parse error:", error);
           return;
@@ -178,69 +180,88 @@ export function useWebRTC(
 
         switch (data.type) {
           case "startResponse":
-            if (pcRef.current && !answeredRef.current) {
+            console.log(`✅ [${role.toUpperCase()}] Start Response 수신`);
+            if (pcRef.current && !answeredRef.current && "sdpAnswer" in data) {
               await pcRef.current.setRemoteDescription(
                 new RTCSessionDescription({
                   type: "answer",
-                  sdp: data.sdpAnswer,
+                  sdp: data.sdpAnswer as string,
                 })
               );
               await processPendingCandidates();
               answeredRef.current = true;
+              console.log(`✅ [${role.toUpperCase()}] Remote Description 설정 완료`);
             }
             break;
 
           case "offer":
-            if (role === "host" && pcRef.current) {
-              await pcRef.current.setRemoteDescription(
-                new RTCSessionDescription({
-                  type: "offer",
-                  sdp: data.sdpOffer,
-                })
-              );
-              await processPendingCandidates();
-              const answer = await pcRef.current.createAnswer();
-              await pcRef.current.setLocalDescription(answer);
-              sendMessage({
-                type: "answer",
-                roomId,
-                sdpAnswer: answer.sdp,
-              });
+            console.log(`📤 [${role.toUpperCase()}] Offer 수신`);
+            if (pcRef.current && "sdpOffer" in data) {
+              console.log(`📤 [${role.toUpperCase()}] Offer SDP 처리 중...`);
+              try {
+                await pcRef.current.setRemoteDescription(
+                  new RTCSessionDescription({
+                    type: "offer",
+                    sdp: data.sdpOffer as string,
+                  })
+                );
+                await processPendingCandidates();
+                const answer = await pcRef.current.createAnswer();
+                await pcRef.current.setLocalDescription(answer);
+                console.log(`📤 [${role.toUpperCase()}] Answer 전송`);
+                sendMessage({
+                  type: "answer",
+                  roomId,
+                  sdpAnswer: answer.sdp,
+                });
+              } catch (error) {
+                console.error(`❌ [${role.toUpperCase()}] Offer 처리 실패:`, error);
+              }
+            } else {
+              console.warn(`⚠️ [${role.toUpperCase()}] Offer 처리 불가: pcRef 또는 sdpOffer 없음`);
             }
             break;
 
           case "answer":
-            if (role === "participant" && pcRef.current && !answeredRef.current) {
+            console.log(`📤 [${role.toUpperCase()}] Answer 수신`);
+            if (pcRef.current && !answeredRef.current && "sdpAnswer" in data) {
+              console.log(`📤 [${role.toUpperCase()}] Answer SDP 처리 중...`);
               await pcRef.current.setRemoteDescription(
                 new RTCSessionDescription({
                   type: "answer",
-                  sdp: data.sdpAnswer,
+                  sdp: data.sdpAnswer as string,
                 })
               );
               await processPendingCandidates();
               answeredRef.current = true;
+              console.log(`✅ [${role.toUpperCase()}] Remote Description 설정 완료`);
             }
             break;
 
           case "iceCandidate":
+            console.log(`🧊 [${role.toUpperCase()}] ICE Candidate 수신`);
             if ("candidate" in data) {
               const candidateData = data.candidate as RTCIceCandidateInit;
               if (pcRef.current && pcRef.current.remoteDescription) {
                 await pcRef.current.addIceCandidate(new RTCIceCandidate(candidateData));
+                console.log(`✅ [${role.toUpperCase()}] ICE Candidate 추가 완료`);
               } else {
                 pendingCandidatesRef.current.push(candidateData);
+                console.log(`⏳ [${role.toUpperCase()}] ICE Candidate 대기열에 추가`);
               }
             }
             break;
 
           case "newParticipantArrived":
-            console.log("👤 New participant:", data.userId);
+            console.log(`👤 [${role.toUpperCase()}] New participant:`, data.userId);
             break;
 
           case "bidStatusUpdate":
+            console.log(`💰 [${role.toUpperCase()}] Bid Status Update 수신`);
             if ("bidListJson" in data && typeof data.bidListJson === "string") {
               try {
                 const parsedList = JSON.parse(data.bidListJson);
+                console.log(`💰 [${role.toUpperCase()}] Bid List 파싱 성공:`, parsedList);
                 onBidUpdate?.({
                   type: "bidStatusUpdate",
                   bidList: parsedList,
@@ -248,19 +269,19 @@ export function useWebRTC(
                   auctionId: Number(data.auctionId),
                 });
               } catch (err) {
-                console.error("❌ Failed to parse bidListJson:", err);
+                console.error(`❌ [${role.toUpperCase()}] Failed to parse bidListJson:`, err);
               }
             } else {
-              console.warn("⚠️ bidStatusUpdate message is malformed:", data);
+              console.warn(`⚠️ [${role.toUpperCase()}] bidStatusUpdate message is malformed:`, data);
             }
             break;
 
           case "error":
-            console.error("❌ WebRTC error:", (data as ErrorMessage).message || "Unknown error");
+            console.error(`❌ [${role.toUpperCase()}] WebRTC error:`, (data as ErrorMessage).message || "Unknown error");
             break;
 
           default:
-            console.warn("⚠️ Unhandled WebSocket message:", data);
+            console.warn(`⚠️ [${role.toUpperCase()}] Unhandled WebSocket message:`, data);
         }
       };
 
@@ -280,6 +301,7 @@ export function useWebRTC(
     connectWebSocket();
 
     return () => {
+      console.log("🧹 WebRTC 정리");
       if (wsRef.current?.readyState === WebSocket.OPEN) {
         sendMessage({ type: "stop", roomId });
         wsRef.current.close();
