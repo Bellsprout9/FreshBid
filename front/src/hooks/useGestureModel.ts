@@ -1,5 +1,3 @@
-// hooks/useGestureModel.ts
-
 import { useEffect, useRef, useState, useCallback } from "react";
 
 export interface GestureResult {
@@ -36,7 +34,6 @@ export function useGestureModel(modelPath: string) {
 
 		const initModel = async () => {
 			if (initializingRef.current) {
-				console.log("⚠️ 이미 초기화 중입니다");
 				return;
 			}
 
@@ -47,11 +44,9 @@ export function useGestureModel(modelPath: string) {
 			readyRef.current = false;
 
 			try {
-				console.log("🔄 ONNX Runtime 모델 초기화 시작...");
 				let ort = (window as any).ort;
 
 				if (!ort) {
-					console.log("📦 ONNX Runtime 로딩 중...");
 					const script = document.createElement("script");
 					script.src = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.16.3/dist/ort.min.js";
 					document.head.appendChild(script);
@@ -65,7 +60,6 @@ export function useGestureModel(modelPath: string) {
 							if ((window as any).ort) {
 								clearTimeout(timeout);
 								ort = (window as any).ort;
-								console.log("✅ ONNX Runtime 로드 완료");
 								resolve(ort);
 							} else {
 								setTimeout(checkOrt, 100);
@@ -94,7 +88,6 @@ export function useGestureModel(modelPath: string) {
 					console.warn("⚠️ 환경 설정 실패:", envError);
 				}
 
-				console.log(`🚀 모델 로딩: ${modelPath}`);
 				const sessionOptions = {
 					executionProviders: ["wasm"],
 					graphOptimizationLevel: "all",
@@ -104,18 +97,13 @@ export function useGestureModel(modelPath: string) {
 
 				if (isMounted) {
 					sessionRef.current = session;
-					console.log("🎉 세션 저장 완료:", !!sessionRef.current);
-					console.log("📋 Input names:", session.inputNames);
-					console.log("📋 Output names:", session.outputNames);
 
 					setReady(true);
 					readyRef.current = true;
 					setError(null);
-					console.log("✅ 모델 초기화 완료 - ready: true");
 				}
 			} catch (error) {
 				const errorMessage = error instanceof Error ? error.message : String(error);
-				console.error("💥 모델 초기화 실패:", errorMessage);
 				if (isMounted) {
 					setError(errorMessage);
 					setReady(false);
@@ -136,7 +124,6 @@ export function useGestureModel(modelPath: string) {
 			if (sessionRef.current) {
 				try {
 					sessionRef.current.release?.();
-					console.log("🗑️ 세션 해제 완료");
 				} catch (e) {
 					console.warn("세션 해제 중 오류:", e);
 				}
@@ -146,27 +133,15 @@ export function useGestureModel(modelPath: string) {
 		};
 	}, [modelPath]);
 
-	useEffect(() => {
-		console.log("📊 useGestureModel 상태 업데이트:", {
-			ready,
-			error: !!error,
-			loading,
-			hasSession: !!sessionRef.current,
-			hasOrt: !!ortRef.current,
-		});
-	}, [ready, error, loading]);
-
 	const infer = useCallback(
 		async (imageData: ImageData, handBbox?: HandBoundingBox, landmarks?: any[]): Promise<GestureResult[]> => {
 			// 🔥 이미 추론 중이면 스킵
 			if (isInferringRef.current) {
-				console.warn("🛑 추론 실행 중이므로 스킵합니다");
 				return [];
 			}
 
 			// 🔥 기본 조건 체크
 			if (loading || !readyRef.current || !sessionRef.current || !ortRef.current) {
-				console.warn("⚠️ 모델이 준비되지 않음");
 				return [];
 			}
 
@@ -174,9 +149,6 @@ export function useGestureModel(modelPath: string) {
 			isInferringRef.current = true;
 
 			try {
-				console.log("🎯 추론 실행 시작...");
-
-				// 직접 imageData를 텐서로 변환
 				const { width, height, data } = imageData;
 				const total = width * height;
 				const inputTensor = new Float32Array(3 * total);
@@ -194,7 +166,6 @@ export function useGestureModel(modelPath: string) {
 				const output = results[outputName];
 
 				const detections = postprocess(output.data as Float32Array, output.dims as number[]);
-				console.log("🎯 추론 완료:", detections.length, "개 검출");
 				return detections;
 			} catch (error) {
 				console.error("❌ 추론 중 오류:", error);
@@ -217,97 +188,63 @@ export function useGestureModel(modelPath: string) {
 	};
 }
 
-function postprocess(output: Float32Array, outputShape: number[]): GestureResult[] {
-	console.log("📐 출력 형태:", outputShape);
-	const results: GestureResult[] = [];
-	const [batchSize, numFeatures, numBoxes] = outputShape; // [1, 14, 8400]
+function postprocess(data: Float32Array, dims: number[]): GestureResult[] {
+	const [batch, numFeatures, numBoxes] = dims;
+	const confThreshold = 0.1;
+	const numClasses = numFeatures - 4;
+	const detections: { classId: number; confidence: number; bbox: number[] }[] = [];
 
-	const confThreshold = 0.001;
-	const numClasses = numFeatures - 4; // 10개 클래스
-
+	// 1) 모든 박스 수집
 	for (let i = 0; i < numBoxes; i++) {
-		let centerX = output[0 * numBoxes + i];
-		let centerY = output[1 * numBoxes + i];
-		let width = output[2 * numBoxes + i];
-		let height = output[3 * numBoxes + i];
+		const centerX = data[0 * numBoxes + i];
+		const centerY = data[1 * numBoxes + i];
+		const width = data[2 * numBoxes + i];
+		const height = data[3 * numBoxes + i];
 
-		// 픽셀 단위면 정규화
-		if (centerX > 1 || centerY > 1) {
-			centerX /= 160;
-			centerY /= 160;
-			width /= 160;
-			height /= 160;
-		}
-
-		const classProbs: number[] = [];
-		for (let j = 4; j < numFeatures; j++) {
-			classProbs.push(output[j * numBoxes + i]);
-		}
-
-		let maxProb = Math.max(...classProbs);
-		let classId = classProbs.indexOf(maxProb);
+		// 클래스별 확률
+		const classProbs = Array.from({ length: numClasses }, (_, c) => data[(4 + c) * numBoxes + i]);
+		const maxProb = Math.max(...classProbs);
+		const classId = classProbs.indexOf(maxProb);
 
 		if (maxProb > confThreshold) {
 			const x1 = Math.max(0, centerX - width / 2);
 			const y1 = Math.max(0, centerY - height / 2);
 			const x2 = Math.min(1, centerX + width / 2);
 			const y2 = Math.min(1, centerY + height / 2);
-
-			results.push({
-				className: getClassName(classId),
-				confidence: maxProb,
-				bbox: [x1, y1, x2, y2],
-			});
-
-			console.log(`✅ 검출: ${getClassName(classId)} (${(maxProb * 100).toFixed(3)}%)`);
+			detections.push({ classId, confidence: maxProb, bbox: [x1, y1, x2, y2] });
 		}
 	}
 
-	return applyNMS(results, 0.45);
-}
+	if (detections.length === 0) return [];
 
-function applyNMS(boxes: GestureResult[], iouThreshold: number): GestureResult[] {
-	if (boxes.length === 0) return [];
+	// 2) 클래스별 카운트
+	const countMap = detections.reduce<Record<number, number>>((acc, det) => {
+		acc[det.classId] = (acc[det.classId] || 0) + 1;
+		return acc;
+	}, {});
 
-	boxes.sort((a, b) => b.confidence - a.confidence);
-	const keep: GestureResult[] = [];
-	const suppressed = new Array(boxes.length).fill(false);
+	// 3) 가장 많이 검출된 클래스 선택
+	const bestClass = Object.entries(countMap).reduce((a, b) => (b[1] > a[1] ? b : a), ["0", 0])[0];
+	const bestClassId = Number(bestClass);
 
-	for (let i = 0; i < boxes.length; i++) {
-		if (suppressed[i]) continue;
-		keep.push(boxes[i]);
+	// 4) 해당 클래스 중 최고 confidence 박스 하나만 반환
+	const bestDet = detections
+		.filter((det) => det.classId === bestClassId)
+		.reduce((prev, cur) => (cur.confidence > prev.confidence ? cur : prev));
 
-		for (let j = i + 1; j < boxes.length; j++) {
-			if (suppressed[j]) continue;
-			const iou = calculateIoU(boxes[i].bbox, boxes[j].bbox);
-			if (iou > iouThreshold) {
-				suppressed[j] = true;
-			}
-		}
-	}
+	console.log(
+		`✅ 최종 선택된 제스처: ${getClassName(bestClassId)} (${(bestDet.confidence * 100).toFixed(1)}%) - count ${
+			countMap[bestClassId]
+		}`
+	);
 
-	return keep;
-}
-
-function calculateIoU(box1: number[], box2: number[]): number {
-	const [x1_1, y1_1, x2_1, y2_1] = box1;
-	const [x1_2, y1_2, x2_2, y2_2] = box2;
-
-	const x1_i = Math.max(x1_1, x1_2);
-	const y1_i = Math.max(y1_1, y1_2);
-	const x2_i = Math.min(x2_1, x2_2);
-	const y2_i = Math.min(y2_1, y2_2);
-
-	if (x2_i <= x1_i || y2_i <= y1_i) {
-		return 0.0;
-	}
-
-	const intersection = (x2_i - x1_i) * (y2_i - y1_i);
-	const area1 = (x2_1 - x1_1) * (y2_1 - y1_1);
-	const area2 = (x2_2 - x1_2) * (y2_2 - y1_2);
-	const union = area1 + area2 - intersection;
-
-	return intersection / union;
+	return [
+		{
+			className: getClassName(bestClassId),
+			confidence: bestDet.confidence,
+			bbox: bestDet.bbox,
+		},
+	];
 }
 
 function getClassName(classId: number): string {
