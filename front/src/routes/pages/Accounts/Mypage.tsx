@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import PurchasedList from "../../../components/Mypage/PurchasedList";
-import Wishlist from "../../../components/Mypage/WishList";
+import WishBidList from "../../../components/Mypage/WishBidList";
+import WishFarmList from "../../../components/Mypage/WishFarmList";
 import EditProfile from "../../../components/Mypage/EditProfile";
 import axiosInstance from "../../../api/axiosInstance";
 
-const TABS = ["구매한 목록", "찜 목록", "회원정보 수정"] as const;
+const TABS = ["구매한 목록", "찜한 경매", "찜한 농장", "회원정보 수정"] as const;
 type TabType = (typeof TABS)[number];
 
 interface UserProfile {
@@ -72,7 +73,8 @@ const MyPage = () => {
 			{/* 탭 내용 */}
 			<div className="min-h-32 text-gray-800 text-sm">
 				{activeTab === "구매한 목록" && <PurchasedList />}
-				{activeTab === "찜 목록" && <Wishlist />}
+				{activeTab === "찜한 경매" && <WishBidList />}
+				{activeTab === "찜한 농장" && <WishFarmList />}
 				{activeTab === "회원정보 수정" && (
 					<EditProfile
 						userInfo={userInfo}
