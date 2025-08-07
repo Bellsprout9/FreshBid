@@ -1,8 +1,20 @@
 package FreshBid.back.socket;
 
-import java.io.IOException;
-import java.util.concurrent.ConcurrentHashMap;
+import static FreshBid.back.util.SocketUtils.createResponse;
 
+import FreshBid.back.dto.bid.BidStatusDto;
+import FreshBid.back.dto.user.FreshBidUserDetails;
+import FreshBid.back.entity.Live;
+import FreshBid.back.entity.User;
+import FreshBid.back.entity.User.Role;
+import FreshBid.back.repository.LiveRepository;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.concurrent.ConcurrentHashMap;
+import lombok.extern.slf4j.Slf4j;
 import org.kurento.client.Composite;
 import org.kurento.client.HubPort;
 import org.kurento.client.IceCandidate;
@@ -16,15 +28,6 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
-
-import FreshBid.back.dto.bid.BidStatusDto;
-import FreshBid.back.repository.BidRedisRepositorySupport;
-import lombok.extern.slf4j.Slf4j;
-
-
 @Slf4j
 public class SignalingHandler extends TextWebSocketHandler {
 
@@ -37,7 +40,7 @@ public class SignalingHandler extends TextWebSocketHandler {
     private BidHandler bidHandler;
 
     @Autowired
-    private BidRedisRepositorySupport bidRedisRepositorySupport;
+    private LiveRepository liveRepository;
 
     // roomId → liveRoom 매핑
     private final ConcurrentHashMap<Long, LiveRoom> rooms = new ConcurrentHashMap<>();
@@ -48,30 +51,30 @@ public class SignalingHandler extends TextWebSocketHandler {
         log.debug("Incoming message from session '{}': {}", session.getId(), jsonMessage);
 
         String type = jsonMessage.get("type").getAsString();
-        Long roomId = jsonMessage.get("roomId").getAsLong(); // 방 번호 받기
+        Long liveId = jsonMessage.get("roomId").getAsLong(); // 방 번호 받기
 
         switch (type) {
             case "host":
-                startHost(session, roomId, jsonMessage);
+                startHost(session, liveId, jsonMessage);
                 break;
             case "participant":
-                startParticipant(session, roomId, jsonMessage);
+                startParticipant(session, liveId, jsonMessage);
                 break;
             case "onIceCandidate":
                 JsonObject candidate = jsonMessage.getAsJsonObject("candidate");
-                onIceCandidate(session, roomId, candidate);
+                onIceCandidate(session, liveId, candidate);
                 break;
             case "stop":
-                stop(session, roomId);
+                stop(session, liveId);
                 break;
             case "startAuction":
-                startAuction(session, roomId, jsonMessage);
+                startAuction(session, liveId, jsonMessage);
                 break;
             case "stopAuction":
-                stopAuction(session, roomId, jsonMessage);
+                stopAuction(session, liveId, jsonMessage);
                 break;
             case "submitBid":
-                submitBid(session, roomId, jsonMessage);
+                submitBid(session, liveId, jsonMessage);
                 break;
             default:
                 log.warn("Unknown message type: {}", type);
@@ -82,8 +85,31 @@ public class SignalingHandler extends TextWebSocketHandler {
     /**
      * 경매 주최자(호스트) 시작
      */
-    public void startHost(WebSocketSession session, Long roomId, JsonObject jsonObject) {
+    public void startHost(WebSocketSession session, Long liveId, JsonObject jsonObject) {
         String sdpOffer = jsonObject.get("sdpOffer").getAsString();
+
+        Live live = liveRepository.findById(liveId).orElse(null);
+        User user = getUserFromSession(session).getUser();
+
+        if (live == null) {
+            // 검색된 라이브 없음
+            JsonObject message = createResponse("startResponse", false, "Live Not Found");
+            sendMessage(session, message);
+            return;
+        } else if (!user.getId().equals(live.getSeller().getId())) {
+            // live 등록한 판매자만 실행 가능
+            JsonObject message = createResponse("startResponse", false, "라이브 시작 권한이 없습니다.");
+            sendMessage(session, message);
+            return;
+        } else if (LocalDateTime.now().isBefore(live.getStartDate().minusHours(1)) ||
+            LocalDateTime.now().isAfter(live.getEndDate())) {
+            // live startTime-1h ~ endTime까지 시작 가능
+            JsonObject message = createResponse("startResponse", false,
+                "라이브 시작 가능한 시간이 아닙니다. 등록된 시작시간 1시간 전부터 시작 가능합니다.");
+            sendMessage(session, message);
+            return;
+        }
+
         LiveRoom room = new LiveRoom();
         room.setHostSession(session);
         room.setPipeline(kurento.createMediaPipeline());
@@ -115,21 +141,28 @@ public class SignalingHandler extends TextWebSocketHandler {
         sendMessage(session, response);
         hostEndpoint.gatherCandidates();
 
-        rooms.put(roomId, room);
-        
-        log.info("Host started for room: {}", roomId);
+        rooms.put(liveId, room);
+
+        log.info("Host started for room: {}", liveId);
     }
 
     /**
      * 참가자 시작
      */
-    public void startParticipant(WebSocketSession session, Long roomId, JsonObject jsonMessage)
+    public void startParticipant(WebSocketSession session, Long liveId, JsonObject jsonMessage)
         throws IOException {
-        LiveRoom room = rooms.get(roomId);
+        LiveRoom room = rooms.get(liveId);
         if (room == null || room.getHostSession() == null) {
             JsonObject response = new JsonObject();
             response.addProperty("type", "error");
             response.addProperty("message", "No host available in room.");
+            sendMessage(session, response);
+            return;
+        }
+
+        User user = getUserFromSession(session).getUser();
+        if (user.getRole() == Role.ROLE_SELLER) {
+            JsonObject response = createResponse("error", false, "판매자는 라이브에 참가할 수 없습니다.");
             sendMessage(session, response);
             return;
         }
@@ -140,7 +173,6 @@ public class SignalingHandler extends TextWebSocketHandler {
 
         // 참가자의 WebRtcEndpoint → Composite로 전송
         participantEndpoint.connect(participantHubPort);
-
 
         participantEndpoint.addIceCandidateFoundListener(event -> {
             JsonObject response = new JsonObject();
@@ -154,10 +186,10 @@ public class SignalingHandler extends TextWebSocketHandler {
 
         // ✅ 호스트와 참가자 간 양방향 미디어 연결
         WebRtcEndpoint hostWebRtc = room.getHostEndpoint();
-        
+
         // 참가자 → 호스트 연결 (참가자 미디어를 호스트가 받음)
         participantEndpoint.connect(hostWebRtc);
-        
+
         // 호스트 → 참가자 연결 (호스트 미디어를 참가자가 받음)
         hostWebRtc.connect(participantEndpoint);
 
@@ -181,12 +213,13 @@ public class SignalingHandler extends TextWebSocketHandler {
     /**
      * ICE Candidate 처리
      */
-    private void onIceCandidate(WebSocketSession session, Long roomId, JsonObject candidateJson) {
-        LiveRoom room = rooms.get(roomId);
+    private void onIceCandidate(WebSocketSession session, Long liveId, JsonObject candidateJson) {
+        LiveRoom room = rooms.get(liveId);
         if (room == null) {
-            log.warn("Room not found for ICE candidate: {}", roomId);
+            log.warn("Room not found for ICE candidate: {}", liveId);
             return;
         }
+        boolean isHost = session.equals(room.getHostSession());
 
         try {
             IceCandidate candidate = new IceCandidate(
@@ -195,14 +228,14 @@ public class SignalingHandler extends TextWebSocketHandler {
                 candidateJson.get("sdpMLineIndex").getAsInt()
             );
 
-            if (session.equals(room.getHostSession())) {
+            if (isHost) {
                 room.getHostEndpoint().addIceCandidate(candidate);
-                log.debug("Added ICE candidate to host endpoint for room: {}", roomId);
+                log.debug("Added ICE candidate to host endpoint for room: {}", liveId);
             } else {
                 UserSession ps = room.getParticipants().get(session);
                 if (ps != null) {
                     ps.getWebRtcEndpoint().addIceCandidate(candidate);
-                    log.debug("Added ICE candidate to participant endpoint for room: {}", roomId);
+                    log.debug("Added ICE candidate to participant endpoint for room: {}", liveId);
                 } else {
                     log.warn("Participant session not found for ICE candidate");
                 }
@@ -215,21 +248,21 @@ public class SignalingHandler extends TextWebSocketHandler {
     /**
      * 연결 종료 처리
      */
-    public void stop(WebSocketSession session, Long roomId) {
-        LiveRoom room = rooms.get(roomId);
+    public void stop(WebSocketSession session, Long liveId) {
+        LiveRoom room = rooms.get(liveId);
         if (room == null) {
             return;
         }
-
-        if (session.equals(room.getHostSession())) {
+        boolean isHost = session.equals(room.getHostSession());
+        if (isHost) {
             // 호스트 종료
-            room.getParticipants().keySet().forEach(s -> {
+            room.getParticipants().keySet().forEach(participantSession -> {
                 JsonObject stopMsg = new JsonObject();
                 stopMsg.addProperty("type", "leaveParticipant");
-                sendMessage(s, stopMsg);
+                sendMessage(participantSession, stopMsg);
             });
             room.getPipeline().release();
-            rooms.remove(roomId);
+            rooms.remove(liveId);
         } else {
             // 참가자 종료
             UserSession ps = room.getParticipants().remove(session);
@@ -252,15 +285,19 @@ public class SignalingHandler extends TextWebSocketHandler {
 
     public void startAuction(WebSocketSession session, Long roomId, JsonObject jsonMessage) {
         LiveRoom room = rooms.get(roomId);
-        if (room == null || room.getHostSession() == null) {
-            JsonObject response = new JsonObject();
-            response.addProperty("type", "error");
-            response.addProperty("message", "No host available in room.");
+        boolean isHost = session.equals(room.getHostSession());
+        if (room == null) {
+            JsonObject response = createResponse("error", false, "라이브가 시작되지 않았습니다.");
+            sendMessage(session, response);
+            return;
+        } else if (!isHost) {
+            JsonObject response = createResponse("error", false, "호스트만 경매를 시작할 수 있습니다.");
             sendMessage(session, response);
             return;
         }
 
-        JsonObject result = bidHandler.startAuction(roomId, jsonMessage);
+        User user = getUserFromSession(session).getUser();
+        JsonObject result = bidHandler.startAuction(user.getId(), roomId, jsonMessage);
         sendMessage(session, result);       // 호스트에게 처리 정보 전달
         if (result.get("success").getAsBoolean()) {
             broadcastToParticipants(room, result);
@@ -269,15 +306,21 @@ public class SignalingHandler extends TextWebSocketHandler {
 
     public void stopAuction(WebSocketSession session, Long roomId, JsonObject jsonMessage) {
         LiveRoom room = rooms.get(roomId);
+        boolean isHost = session.equals(room.getHostSession());
         if (room == null || room.getHostSession() == null) {
             JsonObject response = new JsonObject();
             response.addProperty("type", "error");
             response.addProperty("message", "No host available in room.");
             sendMessage(session, response);
             return;
+        } else if (!isHost) {
+            JsonObject response = createResponse("error", false, "호스트만 경매를 종료할 수 있습니다.");
+            sendMessage(session, response);
+            return;
         }
 
-        JsonObject result = bidHandler.stopAuction(jsonMessage);
+        User user = getUserFromSession(session).getUser();
+        JsonObject result = bidHandler.stopAuction(user.getId(), jsonMessage);
         sendMessage(session, result);       // 호스트에게 처리 정보 전달
         if (result.get("success").getAsBoolean()) {
             broadcastToParticipants(room, result);      // 전체 참여자에게 정보 전달
@@ -294,7 +337,14 @@ public class SignalingHandler extends TextWebSocketHandler {
             return;
         }
 
-        JsonObject result = bidHandler.submitBid(jsonMessage);
+        User user = getUserFromSession(session).getUser();
+        if (user.getRole() == Role.ROLE_SELLER) {
+            JsonObject response = createResponse("error", false, "판매자는 경매에 참여할 수 없습니다.");
+            sendMessage(session, response);
+            return;
+        }
+
+        JsonObject result = bidHandler.submitBid(user, jsonMessage);
         sendMessage(session, result);   // 입찰자에게 입찰 처리 정보 전달
         if (result.get("success").getAsBoolean()) {
             sendMessage(room.getHostSession(), result); // 호스트에게 입찰 처리 정보 전달
@@ -346,13 +396,37 @@ public class SignalingHandler extends TextWebSocketHandler {
         // 호스트와 모든 참가자에게 전송
         sendMessage(room.getHostSession(), message);
         broadcastToParticipants(room, message);
-        
-        log.debug("입찰 상태 브로드캐스트 완료 - 룸 ID: {}, 경매 ID: {}", roomId, bidStatus.getAuctionId());
-    }
-    @Override
-    public void afterConnectionEstablished(WebSocketSession session) throws Exception {
-        log.debug("▶ WebSocket 연결 수립! sessionId={}", session.getId());
-        super.afterConnectionEstablished(session);
+
+        log.debug("입찰 상태 브로드캐스트 완료 - 룸 ID: {}, 경매 ID: {}", roomId,
+            bidStatus.getAuctionId());
     }
 
+    /**
+     * WebSocketSession에서 인증된 사용자 정보를 추출하는 헬퍼 메서드 RestController의 @AuthenticationPrincipal과 동일한 기능
+     * 제공
+     */
+    private FreshBidUserDetails getUserFromSession(WebSocketSession session) {
+        Object userDetails = session.getAttributes().get("userDetails");
+        if (userDetails instanceof FreshBidUserDetails) {
+            return (FreshBidUserDetails) userDetails;
+        }
+        log.warn("인증되지 않은 사용자의 요청 - 세션 ID: {}", session.getId());
+        return null;
+    }
+
+    /**
+     * 연결 설정 완료 후 사용자 인증 정보 확인
+     */
+    @Override
+    public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+        FreshBidUserDetails userDetails = getUserFromSession(session);
+        if (userDetails != null) {
+            log.info("WebSocket 연결 설정 완료 - 사용자: {}, 세션 ID: {}",
+                userDetails.getUsername(), session.getId());
+        } else {
+            log.warn("인증되지 않은 WebSocket 연결 시도 - 세션 ID: {}", session.getId());
+            session.close();
+        }
+        super.afterConnectionEstablished(session);
+    }
 }

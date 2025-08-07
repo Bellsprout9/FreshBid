@@ -33,15 +33,7 @@ public class BidServiceImpl implements BidService {
 
     @Override
     @Transactional
-    public void createBid(Long auctionId, Long userId, Long bidPrice) {
-        User user = userRepository.findById(userId).orElseThrow(() -> {
-                log.warn("존재하지 않는 사용자 - 사용자 ID: {}", userId);
-                return new NotFoundException("존재하지 않는 사용자입니다");
-            }
-        );
-        if (user.getRole() != Role.ROLE_CUSTOMER) {
-            throw new ForbiddenException("소비자가 아니므로 경매에 참여할 수 없습니다.");
-        }
+    public void createBid(Long auctionId, User user, Long bidPrice) {
         BidRequestDto bidRequestDto = new BidRequestDto(bidPrice);
         createBid(auctionId, user, bidRequestDto);
     }
