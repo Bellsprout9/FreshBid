@@ -59,6 +59,7 @@ interface ApiResponse {
 interface BidListItem {
 	userNickName: string;
 	bidPrice: number;
+	bidTime?: string;
 }
 
 const LiveParticipantView: React.FC = () => {
@@ -72,29 +73,55 @@ const LiveParticipantView: React.FC = () => {
 	const [bids, setBids] = useState<BidListItem[]>([]);
 	const [showModal, setShowModal] = useState<boolean>(false);
 
-	const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
-		roomId,
-		"participant",
-		(msg: BidStatusMessage & { bidListJson?: string }) => {
-			console.log("💰 BidStatusMessage 수신:", msg);
-			if (msg.type === "bidStatusUpdate") {
-				if (typeof msg.bidListJson === "string") {
-					try {
-						const bidList = JSON.parse(msg.bidListJson);
-						console.log("✅ bidListJson 파싱 성공:", bidList);
-						setBids(bidList);
-					} catch (e) {
-						console.error("❌ bidListJson 파싱 실패:", e);
-					}
-				} else if (Array.isArray(msg.bidList)) {
-					console.log("✅ bidList 직접 사용:", msg.bidList);
-					setBids(msg.bidList);
-				} else {
-					console.warn("⚠️ bidList가 없습니다:", msg);
-				}
+	const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant", (msg) => {
+		console.log("💰 WebSocket 메시지 수신:", msg);
+		if (msg.type === "bidStatusUpdate") {
+			if (Array.isArray(msg.bidList)) {
+				console.log("✅ bidList 직접 사용:", msg.bidList);
+				setBids(msg.bidList);
+			} else {
+				console.warn("⚠️ bidList가 없습니다:", msg);
 			}
+		} else if (msg.type === "startAuctionResult") {
+			console.log("🎯 [PARTICIPANT] 경매 시작 결과 수신:", msg);
+			if (msg.success) {
+				console.log("✅ [PARTICIPANT] 경매 시작 성공 - 알림 표시");
+				alert("경매가 시작되었습니다!");
+				// 라이브 데이터 새로고침
+				refreshLiveData();
+			} else {
+				console.log("❌ [PARTICIPANT] 경매 시작 실패:", msg.message);
+				alert("경매 시작에 실패했습니다: " + msg.message);
+			}
+		} else if (msg.type === "stopAuctionResult") {
+			console.log("🎯 [PARTICIPANT] 경매 종료 결과 수신:", msg);
+			if (msg.success) {
+				console.log("✅ [PARTICIPANT] 경매 종료 성공 - 알림 표시");
+				alert("경매가 종료되었습니다!");
+				// 라이브 데이터 새로고침
+				refreshLiveData();
+			} else {
+				console.log("❌ [PARTICIPANT] 경매 종료 실패:", msg.message);
+				alert("경매 종료에 실패했습니다: " + msg.message);
+			}
+		} else {
+			console.log("📝 [PARTICIPANT] 기타 메시지:", msg.type);
 		}
-	);
+	});
+
+	const refreshLiveData = () => {
+		setLoading(true);
+		axiosInstance
+			.get<ApiResponse>(`/auction/live/${roomId}`)
+			.then((response) => {
+				setLiveData(response.data.data);
+				setLoading(false);
+			})
+			.catch((err) => {
+				console.error("❌ 라이브 정보 새로고침 실패:", err);
+				setLoading(false);
+			});
+	};
 
 	useEffect(() => {
 		setLoading(true);
@@ -117,7 +144,14 @@ const LiveParticipantView: React.FC = () => {
 
 	const handleSubmitBid = (amount: number) => {
 		console.log("💰 입찰 전송: ", amount);
-		if (!currentAuction) return;
+		if (!currentAuction) {
+			alert("경매 정보를 찾을 수 없습니다.");
+			return;
+		}
+		if (currentAuction.status !== "IN_PROGRESS") {
+			alert("진행 중인 경매가 아닙니다.");
+			return;
+		}
 		sendMessage({
 			type: "submitBid",
 			roomId,
@@ -127,7 +161,7 @@ const LiveParticipantView: React.FC = () => {
 		});
 	};
 
-	const currentAuction = liveData?.auctions[0];
+	const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
 
 	const latestBidPrice = bids.length > 0 ? Math.max(...bids.map((b) => b.bidPrice)) : currentAuction?.startPrice ?? 0;
 

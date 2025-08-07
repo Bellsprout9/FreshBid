@@ -46,9 +46,16 @@ export interface BidStatusMessage {
 	bidList: {
 		userNickName: string;
 		bidPrice: number;
+		bidTime?: string;
 	}[];
 	currentHighestPrice: number;
 	auctionId: number;
+}
+
+interface AuctionResultMessage {
+	type: "startAuctionResult" | "stopAuctionResult";
+	success: boolean;
+	message: string;
 }
 
 interface ErrorMessage {
@@ -62,10 +69,15 @@ type WebSocketMessage =
 	| IceCandidateMessage
 	| NewParticipantArrivedMessage
 	| BidStatusMessage
+	| AuctionResultMessage
 	| ErrorMessage
 	| { type: string; [key: string]: unknown };
 
-export function useWebRTC(roomId: number, role: "host" | "participant", onBidUpdate?: (msg: BidStatusMessage) => void) {
+export function useWebRTC(
+	roomId: number,
+	role: "host" | "participant",
+	onMessage?: (msg: BidStatusMessage | AuctionResultMessage) => void
+) {
 	const answeredRef = useRef(false);
 	const wsRef = useRef<WebSocket | null>(null);
 	const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -244,31 +256,13 @@ export function useWebRTC(roomId: number, role: "host" | "participant", onBidUpd
 						}
 						break;
 
-					case "iceCandidate":
-						console.log(`🧊 [${role.toUpperCase()}] ICE Candidate 수신`);
-						if ("candidate" in data) {
-							const candidateData = data.candidate as RTCIceCandidateInit;
-							if (pcRef.current && pcRef.current.remoteDescription) {
-								await pcRef.current.addIceCandidate(new RTCIceCandidate(candidateData));
-								console.log(`✅ [${role.toUpperCase()}] ICE Candidate 추가 완료`);
-							} else {
-								pendingCandidatesRef.current.push(candidateData);
-								console.log(`⏳ [${role.toUpperCase()}] ICE Candidate 대기열에 추가`);
-							}
-						}
-						break;
-
-					case "newParticipantArrived":
-						console.log(`👤 [${role.toUpperCase()}] New participant:`, data.userId);
-						break;
-
 					case "bidStatusUpdate":
 						console.log(`💰 [${role.toUpperCase()}] Bid Status Update 수신`);
 						if ("bidListJson" in data && typeof data.bidListJson === "string") {
 							try {
 								const parsedList = JSON.parse(data.bidListJson);
 								console.log(`💰 [${role.toUpperCase()}] Bid List 파싱 성공:`, parsedList);
-								onBidUpdate?.({
+								onMessage?.({
 									type: "bidStatusUpdate",
 									bidList: parsedList,
 									currentHighestPrice: Number(data.currentHighestPrice),
@@ -280,6 +274,12 @@ export function useWebRTC(roomId: number, role: "host" | "participant", onBidUpd
 						} else {
 							console.warn(`⚠️ [${role.toUpperCase()}] bidStatusUpdate message is malformed:`, data);
 						}
+						break;
+
+					case "startAuctionResult":
+					case "stopAuctionResult":
+						console.log(`🎯 [${role.toUpperCase()}] Auction Result 수신:`, data);
+						onMessage?.(data as AuctionResultMessage);
 						break;
 
 					case "error":
