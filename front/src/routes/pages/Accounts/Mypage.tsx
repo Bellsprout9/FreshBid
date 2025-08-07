@@ -42,7 +42,7 @@ const MyPage = () => {
 			{/* 유저 프로필 */}
 			<div className="flex items-center justify-between mb-6">
 				<div className="flex items-center space-x-4">
-					<img src="/profile-user.png" alt="사용자 프로필" className="w-16 h-16 rounded-full object-cover" />
+					<img src="/default-profile.png" alt="사용자 프로필" className="w-16 h-16 rounded-full object-cover" />
 					<div>
 						<h2 className="text-xl font-bold text-gray-800">
 							{userInfo?.nickname || userInfo?.username || "사용자"}님
