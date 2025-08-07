@@ -28,12 +28,12 @@ public class Order {
     @Column(nullable = false, length = 10)
     private OrderStatus status;
 
-    @Column(name = "created_time", nullable = false, updatable = false)
-    private LocalDateTime createdTime;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     @PrePersist
     public void prePersist() {
-        this.createdTime = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now();
     }
 
     public enum OrderStatus {
