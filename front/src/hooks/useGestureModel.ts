@@ -176,13 +176,16 @@ export function useGestureModel(modelPath: string) {
 			try {
 				console.log("🎯 추론 실행 시작...");
 
-				// 🔥 landmarks가 있으면 마스킹, handBbox만 있으면 크롭, 둘 다 없으면 전체 이미지
-				const tensor =
-					landmarks && handBbox
-						? await preprocessHandImageWithMask(imageData, handBbox, landmarks, ortRef.current)
-						: handBbox
-						? await preprocessHandImage(imageData, handBbox, ortRef.current)
-						: await preprocessImage(imageData, ortRef.current);
+				// 직접 imageData를 텐서로 변환
+				const { width, height, data } = imageData;
+				const total = width * height;
+				const inputTensor = new Float32Array(3 * total);
+				for (let i = 0; i < total; i++) {
+					inputTensor[i] = data[i * 4] / 255; // R
+					inputTensor[total + i] = data[i * 4 + 1] / 255; // G
+					inputTensor[2 * total + i] = data[i * 4 + 2] / 255; // B
+				}
+				const tensor = new ortRef.current.Tensor("float32", inputTensor, [1, 3, height, width]);
 
 				const inputName = sessionRef.current.inputNames[0];
 				const feeds = { [inputName]: tensor };
@@ -213,158 +216,6 @@ export function useGestureModel(modelPath: string) {
 		hasOrt: !!ortRef.current,
 	};
 }
-// 🔥 손 영역 마스킹이 적용된 전처리 함수
-async function preprocessHandImageWithMask(imageData: ImageData, bbox: HandBoundingBox, landmarks: any[], ort: any) {
-	try {
-		console.log("✂️ 손 영역 마스킹 시작:", bbox);
-
-		// 원본 이미지를 캔버스에 그리기
-		const sourceCanvas = document.createElement("canvas");
-		const sourceCtx = sourceCanvas.getContext("2d")!;
-		sourceCanvas.width = imageData.width;
-		sourceCanvas.height = imageData.height;
-		sourceCtx.putImageData(imageData, 0, 0);
-
-		// 손 영역 크롭
-		const handWidth = Math.max(1, bbox.x2 - bbox.x1);
-		const handHeight = Math.max(1, bbox.y2 - bbox.y1);
-
-		const cropCanvas = document.createElement("canvas");
-		const cropCtx = cropCanvas.getContext("2d")!;
-		cropCanvas.width = handWidth;
-		cropCanvas.height = handHeight;
-
-		cropCtx.drawImage(sourceCanvas, bbox.x1, bbox.y1, handWidth, handHeight, 0, 0, handWidth, handHeight);
-
-		// 🔥 손 마스크 생성
-		const maskCanvas = document.createElement("canvas");
-		const maskCtx = maskCanvas.getContext("2d")!;
-		maskCanvas.width = handWidth;
-		maskCanvas.height = handHeight;
-
-		// 배경을 검은색으로 채우기
-		maskCtx.fillStyle = "black";
-		maskCtx.fillRect(0, 0, handWidth, handHeight);
-
-		// 손 영역을 흰색으로 채우기
-		maskCtx.fillStyle = "white";
-		maskCtx.beginPath();
-
-		// MediaPipe landmarks로 손 모양 그리기
-		const relativePoints = landmarks.map((lm) => [lm.x * imageData.width - bbox.x1, lm.y * imageData.height - bbox.y1]);
-
-		// 첫 번째 점으로 이동
-		if (relativePoints.length > 0) {
-			maskCtx.moveTo(relativePoints[0][0], relativePoints[0][1]);
-			// 모든 점을 연결하여 손 모양 그리기
-			for (let i = 1; i < relativePoints.length; i++) {
-				maskCtx.lineTo(relativePoints[i][0], relativePoints[i][1]);
-			}
-			maskCtx.closePath();
-			maskCtx.fill();
-		}
-
-		// 🔥 마스킹된 이미지 생성
-		const maskedCanvas = document.createElement("canvas");
-		const maskedCtx = maskedCanvas.getContext("2d")!;
-		maskedCanvas.width = handWidth;
-		maskedCanvas.height = handHeight;
-
-		// 원본 이미지 그리기
-		maskedCtx.drawImage(cropCanvas, 0, 0);
-
-		// 마스크 적용
-		maskedCtx.globalCompositeOperation = "destination-in";
-		maskedCtx.drawImage(maskCanvas, 0, 0);
-
-		// 640x640으로 리사이즈
-		const finalCanvas = document.createElement("canvas");
-		const finalCtx = finalCanvas.getContext("2d")!;
-		finalCanvas.width = 640;
-		finalCanvas.height = 640;
-
-		// 배경을 검은색으로 채우기
-		finalCtx.fillStyle = "black";
-		finalCtx.fillRect(0, 0, 640, 640);
-
-		// 마스킹된 손 이미지를 그리기
-		finalCtx.drawImage(maskedCanvas, 0, 0, handWidth, handHeight, 0, 0, 640, 640);
-
-		const resizedImageData = finalCtx.getImageData(0, 0, 640, 640);
-
-		// RGB 채널별로 정규화
-		const input = new Float32Array(3 * 640 * 640);
-		for (let i = 0; i < 640 * 640; i++) {
-			input[i] = resizedImageData.data[i * 4] / 255.0; // R
-			input[640 * 640 + i] = resizedImageData.data[i * 4 + 1] / 255.0; // G
-			input[2 * 640 * 640 + i] = resizedImageData.data[i * 4 + 2] / 255.0; // B
-		}
-
-		console.log("✅ 손 영역 마스킹 완료");
-		return new ort.Tensor("float32", input, [1, 3, 640, 640]);
-	} catch (error) {
-		console.error("❌ 손 영역 마스킹 오류:", error);
-		throw error;
-	}
-}
-
-// 🔥 간단한 convex hull 계산 함수
-function calculateConvexHull(points: number[][]): number[][] {
-	// Graham scan 알고리즘의 단순화된 버전
-	if (points.length < 3) return points;
-
-	// 가장 아래쪽 점 찾기
-	let bottom = 0;
-	for (let i = 1; i < points.length; i++) {
-		if (points[i][1] > points[bottom][1] || (points[i][1] === points[bottom][1] && points[i][0] < points[bottom][0])) {
-			bottom = i;
-		}
-	}
-
-	// 각도순으로 정렬 (간단한 버전)
-	const center = points[bottom];
-	const sorted = points
-		.filter((_, i) => i !== bottom)
-		.sort((a, b) => {
-			const angleA = Math.atan2(a[1] - center[1], a[0] - center[0]);
-			const angleB = Math.atan2(b[1] - center[1], b[0] - center[0]);
-			return angleA - angleB;
-		});
-
-	return [center, ...sorted];
-}
-
-// 기존 전체 이미지 전처리 함수
-async function preprocessImage(imageData: ImageData, ort: any) {
-	try {
-		const { width, height } = imageData;
-		const canvas = document.createElement("canvas");
-		const ctx = canvas.getContext("2d")!;
-		canvas.width = 640;
-		canvas.height = 640;
-
-		const tempCanvas = document.createElement("canvas");
-		const tempCtx = tempCanvas.getContext("2d")!;
-		tempCanvas.width = width;
-		tempCanvas.height = height;
-		tempCtx.putImageData(imageData, 0, 0);
-
-		ctx.drawImage(tempCanvas, 0, 0, width, height, 0, 0, 640, 640);
-		const resizedImageData = ctx.getImageData(0, 0, 640, 640);
-
-		const input = new Float32Array(3 * 640 * 640);
-		for (let i = 0; i < 640 * 640; i++) {
-			input[i] = resizedImageData.data[i * 4] / 255.0; // R
-			input[640 * 640 + i] = resizedImageData.data[i * 4 + 1] / 255.0; // G
-			input[2 * 640 * 640 + i] = resizedImageData.data[i * 4 + 2] / 255.0; // B
-		}
-
-		return new ort.Tensor("float32", input, [1, 3, 640, 640]);
-	} catch (error) {
-		console.error("❌ 전체 이미지 전처리 오류:", error);
-		throw error;
-	}
-}
 
 function postprocess(output: Float32Array, outputShape: number[]): GestureResult[] {
 	console.log("📐 출력 형태:", outputShape);
@@ -382,10 +233,10 @@ function postprocess(output: Float32Array, outputShape: number[]): GestureResult
 
 		// 픽셀 단위면 정규화
 		if (centerX > 1 || centerY > 1) {
-			centerX /= 640;
-			centerY /= 640;
-			width /= 640;
-			height /= 640;
+			centerX /= 160;
+			centerY /= 160;
+			width /= 160;
+			height /= 160;
 		}
 
 		const classProbs: number[] = [];

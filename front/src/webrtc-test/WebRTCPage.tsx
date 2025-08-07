@@ -24,6 +24,35 @@ const ICE_SERVERS: RTCIceServer[] = [
 	},
 ];
 
+const ImageDataDebug: React.FC<{ imageData: ImageData | null }> = ({ imageData }) => {
+	const debugCanvasRef = useRef<HTMLCanvasElement>(null);
+
+	useEffect(() => {
+		if (imageData && debugCanvasRef.current) {
+			const ctx = debugCanvasRef.current.getContext("2d");
+			debugCanvasRef.current.width = imageData.width;
+			debugCanvasRef.current.height = imageData.height;
+			ctx?.putImageData(imageData, 0, 0);
+		}
+	}, [imageData]);
+
+	return (
+		<canvas
+			ref={debugCanvasRef}
+			style={{
+				position: "absolute",
+				bottom: 10,
+				right: 10,
+				width: 160,
+				height: 160,
+				border: "2px solid #f00",
+				zIndex: 1000,
+				backgroundColor: "transparent",
+			}}
+		/>
+	);
+};
+
 const WebRTCParticipantView: React.FC = () => {
 	const { id } = useParams();
 	const roomId = Number(id);
@@ -39,6 +68,8 @@ const WebRTCParticipantView: React.FC = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const cameraRef = useRef<Camera | null>(null);
 	const handsRef = useRef<Hands | null>(null);
+
+	const [debugImageData, setDebugImageData] = useState<ImageData | null>(null);
 
 	const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
@@ -142,58 +173,69 @@ const WebRTCParticipantView: React.FC = () => {
 			cameraRef.current.start();
 		}
 	};
-	// WebRTCPage.tsx의 onHandsResults 함수 수정
-	const onHandsResults = (results: Results) => {
-		const canvas = canvasRef.current;
+	const onHandsResults = async (results: Results) => {
 		const video = localVideoRef.current;
-		if (!canvas || !video) return;
+		const canvas = canvasRef.current;
+		if (!video || !canvas || !results.multiHandLandmarks?.length) return;
 
-		const ctx = canvas.getContext("2d", { willReadFrequently: true });
-		if (!ctx) return;
-
+		const ctx = canvas.getContext("2d")!;
 		canvas.width = video.videoWidth;
 		canvas.height = video.videoHeight;
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+		// 첫 번째 손만 처리
+		const landmarks = results.multiHandLandmarks[0];
+		const xs = landmarks.map((lm) => lm.x * canvas.width);
+		const ys = landmarks.map((lm) => lm.y * canvas.height);
 		const PADDING = 30;
+		const x1 = Math.max(0, Math.min(...xs) - PADDING);
+		const y1 = Math.max(0, Math.min(...ys) - PADDING);
+		const x2 = Math.min(canvas.width, Math.max(...xs) + PADDING);
+		const y2 = Math.min(canvas.height, Math.max(...ys) + PADDING);
+		const w = x2 - x1,
+			h = y2 - y1;
 
-		if (results.multiHandLandmarks) {
-			for (let i = 0; i < results.multiHandLandmarks.length; i++) {
-				const landmarks = results.multiHandLandmarks[i];
+		// 1) 오프스크린 캔버스에 비디오 원본 그리기
+		const offscreen = document.createElement("canvas");
+		offscreen.width = video.videoWidth;
+		offscreen.height = video.videoHeight;
+		const offCtx = offscreen.getContext("2d")!;
+		offCtx.drawImage(video, 0, 0, offscreen.width, offscreen.height);
 
-				drawConnectors(ctx, landmarks, HAND_CONNECTIONS, { color: "#00FF00", lineWidth: 4 });
-				drawLandmarks(ctx, landmarks, { color: "#FF0000", lineWidth: 2 });
+		// 2) 바운딩박스 영역만 crop
+		const cropData = offCtx.getImageData(x1, y1, w, h);
 
-				const xs = landmarks.map((lm) => lm.x * canvas.width);
-				const ys = landmarks.map((lm) => lm.y * canvas.height);
-				const minX = Math.max(0, Math.min(...xs) - PADDING);
-				const maxX = Math.min(canvas.width, Math.max(...xs) + PADDING);
-				const minY = Math.max(0, Math.min(...ys) - PADDING);
-				const maxY = Math.min(canvas.height, Math.max(...ys) + PADDING);
+		// 3) 160×160으로 리사이즈된 캔버스 생성
+		const resizeCanvas = document.createElement("canvas");
+		resizeCanvas.width = 160;
+		resizeCanvas.height = 160;
+		const resizeCtx = resizeCanvas.getContext("2d")!;
+		// 먼저 crop 이미지를 작은 캔버스에 그린 뒤
+		const tempCanvas = document.createElement("canvas");
+		tempCanvas.width = w;
+		tempCanvas.height = h;
+		const tempCtx = tempCanvas.getContext("2d")!;
+		tempCtx.putImageData(cropData, 0, 0);
+		// 리사이즈
+		resizeCtx.drawImage(tempCanvas, 0, 0, w, h, 0, 0, 160, 160);
 
-				ctx.strokeStyle = "#0000FF";
-				ctx.lineWidth = 4;
-				ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
+		// 4) 최종 ImageData 추출해서 infer에 전달
+		const imageData = resizeCtx.getImageData(0, 0, 160, 160);
+		setDebugImageData(imageData);
+		const detections = await infer(imageData, { x1, y1, x2, y2 }, landmarks);
 
-				const fullImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-				const handBbox = { x1: minX, y1: minY, x2: maxX, y2: maxY };
+		// 화면에 오버레이
+		ctx.strokeStyle = "#0000FF";
+		ctx.lineWidth = 4;
+		ctx.strokeRect(x1, y1, w, h);
+		drawConnectors(ctx, landmarks, HAND_CONNECTIONS, { color: "#00FF00", lineWidth: 4 });
+		drawLandmarks(ctx, landmarks, { color: "#FF0000", lineWidth: 2 });
 
-				// 🔥 올바른 infer 함수 호출 (landmarks 포함)
-				infer(fullImageData, handBbox, landmarks)
-					.then((results) => {
-						console.log("🎯 마스킹된 제스처 인식 결과:", results);
-
-						if (results.length > 0) {
-							const bestResult = results[0];
-							ctx.fillStyle = "#FF0000";
-							ctx.font = "24px Arial";
-							ctx.fillText(`${bestResult.className}: ${(bestResult.confidence * 100).toFixed(1)}%`, minX, minY - 10);
-						}
-					})
-					.catch((error) => {
-						console.error("❌ 제스처 인식 오류:", error);
-					});
-			}
+		if (detections.length) {
+			const best = detections[0];
+			ctx.fillStyle = "#FF0000";
+			ctx.font = "24px Arial";
+			ctx.fillText(`${best.className}: ${(best.confidence * 100).toFixed(1)}%`, x1, y1 - 10);
 		}
 	};
 
@@ -338,6 +380,7 @@ const WebRTCParticipantView: React.FC = () => {
 						/>
 					</div>
 				)}
+				<ImageDataDebug imageData={debugImageData} />
 
 				{role === "host" && (
 					<div>
