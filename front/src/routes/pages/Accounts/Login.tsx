@@ -30,12 +30,6 @@ const Login = () => {
 			return;
 		}
 
-		const passwordRegEx = /^[A-Za-z0-9]{8,20}$/;
-		if (password.match(passwordRegEx) === null) {
-			setError("비밀번호는 영문 또는 숫자 8자 이상 20자 이하로 입력해 주세요.");
-			return;
-		}
-
 		// axios로 API 서버에 로그인 POST 요청 보내기
 		axiosInstance
 			.post("auth/login", {
@@ -45,6 +39,7 @@ const Login = () => {
 			.then((res) => {
 				if (res.status === 200) {
 					setError("");
+					console.log(res)
 					const accessToken = res.headers.authorization;
 					if (accessToken && accessToken.startsWith("Bearer ")) {
 						const token = accessToken.split(" ")[1];
@@ -64,6 +59,7 @@ const Login = () => {
 
 	const handleSocialLogin = (provider: "google" | "kakao") => {
 		console.log(`${provider} 로그인 버튼 클릭됨`);
+		setError("소셜 로그인 기능은 현재 준비중입니다.");
 		// 소셜 로그인 기능은 추후 구현 예정
 	};
 
