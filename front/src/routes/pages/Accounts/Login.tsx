@@ -30,11 +30,11 @@ const Login = () => {
 			return;
 		}
 
-		const passwordRegEx = /^[A-Za-z0-9]{8,20}$/;
-		if (password.match(passwordRegEx) === null) {
-			setError("비밀번호는 영문 또는 숫자 8자 이상 20자 이하로 입력해 주세요.");
-			return;
-		}
+		// const passwordRegEx = /^[A-Za-z0-9]{8,20}$/;
+		// if (password.match(passwordRegEx) === null) {
+		// 	setError("비밀번호는 영문 또는 숫자 8자 이상 20자 이하로 입력해 주세요.");
+		// 	return;
+		// }
 
 		// axios로 API 서버에 로그인 POST 요청 보내기
 		axiosInstance
