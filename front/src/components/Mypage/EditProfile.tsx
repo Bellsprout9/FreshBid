@@ -22,7 +22,7 @@ const EditProfile = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const res = await axios.get<UserProfile>("/api/user/profile", {
+        const res = await axios.get<UserProfile>("/user/profile", {
           headers: {
             Authorization: `Bearer ${token}`,
           },
