@@ -2,3 +2,8 @@
 .vscode/
 
 nginx/*.conf
+
+.claude/
+
+back/.claude/
+back/claude/
