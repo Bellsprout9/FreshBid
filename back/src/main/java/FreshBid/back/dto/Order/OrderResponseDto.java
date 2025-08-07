@@ -32,7 +32,7 @@ public class OrderResponseDto {
                 .auctionHistoryId(order.getAuctionHistory().getId())
                 .sellerId(order.getSeller().getId()) // ✅ 이 줄 추가
                 .status(order.getStatus().name())
-                .createdTime(order.getCreatedTime())
+                .createdTime(order.getCreatedAt())
                 .build();
     }
 }
