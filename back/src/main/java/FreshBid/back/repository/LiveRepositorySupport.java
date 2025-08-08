@@ -110,14 +110,14 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         return new PageImpl<>(lives, pageable, count);
     }
 
-    private BooleanBuilder filterLiveStatus(LiveStatus status) {
+    private BooleanBuilder filterLiveStatus(Live.LiveStatus status) {
         BooleanBuilder builder = new BooleanBuilder();
         if(status == null) return builder;
         LocalDateTime now = LocalDateTime.now();
 
-        if(status == LiveStatus.SCHEDULED) {
+        if(status == Live.LiveStatus.SCHEDULED) {
             builder.and(live.startDate.after(now));
-        } else if(status == LiveStatus.EXPIRED) {
+        } else if(status == Live.LiveStatus.ENDED) {
             builder.and(live.endDate.before(now));
         } else {
             builder.and(live.startDate.before(now))
