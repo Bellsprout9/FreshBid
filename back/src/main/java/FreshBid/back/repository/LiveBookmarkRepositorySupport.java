@@ -29,7 +29,7 @@ public class LiveBookmarkRepositorySupport extends QuerydslRepositorySupport {
                         liveBookmark.live.title,
                         liveBookmark.live.startDate,
                         liveBookmark.live.endDate,
-                        liveBookmark.live.status
+                        liveBookmark.live.status.stringValue()
                 ))
                 .from(liveBookmark)
                 .leftJoin(liveBookmark.live, live)

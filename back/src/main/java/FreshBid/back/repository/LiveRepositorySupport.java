@@ -92,7 +92,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         List<LiveBasicResponseDto> lives = queryFactory
                 .select(Projections.fields(LiveBasicResponseDto.class,
-                        live.id,live.title,live.startDate,live.endDate, live.status
+                        live.id,live.title,live.startDate,live.endDate, live.status.stringValue()
                         ))
                 .from(live)
                 .where(filterLiveStatus(filterRequest.getStatus())
