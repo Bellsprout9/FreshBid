@@ -24,7 +24,6 @@ services:
     ports:
       - "10080:80"
     networks:
-      - flask_network
       - freshbid_network
 
   nginx:
@@ -48,6 +47,7 @@ services:
       - jenkins_network
       - portainer_network
       - minio_network
+      - flask_network
 
   certbot:
     image: certbot/certbot
