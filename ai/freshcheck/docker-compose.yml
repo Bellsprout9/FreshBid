@@ -11,3 +11,9 @@ services:
       - FLASK_ENV=development
       - FLASK_DEBUG=1
     restart: unless-stopped
+    networks:
+      - flask_network
+networks:
+  flask_network:
+    name: flask_network
+    driver: bridge
