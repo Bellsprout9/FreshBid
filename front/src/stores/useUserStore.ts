@@ -4,7 +4,9 @@ import { persist } from 'zustand/middleware'
 interface UserState {
   accessToken: string | null
   isLoggedIn: boolean
+  username: string | null
   login: (token: string) => void
+  updateUser: (name: string) => void
   logout: () => void
 }
 
@@ -13,16 +15,22 @@ export const useUserStore = create<UserState>()(
     (set) => ({
       accessToken: null,
       isLoggedIn: false,
+      username: null,
       login: (token) => {
         set({
           accessToken: token,
           isLoggedIn: true,
         })
       },
+      updateUser: (name) => {
+        set({
+          username: name,
+        })
+      },
       logout: () => {
         set({
           accessToken: null,
-
+          username: null,
           isLoggedIn: false,
         })
       },
@@ -32,6 +40,7 @@ export const useUserStore = create<UserState>()(
       partialize: (state) => ({
         accessToken: state.accessToken,
         isLoggedIn: state.isLoggedIn,
+        username: state.username,
       }),
     }
   )
