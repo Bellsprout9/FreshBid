@@ -346,15 +346,6 @@ const LiveParticipantView: React.FC = () => {
 			</div>
 
 			<div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-				<BidList bids={bids} />
-
-				{liveData && (
-					<div>
-						<h4 className="text-lg font-bold mb-2">경매 리스트</h4>
-						<AuctionList auctions={liveData.auctions} />
-					</div>
-				)}
-
 				<div>
 					<h4 className="mb-2 text-base font-bold">내 화면</h4>
 					<div className="relative">
@@ -371,6 +362,15 @@ const LiveParticipantView: React.FC = () => {
 						<canvas ref={canvasRef} className="absolute top-0 left-0 w-full h-full pointer-events-none rounded-lg" />
 					</div>
 				</div>
+
+				<BidList bids={bids} />
+
+				{liveData && (
+					<div>
+						<h4 className="text-lg font-bold mb-2">경매 리스트</h4>
+						<AuctionList auctions={liveData.auctions} />
+					</div>
+				)}
 			</div>
 
 			{showModal && currentAuction && (
