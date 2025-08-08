@@ -134,7 +134,7 @@ export function useGestureModel(modelPath: string) {
 	}, [modelPath]);
 
 	const infer = useCallback(
-		async (imageData: ImageData, handBbox?: HandBoundingBox, landmarks?: any[]): Promise<GestureResult[]> => {
+		async (imageData: ImageData, _handBbox?: HandBoundingBox, _landmarks?: any[]): Promise<GestureResult[]> => {
 			// 🔥 이미 추론 중이면 스킵
 			if (isInferringRef.current) {
 				return [];
@@ -189,7 +189,7 @@ export function useGestureModel(modelPath: string) {
 }
 
 function postprocess(data: Float32Array, dims: number[]): GestureResult[] {
-	const [batch, numFeatures, numBoxes] = dims;
+	const [, numFeatures, numBoxes] = dims;
 	const confThreshold = 0.1;
 	const numClasses = numFeatures - 4;
 	const detections: { classId: number; confidence: number; bbox: number[] }[] = [];

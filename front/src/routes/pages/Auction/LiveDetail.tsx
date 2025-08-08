@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../../../api/axiosInstance'
 import AuctionCard from '../../../components/Auction/AuctionCard'
-import LiveAuctionCard from '../../../components/Live/LiveAuctionCard'
 import CountDownButton from '../../../components/Auction/CountDownButton'
 import dayjs from 'dayjs'
 
