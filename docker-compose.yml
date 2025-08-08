@@ -14,7 +14,6 @@ services:
       - freshbid_network
       - redis_network
       - kms_network
-      - flask_network
     environment:
       TZ: Asia/Seoul
 
@@ -25,6 +24,7 @@ services:
     ports:
       - "10080:80"
     networks:
+      - flask_network
       - freshbid_network
 
   nginx:
