@@ -168,8 +168,8 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         }
 
         // 라이브 상태 필터
-        if (searchRequest.getLiveStatus() != null) {
-            builder.and(live.status.eq(searchRequest.getLiveStatus()));
+        if (searchRequest.getStatus() != null) {
+            builder.and(live.status.eq(searchRequest.getStatus()));
         }
 
         return builder;

@@ -24,5 +24,5 @@ public class LiveUpdateRequestDto {
 
     @Schema(description = "라이브 상태 필터", example = "SCHEDULED",
         allowableValues = {"SCHEDULED", "IN_PROGRESS", "ENDED"})
-    private LiveStatus liveStatus;
+    private LiveStatus status;
 }

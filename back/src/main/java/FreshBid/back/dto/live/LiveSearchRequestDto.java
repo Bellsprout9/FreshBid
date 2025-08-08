@@ -47,7 +47,7 @@ public class LiveSearchRequestDto {
 
     @Schema(description = "라이브 상태 필터", example = "SCHEDULED",
         allowableValues = {"SCHEDULED", "IN_PROGRESS", "ENDED"})
-    private LiveStatus liveStatus;
+    private LiveStatus status;
 
     @Schema(description = "정렬 기준", example = "startDate", allowableValues = {"startDate", "endDate",
         "title"})
