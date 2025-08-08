@@ -18,6 +18,7 @@ import FreshBid.back.repository.AuctionRepositorySupport;
 import FreshBid.back.repository.OrderRepository;
 import FreshBid.back.repository.OrderRepositorySupport;
 import FreshBid.back.repository.UserRepository;
+import FreshBid.back.service.EmailService;
 import FreshBid.back.service.OrderService;
 import java.util.Arrays;
 import java.util.List;
@@ -39,6 +40,7 @@ public class OrderServiceImpl implements OrderService {
     private final AuctionRepositorySupport auctionRepositorySupport;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final EmailService emailService;
 
     @Override
     @Transactional
@@ -209,7 +211,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public AuctionHistory processNextBidder(Long auctionId) {
+    public Optional<AuctionHistory> processNextBidder(Long auctionId) {
         log.info("차순위 입찰자 처리 시작 - Auction ID: {}", auctionId);
 
         // 1. 차순위 입찰자 조회 (가격 내림차순, 시간 오름차순)
@@ -226,14 +228,13 @@ public class OrderServiceImpl implements OrderService {
                 throw new NotFoundException("경매를 찾을 수 없습니다: " + auctionId);
             }
 
-            // TODO: 유찰 이메일 발송 로직 구현
             User seller = auction.getProduct().getUser();
 
-            // 실제 이메일 발송은 여기서 구현
-            // 예: emailService.sendEmail(user.getEmail(), templateName);
+            emailService.sendEmail(seller.getEmail(), "유찰 안내", "차순위 입찰자가 없어 경매가 유찰되었습니다.");
 
             log.debug("유찰 이메일 발송 완료 - Seller ID: {}", seller.getId());
 
+            return Optional.empty(); // 차순위 입찰자가 없으므로 empty 반환
         }
 
         // 2. 차순위 입찰자 선택
@@ -246,33 +247,9 @@ public class OrderServiceImpl implements OrderService {
         auctionHistoryRepository.save(nextBidder);
 
         log.debug("차순위 입찰자 낙찰 처리 완료 - User ID: {}", nextBidder.getUserId());
-        return nextBidder;
+        return Optional.of(nextBidder);
     }
 
-    @Override
-    public boolean sendEmail(User user, Order order) {
-        log.debug("이메일 발송 시작 - User ID: {}, Order ID: {}, Status: {}",
-            user.getId(), order.getId(), order.getStatus());
-
-        try {
-            // TODO: 실제 이메일 발송 로직 구현
-            // 상태별 템플릿 선택 및 발송
-
-            String templateName = getEmailTemplate(order.getStatus());
-            log.debug("이메일 템플릿 선택 - Template: {}", templateName);
-
-            // 실제 이메일 발송은 여기서 구현
-            // 예: emailService.sendEmail(user.getEmail(), templateName, order);
-
-            log.debug("이메일 발송 완료 - User ID: {}, Template: {}", user.getId(), templateName);
-            return true;
-
-        } catch (Exception e) {
-            // 이메일 발송 실패는 롤백하지 않음
-            log.error("이메일 발송 실패 - User ID: {}, Order ID: {}", user.getId(), order.getId(), e);
-            return false;
-        }
-    }
 
     private void validateOrderAccess(User user, Order order) {
         log.debug("주문 접근 권한 검증 시작 - User ID: {}, Order ID: {}", user.getId(), order.getId());
@@ -336,16 +313,6 @@ public class OrderServiceImpl implements OrderService {
         log.debug("주문 상태 변경 이벤트 발행 완료 - Order ID: {}", order.getId());
     }
 
-    private String getEmailTemplate(OrderStatus status) {
-        return switch (status) {
-            case WAITING -> "order-created";
-            case CANCELLED -> "order-cancelled";
-            case REFUNDED -> "order-refunded";
-            case SHIPPED -> "order-shipped";
-            case COMPLETED -> "order-completed";
-            default -> "order-status-changed";
-        };
-    }
 
     // SonarLint 경고 해결을 위한 private 헬퍼 메서드들 (중첩 Transaction 혹은 Self-Injection 우회)
     private List<OrderResponseDto> findOrdersByCustomerId(Long customerId) {
