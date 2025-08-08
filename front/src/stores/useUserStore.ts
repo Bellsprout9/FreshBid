@@ -1,24 +1,40 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+interface LoginResponse {
+  accessToken: string
+  role: string
+  username: string
+  nickname: string
+  profileImage: string | null
+}
 interface UserState {
   accessToken: string | null
-  isLoggedIn: boolean
+  role: string | null
   username: string | null
-  login: (token: string) => void
-  updateUser: (name: string) => void
+  nickname: string | null
+  profileImage: string | null
+  isLoggedIn: boolean
+  login: (response: LoginResponse) => void
   logout: () => void
 }
 
 export const useUserStore = create<UserState>()(
-  persist(
+  persist<UserState>(
     (set) => ({
       accessToken: null,
-      isLoggedIn: false,
+      role: null,
       username: null,
-      login: (token) => {
+      nickname: null,
+      profileImage: null,
+      isLoggedIn: false,
+      login: (res) => {
         set({
-          accessToken: token,
+          accessToken: res.accessToken,
+          role: res.role,
+          username: res.username,
+          nickname: res.nickname,
+          profileImage: res.profileImage,
           isLoggedIn: true,
         })
       },
@@ -30,18 +46,24 @@ export const useUserStore = create<UserState>()(
       logout: () => {
         set({
           accessToken: null,
+          role: null,
           username: null,
+          nickname: null,
+          profileImage: null,
           isLoggedIn: false,
         })
       },
     }),
     {
-      name: 'user-storage', // localStorage에 저장되는 키 이름
+      name: 'user-storage',
       partialize: (state) => ({
         accessToken: state.accessToken,
-        isLoggedIn: state.isLoggedIn,
+        role: state.role,
         username: state.username,
-      }),
+        nickname: state.nickname,
+        profileImage: state.profileImage,
+        isLoggedIn: state.isLoggedIn,
+      } as Partial<UserState>),
     }
   )
 )

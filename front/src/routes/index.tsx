@@ -33,6 +33,10 @@ const router = createBrowserRouter([
 				element: <Category />,
 			},
 			{
+				path: "/auction/category",
+				element: <Category />,
+			},
+			{
 				path: "/chart",
 				element: <Chart />,
 			},
