@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import axiosInstance from "../../../api/axiosInstance";
 import LiveCard from "../../../components/Auction/LiveCard";
 import SearchBar from "../../../components/Auction/SearchBar";
+import { useSearchParams } from "react-router-dom";
 
 type AuctionStatus = "scheduled" | "active" | "closed" | "failed";
 
@@ -61,13 +62,30 @@ export default function CategoryLiveView() {
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(9);
+  const [searchParams] = useSearchParams();
+
+  // 페이지 이동 시 스크롤을 맨 위로 이동
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  // URL 파라미터에서 카테고리 ID 가져오기
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    if (categoryParam) {
+      const categoryId = parseInt(categoryParam);
+      if (majorCategories.some(cat => cat.id === categoryId)) {
+        setSelectedCategory(categoryId);
+      }
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const now = new Date();
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(now.getMonth() - 1);
 
-    const params: Record<string, any> = {
+    const params: Record<string, string | number> = {
       page: 0,
       size: 30,
       startDateFrom: getDateISOString(oneMonthAgo),
