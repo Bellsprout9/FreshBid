@@ -241,10 +241,14 @@ const LiveHostView: React.FC = () => {
     canvas.height = localVideoRef.current.videoHeight;
     
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
     ctx.drawImage(localVideoRef.current, 0, 0, canvas.width, canvas.height);
 
     // Blob 형태로 변환 (image/jpeg or image/png 가능)
     canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      
       const formData = new FormData();
       formData.append('image', blob, 'capture.jpg');
 

@@ -3,6 +3,7 @@ package FreshBid.back.controller.impl;
 import FreshBid.back.controller.AuthController;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.LoginRequestDto;
+import FreshBid.back.dto.user.LoginResponseDto;
 import FreshBid.back.dto.user.SignupRequestDto;
 import FreshBid.back.service.AuthService;
 import jakarta.validation.Valid;
@@ -29,7 +30,7 @@ public class AuthControllerImpl implements AuthController {
     private final AuthService authService;
 
     @PostMapping("/signup")
-    public ResponseEntity<?> signup(@Valid @RequestBody SignupRequestDto requestDto) {
+    public ResponseEntity<?> signup(@RequestBody SignupRequestDto requestDto) {
 
         log.info("회원가입 요청 - 요청 아이디 : {}", requestDto.getUsername());
 
@@ -42,11 +43,11 @@ public class AuthControllerImpl implements AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDto requestDto) {
-        Map<String, String> tokens = authService.login(requestDto);
-        String accessToken = tokens.get("AccessToken");
-        String refreshToken = tokens.get("RefreshToken");
-
         log.info("로그인 요청 - 요청 아이디 : {}", requestDto.getUsername());
+
+        LoginResponseDto loginResponse = authService.login(requestDto);
+        String accessToken = loginResponse.getAccessToken();
+        String refreshToken = loginResponse.getRefreshToken();
 
         // AccessToken은 HTTP Header에 담아 전송.
         HttpHeaders httpHeaders = new HttpHeaders();
@@ -63,6 +64,12 @@ public class AuthControllerImpl implements AuthController {
         httpHeaders.add(HttpHeaders.SET_COOKIE, refreshCookie.toString());
 
         // return -> Server에서 Client로 데이터를 전송.
-        return ResponseEntity.ok().headers(httpHeaders).build();
+        CommonResponse<LoginResponseDto> response
+                = CommonResponse.<LoginResponseDto>builder()
+                .success(true)
+                .message("로그인에 성공했습니다")
+                .data(loginResponse)
+                .build();
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 }

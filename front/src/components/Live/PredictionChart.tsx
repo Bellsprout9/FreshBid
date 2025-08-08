@@ -8,8 +8,6 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  Area,
-  AreaChart,
 } from 'recharts';
 import { 
   getAvailableItems, 
@@ -20,7 +18,6 @@ import {
 } from '../../data/chartDataManager';
 
 const PredictionChart: React.FC = () => {
-  const [items, setItems] = useState<ItemSummary[]>([]);
   const [selectedItem, setSelectedItem] = useState<string>('');
   const [selectedGrade, setSelectedGrade] = useState<string>('');
   const [predictionData, setPredictionData] = useState<PredictionData | null>(null);
@@ -33,8 +30,7 @@ const PredictionChart: React.FC = () => {
   useEffect(() => {
     const loadItems = async () => {
       try {
-        const availableItems = await getAvailableItems();
-        setItems(availableItems);
+        await getAvailableItems();
         
         const categoryMap = await getItemsByCategory();
         setCategories(categoryMap);
