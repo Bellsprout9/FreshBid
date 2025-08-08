@@ -6,7 +6,6 @@ import AuctionList from "../../../components/Live/AuctionList";
 import BidModal from "../../../components/Live/BidModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
-import type { BidStatusMessage } from "../../../hooks/useWebRTC";
 import { useGestureModel, type GestureResult } from "../../../hooks/useGestureModel";
 import { HAND_CONNECTIONS, Hands, type Results } from "@mediapipe/hands";
 import { drawConnectors, drawLandmarks } from "@mediapipe/drawing_utils";
