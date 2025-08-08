@@ -16,38 +16,45 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class OrderEventListener {
-    
+
     private final OrderService orderService;
     private final AuctionHistoryRepository auctionHistoryRepository;
-    
+
     @Async
     @EventListener
     public void handleOrderStatusChanged(OrderStatusChangedEvent event) {
         Order order = event.getOrder();
-        log.info("주문 상태 변경 이벤트 처리 - 주문 ID: {}, 이전 상태: {}, 새 상태: {}", 
-                order.getId(), event.getPreviousStatus(), event.getNewStatus());
-        
+        log.info("주문 상태 변경 이벤트 처리 - 주문 ID: {}, 이전 상태: {}, 새 상태: {}",
+            order.getId(), event.getPreviousStatus(), event.getNewStatus());
+
         try {
             // 이메일 발송 (구매자)
-            orderService.sendEmail(order.getCustomer(),order);
-            
+            orderService.sendEmail(order.getCustomer(), order);
+
             // 이메일 발송 (판매자)
             orderService.sendEmail(order.getSeller(), order);
-            
+
             // 취소/환불 시 차순위 입찰자 처리
-            if (event.getNewStatus() == OrderStatus.CANCELLED || event.getNewStatus() == OrderStatus.REFUNDED) {
-                
+            if (event.getNewStatus() == OrderStatus.CANCELLED
+                || event.getNewStatus() == OrderStatus.REFUNDED) {
+
                 // 1. 현재 Order의 AuctionHistory를 '포기'로 변경
                 AuctionHistory currentHistory = order.getAuctionHistory();
                 currentHistory.setAction(AuctionHistory.Action.포기);
                 auctionHistoryRepository.save(currentHistory);
-                
+
                 log.debug("AuctionHistory 상태 변경 완료 - Order ID: {}, Action: 포기", order.getId());
-                
+
                 // 2. 차순위 입찰자 처리 시작
-                orderService.processNextBidder(order.getAuction().getId());
+                AuctionHistory nextBidder = orderService.processNextBidder(
+                    order.getAuction().getId());
+
+                // 3. 새 주문 생성
+                orderService.createOrder(nextBidder);
+                log.info("차순위 입찰자 주문 생성 성공 - Auction ID: {}, User ID: {}",
+                    order.getAuction().getId(), nextBidder.getUserId());
             }
-            
+
         } catch (Exception e) {
             log.error("주문 상태 변경 이벤트 처리 중 오류 발생 - 주문 ID: {}", event.getOrder().getId(), e);
         }

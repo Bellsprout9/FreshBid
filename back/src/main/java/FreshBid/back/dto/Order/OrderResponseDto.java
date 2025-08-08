@@ -46,7 +46,7 @@ public class OrderResponseDto {
     public static OrderResponseDto from(Order order) {
         return OrderResponseDto.builder()
                 .id(order.getId())
-                .auctionId(order.getAuctionHistory().getAuctionId())
+                .auctionId(order.getAuction().getId())
                 .status(order.getStatus().toString())
                 .price(order.getAuctionHistory().getPrice())
                 .amount(order.getAuction().getAmount())

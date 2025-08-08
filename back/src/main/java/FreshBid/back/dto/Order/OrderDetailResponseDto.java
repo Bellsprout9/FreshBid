@@ -35,9 +35,6 @@ public class OrderDetailResponseDto {
     @Schema(description = "수량", example = "1")
     private int amount;
 
-    @Schema(description = "판매자 정보")
-    private SellerResponseDto seller;
-
     @Schema(description = "상품 정보")
     private ProductResponseDto product;
 
@@ -57,7 +54,6 @@ public class OrderDetailResponseDto {
                 .status(order.getStatus())
                 .price(order.getAuctionHistory().getPrice())
                 .amount(order.getAuction().getAmount())
-                .seller(SellerResponseDto.from(order.getSeller()))
                 .product(ProductResponseDto.toDto(order.getAuction().getProduct()))
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
@@ -65,14 +61,13 @@ public class OrderDetailResponseDto {
                 .build();
     }
 
-    public static OrderDetailResponseDto from(Order order, SellerResponseDto sellerDto, ProductResponseDto productDto, List<OrderStatus> allowedTransitions) {
+    public static OrderDetailResponseDto from(Order order, ProductResponseDto productDto, List<OrderStatus> allowedTransitions) {
         return OrderDetailResponseDto.builder()
                 .id(order.getId())
                 .auctionId(order.getAuctionHistory().getAuctionId())
                 .status(order.getStatus())
                 .price(order.getAuctionHistory().getPrice())
                 .amount(order.getAuction().getAmount())
-                .seller(sellerDto)
                 .product(productDto)
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())

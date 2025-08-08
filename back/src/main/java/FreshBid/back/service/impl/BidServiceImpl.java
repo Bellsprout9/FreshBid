@@ -163,10 +163,11 @@ public class BidServiceImpl implements BidService {
             highestBid.getBidPrice());
 
         // 7. 주문 생성
-        if (orderService.createOrder(winningBid)){
+        try {
+            orderService.createOrder(winningBid);
             log.info("낙찰 경매 주문 생성 성공");
-        } else {
-            throw new RuntimeException("경매 주문 생성에 실패했습니다.");
+        } catch (RuntimeException e) {
+            throw new RuntimeException("경매 주문 생성에 실패했습니다. " + e.getMessage());
         }
 
         return response;

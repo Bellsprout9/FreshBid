@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface OrderService {
 
-    boolean createOrder(AuctionHistory auctionHistory);
+    void createOrder(AuctionHistory auctionHistory);
 
     OrderResponseDto updateOrderStatus(User user, OrderUpdateRequestDto orderUpdateRequestDto);
 
@@ -20,7 +20,7 @@ public interface OrderService {
 
     List<OrderResponseDto> getOrdersByAuctionId(User currentUser, Long auctionId);
 
-    boolean processNextBidder(Long auctionId);
+    AuctionHistory processNextBidder(Long auctionId);
 
     boolean sendEmail(User user, Order order);
 }
