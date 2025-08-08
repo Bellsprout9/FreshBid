@@ -35,29 +35,37 @@ const BidList: React.FC<BidListProps> = ({ bids }) => {
   return (
     <div style={{ backgroundColor: "#F8FAFC", padding: "15px", borderRadius: "12px" }}>
       <h3>입찰현황</h3>
-      <ul style={{ listStyle: "none", padding: 0 }}>
-        {bids.map((bid, idx) => (
-          <li key={idx} style={{ 
-            display: "flex", 
-            justifyContent: "space-between", 
-            alignItems: "center",
-            padding: "8px 0",
-            borderBottom: idx < bids.length - 1 ? "1px solid #e5e7eb" : "none"
-          }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontWeight: "bold", fontSize: "14px" }}>{bid.userNickName}</span>
-              {bid.bidTime && (
-                <span style={{ fontSize: "12px", color: "#6b7280" }}>
-                  {getRelativeTime(bid.bidTime)}
-                </span>
-              )}
-            </div>
-            <span style={{ color: "#22C55E", fontWeight: "bold", fontSize: "14px" }}>
-              {bid.bidPrice.toLocaleString()}원
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div style={{ 
+        maxHeight: "200px", 
+        overflowY: "auto",
+        border: "1px solid #e5e7eb",
+        borderRadius: "8px",
+        backgroundColor: "white"
+      }}>
+        <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+          {bids.map((bid, idx) => (
+            <li key={idx} style={{ 
+              display: "flex", 
+              justifyContent: "space-between", 
+              alignItems: "center",
+              padding: "8px 12px",
+              borderBottom: idx < bids.length - 1 ? "1px solid #e5e7eb" : "none"
+            }}>
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span style={{ fontWeight: "bold", fontSize: "14px" }}>{bid.userNickName}</span>
+                {bid.bidTime && (
+                  <span style={{ fontSize: "12px", color: "#6b7280" }}>
+                    {getRelativeTime(bid.bidTime)}
+                  </span>
+                )}
+              </div>
+              <span style={{ color: "#22C55E", fontWeight: "bold", fontSize: "14px" }}>
+                {bid.bidPrice.toLocaleString()}원
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 };
