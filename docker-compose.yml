@@ -14,6 +14,8 @@ services:
       - freshbid_network
       - redis_network
       - kms_network
+    environment:
+      TZ: Asia/Seoul
 
   frontend:
     build: ./front
