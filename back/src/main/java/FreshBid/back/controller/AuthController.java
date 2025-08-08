@@ -21,7 +21,7 @@ public interface AuthController {
                         @ApiResponse(responseCode = "400", description = "중복 아이디, 닉네임 에러"),
                         @ApiResponse(responseCode = "500", description = "인터넷 서버 오류") })
         @PostMapping("/signup")
-        ResponseEntity<?> signup(@Valid @RequestBody SignupRequestDto requestDto);
+        ResponseEntity<?> signup(@RequestBody SignupRequestDto requestDto);
 
         @Operation(summary = "로그인", description = "아이디, 비밀번호를 받아 로그인합니다.")
         @ApiResponses({ @ApiResponse(responseCode = "200", description = "로그인 성공"),
