@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../../../api/axiosInstance'
 import AuctionCard from '../../../components/Auction/AuctionCard'
+import LiveAuctionCard from '../../../components/Live/LiveAuctionCard'
 import CountDownButton from '../../../components/Auction/CountDownButton'
 import dayjs from 'dayjs'
 
@@ -136,7 +137,8 @@ export default function LiveDetail() {
       </div>
 
       {/* 경매 목록 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+      {/* 반응형 일단 제거 // sm:grid-cols-2 md:grid-cols-3  */}
+      <div className="grid grid-cols-1 gap-6">
         {live.auctions.map((auction) => (
           <AuctionCard
             key={auction.id}

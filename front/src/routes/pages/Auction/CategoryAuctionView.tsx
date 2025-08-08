@@ -46,9 +46,9 @@ type ApiResponse<T> = {
   data: { content: T[] };
 };
 
-function getDateISOString(date: Date) {
-  return date.toISOString().split(".")[0];
-}
+// function getDateISOString(date: Date) {
+//   return date.toISOString().split(".")[0];
+// }
 
 const majorCategories = [
   { id: 1, name: "채소류" },
@@ -88,8 +88,9 @@ export default function CategoryLiveView() {
     const params: Record<string, string | number> = {
       page: 0,
       size: 30,
-      startDateFrom: getDateISOString(oneMonthAgo),
-      endDateTo: getDateISOString(now),
+      // 지금 진행 중인 라이브가 뜨지 않아서 주석처리함. 삭제해도 될듯(조회 조건 파라미터에 endDateTo가 now로 즉 현재 시간 이후 종료되는 라이브는 조회하지 않도록 되어있어서인듯함)
+      // startDateFrom: getDateISOString(oneMonthAgo),
+      // endDateTo: getDateISOString(now),
     };
 
     if (selectedCategory !== null) {
@@ -99,6 +100,7 @@ export default function CategoryLiveView() {
     axiosInstance
       .get<ApiResponse<LiveListItem>>("/auction/live", { params })
       .then((res) => {
+        console.log(res)
         const normalized = res.data.data.content.map((live) => ({
           ...live,
           auctions: live.auctions.map((a) => {

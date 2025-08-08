@@ -34,14 +34,16 @@ const AuctionCreate = () => {
     // 임시 데이터 (실제 구현 시 API 호출로 대체)
     const fetchProducts = async () => {
       try {
-        // 서버에서 판매자의 상품 목록을 가져오는 API 호출
-        // const response = await fetch("/api/products");
-        // const data = await response.json();
+        // 토큰 기반으로 판매자 상품이 조회되면, API 호출도 변경할 예정.
+        // const id = "3"
+        // const url = "/seller-info/" + id + "/auctions"
+        // const response = await axiosInstance(url);
+        // console.log(response)
         
         // 임시 데이터
         const mockProducts: Product[] = [
           {
-            id: 1,
+            id: 4,
             name: "신선한 사과",
             origin: "경북 경산",
             weight: "10kg 박스",
