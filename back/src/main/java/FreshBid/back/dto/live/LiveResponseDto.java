@@ -2,6 +2,7 @@ package FreshBid.back.dto.live;
 
 import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.entity.Live;
+import FreshBid.back.entity.Live.LiveStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,7 +36,7 @@ public class LiveResponseDto {
 
     @Schema(description = "Live 상태", example = "SCHEDULED",
         allowableValues = {"SCHEDULED", "IN_PROGRESS", "ENDED"})
-    private String liveStatus;
+    private LiveStatus liveStatus;
 
     public static LiveResponseDto from(Live live) {
         LiveResponseDto dto = new LiveResponseDto();
@@ -45,7 +46,7 @@ public class LiveResponseDto {
         dto.title = live.getTitle();
         dto.startDate = live.getStartDate();
         dto.endDate = live.getEndDate();
-        dto.liveStatus = live.getStatus().name();
+        dto.liveStatus = live.getStatus();
 
         // @OneToMany 관계를 통해 Auction 목록 변환
         // QueryDSL Join Fetch로 이미 로드된 데이터 활용

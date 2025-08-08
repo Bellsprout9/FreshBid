@@ -31,6 +31,7 @@ public class Live {
 
     @NotNull
     @ColumnDefault("'SCHEDULED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private LiveStatus status;
 
