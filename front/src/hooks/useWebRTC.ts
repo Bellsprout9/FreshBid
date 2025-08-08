@@ -117,6 +117,18 @@ export function useWebRTC(
     }
   };
 
+  const disconnect = () => {
+    console.log("🧹 WebRTC 정리");
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      sendMessage({ type: "stop", roomId });
+      wsRef.current.close();
+    }
+    pcRef.current?.close();
+    pcRef.current = null;
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    localStreamRef.current = null;
+    pendingCandidatesRef.current = [];
+  }
   useEffect(() => {
     const connectWebSocket = () => {
       // JWT 토큰 검증
@@ -412,18 +424,9 @@ export function useWebRTC(
     connectWebSocket();
 
     return () => {
-      console.log("🧹 WebRTC 정리");
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
-        sendMessage({ type: "stop", roomId });
-        wsRef.current.close();
-      }
-      pcRef.current?.close();
-      pcRef.current = null;
-      localStreamRef.current?.getTracks().forEach((t) => t.stop());
-      localStreamRef.current = null;
-      pendingCandidatesRef.current = [];
+      disconnect();
     };
   }, [roomId, role]);
 
-  return { localVideoRef, remoteVideoRef, sendMessage };
+  return { localVideoRef, remoteVideoRef, sendMessage, disconnect };
 }

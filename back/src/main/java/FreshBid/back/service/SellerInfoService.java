@@ -14,5 +14,5 @@ public interface SellerInfoService {
     public Page<LiveBasicResponseDto> getLives(SellerLiveFilterRequestDto sellerLiveFilterRequestDto);
 
     //TODO: 상품 조회 서비스 추가된 후 카테고리, 페이지, sortSpec 필터 Request 추가해서 구현
-    public Page<ProductResponseDto> getProducts(Long userId, Integer page);
+    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Integer page);
 }

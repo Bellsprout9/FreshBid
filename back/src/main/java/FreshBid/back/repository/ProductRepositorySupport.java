@@ -4,15 +4,18 @@ import static FreshBid.back.entity.QProduct.product;
 import static FreshBid.back.entity.QUser.user;
 import static FreshBid.back.entity.QProductCategory.productCategory;
 
+import FreshBid.back.dto.product.ProductResponseDto;
 import FreshBid.back.dto.product.ProductSearchRequestDto;
 import FreshBid.back.entity.Product;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
@@ -100,5 +103,35 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
                         .where(builder)
                         .fetchOne()
         );
+    }
+
+    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Pageable pageable) {
+        List<ProductResponseDto> products = queryFactory
+                .select(Projections.fields(ProductResponseDto.class,
+                        product.id,
+                        product.name,
+                        product.origin,
+                        product.weight,
+                        product.reprImgSrc,
+                        product.description,
+                        product.grade,
+                        product.createdAt,
+                        product.category.id.as("categoryId")
+                        ))
+                .from(product)
+                .join(product.category, productCategory)
+                .join(product.user, user)
+                .where(product.user.id.eq(sellerId))
+                .fetch();
+
+        Long count = queryFactory
+                .select(product.countDistinct())
+                .from(product)
+                .join(product.category, productCategory)
+                .join(product.user, user)
+                .where(product.user.id.eq(sellerId))
+                .fetchOne();
+
+        return new PageImpl<>(products, pageable, count);
     }
 }

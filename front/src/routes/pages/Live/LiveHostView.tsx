@@ -79,7 +79,7 @@ const LiveHostView: React.FC = () => {
     ? Math.max(...bids.map(b => b.bidPrice))
     : currentAuction?.startPrice ?? 0;
 
-  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
+  const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(
     roomId,
     "host",
     (msg) => {
@@ -144,6 +144,7 @@ const LiveHostView: React.FC = () => {
   }, [roomId]);
 
   const leaveRoom = () => {
+    disconnect();
     navigate("/live");
   };
 

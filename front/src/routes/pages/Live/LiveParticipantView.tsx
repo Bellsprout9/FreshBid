@@ -72,7 +72,7 @@ const LiveParticipantView: React.FC = () => {
 	const [bids, setBids] = useState<BidListItem[]>([]);
 	const [showModal, setShowModal] = useState<boolean>(false);
 
-	const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant", (msg) => {
+	const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(roomId, "participant", (msg) => {
 		console.log("💰 WebSocket 메시지 수신:", msg);
 		if (msg.type === "bidStatusUpdate") {
 			if (Array.isArray(msg.bidList)) {
@@ -138,6 +138,7 @@ const LiveParticipantView: React.FC = () => {
 	}, [roomId]);
 
 	const leaveRoom = () => {
+		disconnect();
 		navigate("/live");
 	};
 
