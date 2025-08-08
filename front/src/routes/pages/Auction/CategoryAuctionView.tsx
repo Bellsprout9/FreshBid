@@ -145,8 +145,16 @@ export default function CategoryLiveView() {
         return matchesSearch;
       })
       .sort((a, b) => {
-        const statusA = a.auctions[0]?.status ?? "scheduled";
-        const statusB = b.auctions[0]?.status ?? "scheduled";
+        // 라이브 자체의 상태를 기준으로 정렬 (LiveCard와 동일한 로직)
+        const now = new Date();
+        const startA = new Date(a.startDate);
+        const endA = new Date(a.endDate);
+        const startB = new Date(b.startDate);
+        const endB = new Date(b.endDate);
+
+        const statusA = now < startA ? "scheduled" : now > endA ? "closed" : "active";
+        const statusB = now < startB ? "scheduled" : now > endB ? "closed" : "active";
+
         return (
           statusPriority[statusA as AuctionStatus] -
           statusPriority[statusB as AuctionStatus]
