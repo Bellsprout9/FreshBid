@@ -38,7 +38,7 @@ public class SellerReview {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "BIT")
     private int rate;
 
     @Column(name = "review_image", length = 100)

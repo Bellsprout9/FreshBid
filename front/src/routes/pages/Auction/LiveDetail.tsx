@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../../../api/axiosInstance'
 import AuctionCard from '../../../components/Auction/AuctionCard'
+import LiveAuctionCard from '../../../components/Live/LiveAuctionCard'
 import CountDownButton from '../../../components/Auction/CountDownButton'
 import dayjs from 'dayjs'
 
@@ -85,11 +86,10 @@ export default function LiveDetail() {
 
   const handleEnterLive = () => {
     if (liveStatus === 'active') {
-      navigate(`/live/${live.id}`, {
-        state: { liveId: live.id }
-      })
+      navigate(`/webrtc/${live.id}`);
     }
-  }
+  };
+
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
@@ -120,7 +120,12 @@ export default function LiveDetail() {
             onClick={handleEnterLive}
             className={`mt-4 sm:mt-0 ${liveStatus !== 'active' ? 'cursor-not-allowed opacity-60' : ''}`}
           >
-            <CountDownButton auctionDate={live.startDate} status={liveStatus} auctionId={live.id} />
+            <CountDownButton
+              auctionDate={live.startDate}
+              status={liveStatus}
+              auctionId={live.id}
+              sellerId={live.seller.sellerId}
+            />
           </div>
         </div>
       </div>
@@ -132,7 +137,8 @@ export default function LiveDetail() {
       </div>
 
       {/* 경매 목록 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+      {/* 반응형 일단 제거 // sm:grid-cols-2 md:grid-cols-3  */}
+      <div className="grid grid-cols-1 gap-6">
         {live.auctions.map((auction) => (
           <AuctionCard
             key={auction.id}

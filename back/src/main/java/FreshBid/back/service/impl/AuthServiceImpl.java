@@ -9,7 +9,6 @@ import FreshBid.back.repository.UserRepository;
 import FreshBid.back.repository.UserRepositorySupport;
 import FreshBid.back.service.AuthService;
 import FreshBid.back.util.JwtTokenProvider;
-import jakarta.servlet.http.Cookie;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;

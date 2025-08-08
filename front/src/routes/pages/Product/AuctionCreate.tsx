@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AuctionCard from "../../../components/Auction/AuctionCard";
 import axiosInstance from "../../../api/axiosInstance";
+import { useUserStore } from "../../../stores/useUserStore";
 
 interface Product {
   id: number;
   name: string;
   origin: string;
   weight: string;
+  username: string | null;
   description: string;
   reprImgSrc: string;
   categoryId: number;
@@ -25,26 +27,53 @@ const AuctionCreate = () => {
   const [title, setTitle] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [auctionProducts, setAuctionProducts] = useState<AuctionProduct[]>([]);
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000
+  const today = new Date(now.getTime() - offset)
+
+  const [startDate, setStartDate] = useState(() => {
+    return today.toISOString().slice(0, 16);
+  });
+  const [endDate, setEndDate] = useState(() => {
+    today.setHours(today.getHours() + 1);
+    return today.toISOString().slice(0, 16);
+  });
   const [isLoading, setIsLoading] = useState(true);
 
   // 판매자의 상품 목록 가져오기 (실제로는 API 호출)
   useEffect(() => {
-    // 임시 데이터 (실제 구현 시 API 호출로 대체)
     const fetchProducts = async () => {
       try {
-        // 서버에서 판매자의 상품 목록을 가져오는 API 호출
-        // const response = await fetch("/api/products");
-        // const data = await response.json();
+        // 전체 상품 중 username이 일치하는 상품만 라이브 등록 가능
+        await axiosInstance("/auction/product")
+        .then(res => {
+          const allProducts: Product[] = res.data.data.content
+          const myProducts: Product[] = allProducts.filter(product => {
+            return product.username === useUserStore.getState().username
+          })
+          const initialAuctionProducts = myProducts.map(product => ({
+          productId: product.id,
+          startPrice: 10000,
+          amount: 1,
+          selected: false
+          }));
+          setAuctionProducts(initialAuctionProducts);
+          setProducts(myProducts);
+          setIsLoading(false);
+        })  
         
+      } catch (error) {
+        console.error("상품 목록을 불러오는 중 오류가 발생했습니다:", error);
         // 임시 데이터
+        const tempUser = useUserStore.getState().username
         const mockProducts: Product[] = [
           {
             id: 1,
             name: "신선한 사과",
             origin: "경북 경산",
             weight: "10kg 박스",
+            username: tempUser,
             description: "경북 경산에서 재배한 신선한 사과입니다. 달콤한 맛이 일품입니다.",
             reprImgSrc: "/sample-apple.jpg",
             categoryId: 1,
@@ -54,6 +83,7 @@ const AuctionCreate = () => {
             name: "맛있는 배",
             origin: "전남 나주",
             weight: "5kg 박스",
+            username: tempUser,
             description: "전남 나주 특산품 배입니다. 시원하고 달콤한 맛이 특징입니다.",
             reprImgSrc: "/sample-pear.jpg",
             categoryId: 1,
@@ -63,27 +93,23 @@ const AuctionCreate = () => {
             name: "제철 딸기",
             origin: "경남 진주",
             weight: "2kg 상자",
+            username: tempUser,
             description: "경남 진주에서 수확한 제철 딸기입니다. 상큼한 맛이 특징입니다.",
             reprImgSrc: "/sample-strawberry.jpg",
             categoryId: 1,
           }
         ];
 
-        setProducts(mockProducts);
-        
-        // 상품 목록을 기반으로 경매 상품 초기화
         const initialAuctionProducts = mockProducts.map(product => ({
           productId: product.id,
           startPrice: 10000,
           amount: 1,
           selected: false
         }));
-        
         setAuctionProducts(initialAuctionProducts);
+        setProducts(mockProducts);
         setIsLoading(false);
-      } catch (error) {
-        console.error("상품 목록을 불러오는 중 오류가 발생했습니다:", error);
-        setIsLoading(false);
+        
       }
     };
 
@@ -149,7 +175,9 @@ const AuctionCreate = () => {
     const startDateTime = new Date(startDate);
     const endDateTime = new Date(endDate);
     
-    if (startDateTime <= now) {
+    if (startDateTime < now) {
+      console.log(now)
+      console.log(startDateTime)
       alert("경매 시작 시간은 현재 시간 이후로 설정해야 합니다.");
       return;
     }
@@ -258,7 +286,7 @@ const AuctionCreate = () => {
                 <p className="text-gray-500">등록된 상품이 없습니다.</p>
                 <button
                   type="button"
-                  onClick={() => navigate("/product/register")}
+                  onClick={() => navigate("/product/create")}
                   className="mt-3 px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition"
                 >
                   상품 등록하기
