@@ -39,14 +39,10 @@ const Login = () => {
 			.then((res) => {
 				if (res.status === 200) {
 					setError("");
-					console.log(res)
-					const accessToken = res.headers.authorization;
-					if (accessToken && accessToken.startsWith("Bearer ")) {
-						const token = accessToken.split(" ")[1];
-						useUserStore.getState().login(token);
-						window.alert("로그인 성공!");
-						navigate("/");
-					}
+					console.log(res.data.data);
+					useUserStore.getState().login(res.data.data);
+					alert("로그인 성공!");
+					navigate("/");
 				} else {
 					setError("아이디 혹은 비밀번호가 올바르지 않습니다.");
 				}
