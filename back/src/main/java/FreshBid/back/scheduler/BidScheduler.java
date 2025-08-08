@@ -1,6 +1,7 @@
 package FreshBid.back.scheduler;
 
 import FreshBid.back.dto.bid.BidStatusDto;
+import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.BidRedisRepositorySupport;
 import FreshBid.back.service.BidService;
 import FreshBid.back.socket.SignalingHandler;
@@ -55,6 +56,13 @@ public class BidScheduler {
                     log.debug("경매 상태 브로드캐스트 완료 - 경매 ID: {}, 룸 ID: {}, 현재 최고가: {}",
                         auctionId, roomId, currentHighestPrice);
 
+                } catch (NotFoundException e) {
+                    // 경매가 존재하지 않는 경우 Redis에서 관련 데이터 정리
+                    log.warn("존재하지 않는 경매 {} (룸 {}) - Redis 데이터 정리 중", auctionId, roomId);
+                    bidRedisRepositorySupport.removeActiveAuction(auctionId);
+                    bidRedisRepositorySupport.removeCurrentMinBidPrice(auctionId);
+                    bidRedisRepositorySupport.deleteByAuctionId(auctionId);
+                    log.info("경매 {} Redis 데이터 정리 완료", auctionId);
                 } catch (Exception e) {
                     log.error("경매 {} (룸 {}) 상태 브로드캐스트 실패", auctionId, roomId, e);
                 }
