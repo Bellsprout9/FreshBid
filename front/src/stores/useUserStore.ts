@@ -22,6 +22,7 @@ export const useUserStore = create<UserState>()(
       logout: () => {
         set({
           accessToken: null,
+
           isLoggedIn: false,
         })
       },

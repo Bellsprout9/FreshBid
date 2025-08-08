@@ -67,6 +67,7 @@ export default function LiveAuctionView() {
         },
       })
       .then((res) => {
+        console.log(res)
         const normalized = res.data.data.content.map((live) => ({
           ...live,
           auctions: live.auctions.map((a) => ({

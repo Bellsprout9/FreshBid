@@ -35,7 +35,7 @@ public class WebSecurityConfig {
     private final FreshBidUserDetailsService freshBidUserDetailsService;
 
     private final AuthTokenRedisRepository authTokenRedisRepository;
-    private static String[] NO_AUTH_URL = {"/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "index.html", "/call/**", "/test-image"};
+    private static String[] NO_AUTH_URL = {"/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "index.html", "/call/**", "/test-image", "/auction/live/**" };
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
