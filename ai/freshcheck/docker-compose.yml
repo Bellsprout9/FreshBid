@@ -3,7 +3,7 @@ version: "3.8"
 services:
   freshcheck:
     build: .
-    name: freshcheck
+    container_name: freshcheck
     ports:
       - "5000:5000"
     volumes:
