@@ -47,7 +47,7 @@ services:
       - jenkins_network
       - portainer_network
       - minio_network
-      - flask_network
+      - freshcheck_network
 
   certbot:
     image: certbot/certbot
@@ -82,8 +82,8 @@ networks:
   minio_network:
     driver: bridge
     external: true
-  flask_network:
-    name: flask_network
+  freshcheck_network:
+    name: freshcheck_network
     driver: bridge
 volumes:
   certbot-etc:

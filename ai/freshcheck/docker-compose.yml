@@ -3,6 +3,7 @@ version: "3.8"
 services:
   freshcheck:
     build: .
+    name: freshcheck
     ports:
       - "5000:5000"
     volumes:
@@ -12,8 +13,8 @@ services:
       - FLASK_DEBUG=1
     restart: unless-stopped
     networks:
-      - flask_network
+      - freshcheck_network
 networks:
-  flask_network:
-    name: flask_network
+  freshcheck_network:
+    name: freshcheck_network
     driver: bridge
