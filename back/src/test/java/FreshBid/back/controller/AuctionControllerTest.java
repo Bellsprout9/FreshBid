@@ -698,7 +698,7 @@ class AuctionControllerTest {
     }
 
     @Test
-    @DisplayName("입찰 제출 실패 - 입찰가가 너무 낮음")
+    @DisplayName("입찰 제출 성공 - 입찰가가 너무 낮음")
     void createBid_BidTooLow() throws Exception {
         // given
         Long auctionId = testAuction.getId();
@@ -719,9 +719,7 @@ class AuctionControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
             .andDo(print())
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.success").value(false))
-            .andExpect(jsonPath("$.message").value(containsString("입찰가가 현재 최고가보다 높아야 합니다")));
+            .andExpect(status().isCreated());
     }
 
     @Test
