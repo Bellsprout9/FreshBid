@@ -38,6 +38,11 @@ export const useUserStore = create<UserState>()(
           isLoggedIn: true,
         })
       },
+      updateUser: (name) => {
+        set({
+          username: name,
+        })
+      },
       logout: () => {
         set({
           accessToken: null,
