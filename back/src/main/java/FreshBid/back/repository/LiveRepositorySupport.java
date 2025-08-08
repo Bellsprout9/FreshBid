@@ -92,7 +92,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         List<LiveBasicResponseDto> lives = queryFactory
                 .select(Projections.fields(LiveBasicResponseDto.class,
-                        live.id,live.title,live.startDate,live.endDate
+                        live.id,live.title,live.startDate,live.endDate, live.status
                         ))
                 .from(live)
                 .where(filterLiveStatus(filterRequest.getStatus())
@@ -165,6 +165,11 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         }
         if (searchRequest.getEndDateTo() != null) {
             builder.and(live.endDate.loe(searchRequest.getEndDateTo()));
+        }
+
+        // 라이브 상태 필터
+        if (searchRequest.getLiveStatus() != null) {
+            builder.and(live.status.eq(searchRequest.getLiveStatus()));
         }
 
         return builder;

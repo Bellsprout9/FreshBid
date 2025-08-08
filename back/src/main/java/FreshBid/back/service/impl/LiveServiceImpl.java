@@ -146,6 +146,7 @@ public class LiveServiceImpl implements LiveService {
         Optional.ofNullable(liveUpdateRequestDto.getTitle()).ifPresent(live::setTitle);
         Optional.ofNullable(liveUpdateRequestDto.getStartDate()).ifPresent(live::setStartDate);
         Optional.ofNullable(liveUpdateRequestDto.getEndDate()).ifPresent(live::setEndDate);
+        Optional.ofNullable(liveUpdateRequestDto.getLiveStatus()).ifPresent(live::setStatus);
 
         // 4. live 날짜 검증
         log.debug("Live 날짜 검증 시작 - 시작일: {}, 종료일: {}", live.getStartDate(), live.getEndDate());

@@ -1,13 +1,11 @@
 package FreshBid.back.dto.live;
 
-import FreshBid.back.dto.auction.AuctionRequestDto;
+import FreshBid.back.entity.Live.LiveStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 @Schema(description = "Live 수정 요청 DTO")
 @Getter
@@ -23,4 +21,8 @@ public class LiveUpdateRequestDto {
 
     @Schema(description = "Live 종료 일시", example = "2024-12-01T12:00:00")
     private LocalDateTime endDate;
+
+    @Schema(description = "라이브 상태 필터", example = "SCHEDULED",
+        allowableValues = {"SCHEDULED", "IN_PROGRESS", "ENDED"})
+    private LiveStatus liveStatus;
 }

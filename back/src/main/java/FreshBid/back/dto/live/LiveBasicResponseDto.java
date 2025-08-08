@@ -11,4 +11,5 @@ public class LiveBasicResponseDto {
     private String title;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
+    private String liveStatus;
 }
