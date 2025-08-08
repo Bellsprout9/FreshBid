@@ -1,6 +1,7 @@
 package FreshBid.back.service.impl;
 
 import FreshBid.back.dto.user.LoginRequestDto;
+import FreshBid.back.dto.user.LoginResponseDto;
 import FreshBid.back.dto.user.SignupRequestDto;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.DuplicateUserException;
@@ -54,7 +55,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     @Override
-    public Map<String, String> login(LoginRequestDto loginRequestDto) {
+    public LoginResponseDto login(LoginRequestDto loginRequestDto) {
         User user = userRepositorySupport.findByUsername(loginRequestDto.getUsername());
         if (user == null) {
             throw new UsernameNotFoundException("해당 아이디의 유저를 찾을 수 없습니다.");
@@ -67,11 +68,15 @@ public class AuthServiceImpl implements AuthService {
             String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUsername());
             authTokenRedisRepository.saveToken(user.getUsername(), refreshToken);
 
-            Map<String, String> tokens = new HashMap<>();
-            tokens.put("AccessToken", accessToken);
-            tokens.put("RefreshToken", refreshToken);
+            LoginResponseDto loginResponse = LoginResponseDto.builder()
+                    .nickname(user.getNickname())
+                    .username(user.getUsername())
+                    .profileImage(user.getProfileImage())
+                    .accessToken(accessToken)
+                    .refreshToken(refreshToken)
+                    .role(user.getRole()).build();
 
-            return tokens;
+            return loginResponse;
         } else {
             throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
         }
