@@ -7,6 +7,7 @@ import FreshBid.back.event.OrderStatusChangedEvent;
 import FreshBid.back.repository.AuctionHistoryRepository;
 import FreshBid.back.service.EmailService;
 import FreshBid.back.service.OrderService;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
