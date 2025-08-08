@@ -50,10 +50,10 @@ const Register = () => {
 		}
 
 		const passwordRegEx = /^.{8,}$/;
-		if (password.match(passwordRegEx) === null) {
-			setError("비밀번호는 8자 이상으로 작성해 주세요.");
-			return;
-		}
+		// if (password.match(passwordRegEx) === null) {
+		// 	setError("비밀번호는 8자 이상으로 작성해 주세요.");
+		// 	return;
+		// }
 
 		const emailRegEx = /^[A-Za-z0-9]([-_.]?[A-Za-z0-9])*@[A-Za-z0-9]([-_.]?[A-Za-z0-9])*\.[A-Za-z]{2,3}$/;
 		if (email.match(emailRegEx) === null) {
@@ -86,13 +86,10 @@ const Register = () => {
 						})
 						.then((response) => {
 							if (response.status === 200) {
+								console.log(response.data.data);
 								setError("");
-								const accessToken = response.headers.authorization;
-								if (accessToken && accessToken.startsWith("Bearer ")) {
-									const token = accessToken.split(" ")[1];
-									useUserStore.getState().login(token);
-									navigate("/");
-								}
+								useUserStore.getState().login(response.data.data);
+								navigate("/");
 							} else {
 								console.log(response);
 								setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
