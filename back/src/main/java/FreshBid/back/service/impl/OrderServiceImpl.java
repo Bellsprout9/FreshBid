@@ -230,7 +230,7 @@ public class OrderServiceImpl implements OrderService {
 
             User seller = auction.getProduct().getUser();
 
-            emailService.sendEmail(seller.getEmail(), "유찰 안내", "차순위 입찰자가 없어 경매가 유찰되었습니다.");
+            emailService.sendAuctionFailureEmail(seller, auction);
 
             log.debug("유찰 이메일 발송 완료 - Seller ID: {}", seller.getId());
 
