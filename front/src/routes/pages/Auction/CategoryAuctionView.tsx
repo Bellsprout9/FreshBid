@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import axiosInstance from "../../../api/axiosInstance";
 import LiveCard from "../../../components/Auction/LiveCard";
 import SearchBar from "../../../components/Auction/SearchBar";
+import { useSearchParams } from "react-router-dom";
 
 type AuctionStatus = "scheduled" | "active" | "closed" | "failed";
 
@@ -61,13 +62,30 @@ export default function CategoryLiveView() {
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(9);
+  const [searchParams] = useSearchParams();
+
+  // 페이지 이동 시 스크롤을 맨 위로 이동
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  // URL 파라미터에서 카테고리 ID 가져오기
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    if (categoryParam) {
+      const categoryId = parseInt(categoryParam);
+      if (majorCategories.some(cat => cat.id === categoryId)) {
+        setSelectedCategory(categoryId);
+      }
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const now = new Date();
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(now.getMonth() - 1);
 
-    const params: Record<string, any> = {
+    const params: Record<string, string | number> = {
       page: 0,
       size: 30,
       // 지금 진행 중인 라이브가 뜨지 않아서 주석처리함. 삭제해도 될듯(조회 조건 파라미터에 endDateTo가 now로 즉 현재 시간 이후 종료되는 라이브는 조회하지 않도록 되어있어서인듯함)
@@ -127,8 +145,16 @@ export default function CategoryLiveView() {
         return matchesSearch;
       })
       .sort((a, b) => {
-        const statusA = a.auctions[0]?.status ?? "scheduled";
-        const statusB = b.auctions[0]?.status ?? "scheduled";
+        // 라이브 자체의 상태를 기준으로 정렬 (LiveCard와 동일한 로직)
+        const now = new Date();
+        const startA = new Date(a.startDate);
+        const endA = new Date(a.endDate);
+        const startB = new Date(b.startDate);
+        const endB = new Date(b.endDate);
+
+        const statusA = now < startA ? "scheduled" : now > endA ? "closed" : "active";
+        const statusB = now < startB ? "scheduled" : now > endB ? "closed" : "active";
+
         return (
           statusPriority[statusA as AuctionStatus] -
           statusPriority[statusB as AuctionStatus]
