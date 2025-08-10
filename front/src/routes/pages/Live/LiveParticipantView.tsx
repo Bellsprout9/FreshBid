@@ -186,7 +186,6 @@ const LiveParticipantView: React.FC = () => {
 			roomId,
 			auctionId: currentAuction.id,
 			bidPrice: amount,
-			userId: 1, // TODO: 실제 로그인한 유저 ID로 교체
 		});
 	};
 
