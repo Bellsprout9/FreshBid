@@ -61,6 +61,7 @@ export default function CountDownButton({ auctionDate, status, auctionId, seller
   const handleClick = (e: React.MouseEvent) => {
     if (!isLive) {
       e.preventDefault()
+      e.stopPropagation()
       return false
     }
     
