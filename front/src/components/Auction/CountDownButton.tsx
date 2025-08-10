@@ -1,6 +1,7 @@
 // components/Auction/CountDownButton.tsx
 import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
+import { useUserStore } from '../../stores/useUserStore'
 
 type CounterProps = {
   auctionDate: string
@@ -11,6 +12,7 @@ type CounterProps = {
 
 export default function CountDownButton({ auctionDate, status, auctionId, sellerId }: CounterProps) {
   const [remaining, setRemaining] = useState<number>(dayjs(auctionDate).diff(dayjs(), 'second'))
+  const { isLoggedIn } = useUserStore()
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -56,13 +58,25 @@ export default function CountDownButton({ auctionDate, status, auctionId, seller
 
   const targetUrl = `/webrtc/${auctionId}?type=${userId === sellerId ? 'host' : 'participant'}`
 
+  const handleClick = (e: React.MouseEvent) => {
+    if (!isLive) {
+      e.preventDefault()
+      return false
+    }
+    
+    if (!isLoggedIn) {
+      e.preventDefault()
+      e.stopPropagation()
+      alert('로그인하고 경매에 참여해보세요!')
+      return false
+    }
+  }
+
   return (
     <a
       href={isLive ? targetUrl : undefined}
       className={`block text-center px-4 py-2 rounded-full text-base font-semibold transition-colors mt-3 ${buttonStyle}`}
-      onClick={(e) => {
-        if (!isLive) e.preventDefault()
-      }}
+      onClick={handleClick}
     >
       {buttonText}
     </a>
