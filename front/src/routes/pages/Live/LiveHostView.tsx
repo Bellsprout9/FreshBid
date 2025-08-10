@@ -85,7 +85,22 @@ const LiveHostView: React.FC = () => {
     (msg) => {
       console.log("💰 WebSocket 메시지 수신:", msg);
       if (msg.type === "bidStatusUpdate") {
-        setBids(msg.bidList);
+        if (Array.isArray(msg.bidList)) {
+          console.log("✅ bidList 직접 사용:", msg.bidList);
+          
+          // 중복 입찰 필터링 (같은 사용자의 같은 금액 입찰은 하나만 유지)
+          const uniqueBids = msg.bidList.filter((bid, index, self) => 
+            index === self.findIndex(b => 
+              b.userNickName === bid.userNickName && 
+              b.bidPrice === bid.bidPrice
+            )
+          );
+          
+          console.log("🔍 중복 필터링 후 입찰 수:", uniqueBids.length, "원본:", msg.bidList.length);
+          setBids(uniqueBids);
+        } else {
+          console.warn("⚠️ bidList가 없습니다:", msg);
+        }
       } else if (msg.type === "startAuctionResult") {
         console.log("🎯 [HOST] 경매 시작 결과 수신:", msg);
         if (msg.success) {
@@ -345,7 +360,8 @@ const LiveHostView: React.FC = () => {
                 <>
                   <LiveAuctionCard
                     productName={currentAuction.product.name}
-                    weight={Number(currentAuction.product.weight) * currentAuction.amount}
+                    weight={Number(currentAuction.product.weight)}
+                    amount={currentAuction.amount}
                     grade={currentAuction.product.grade}
                     origin={currentAuction.product.origin}
                     startPrice={currentAuction.startPrice}
