@@ -143,7 +143,11 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 상품 카테고리 필터
         if (searchRequest.getCategoryId() != null) {
-            builder.and(auction.product.category.id.eq(searchRequest.getCategoryId()));
+            BooleanBuilder catOrUpper = new BooleanBuilder();
+            catOrUpper.or(product.category.id.eq(searchRequest.getCategoryId()));
+            catOrUpper.or(product.category.superCategory.id.eq(searchRequest.getCategoryId()));
+            
+            builder.and(catOrUpper);
         }
 
         // 상품명 검색 (부분 일치)

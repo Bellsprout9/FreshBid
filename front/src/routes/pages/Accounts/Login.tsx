@@ -53,42 +53,13 @@ const Login = () => {
 			});
 	};
 
-	const handleSocialLogin = (provider: "google" | "kakao") => {
-		console.log(`${provider} 로그인 버튼 클릭됨`);
-		setError("소셜 로그인 기능은 현재 준비중입니다.");
-		// 소셜 로그인 기능은 추후 구현 예정
-	};
-
 	return (
 		<div className="flex min-h-screen items-center justify-center bg-gray-100">
 			<div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-md">
 				<h2 className="text-2xl font-bold text-center mb-6">로그인</h2>
 
-				<div className="space-y-3 mb-6">
-					<button
-						onClick={() => handleSocialLogin("google")}
-						className="flex items-center justify-center w-full py-2 px-4 border border-gray-300 rounded-md hover:bg-gray-50 transition"
-					>
-						<FcGoogle className="mr-2 text-xl" />
-						<span>Google 계정으로 로그인</span>
-					</button>
-
-					<button
-						onClick={() => handleSocialLogin("kakao")}
-						className="flex items-center justify-center w-full py-2 px-4 rounded-md bg-yellow-300 hover:bg-yellow-400 text-black transition"
-					>
-						<SiKakaotalk className="mr-2 text-xl" />
-						<span>Kakao 계정으로 로그인</span>
-					</button>
-				</div>
-
 				<div className="relative mb-4">
-					<div className="absolute inset-0 flex items-center">
 						<div className="w-full border-t border-gray-300" />
-					</div>
-					<div className="relative flex justify-center text-sm">
-						<span className="bg-white px-2 text-gray-500">또는 아이디 로그인</span>
-					</div>
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-4">
