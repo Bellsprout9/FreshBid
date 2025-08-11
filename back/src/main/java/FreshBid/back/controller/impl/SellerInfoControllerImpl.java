@@ -1,12 +1,14 @@
 package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.SellerInfoController;
+import FreshBid.back.dto.SellerQna.QnaResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewSearchRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveBasicResponseDto;
 import FreshBid.back.dto.live.LiveStatus;
 import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
+import FreshBid.back.dto.product.ProductResponseDto;
 import FreshBid.back.dto.user.SellerBasicInfoDto;
 import FreshBid.back.service.SellerInfoService;
 import FreshBid.back.service.SellerReviewService;
@@ -20,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class SellerInfoControllerImpl implements SellerInfoController {
 
     private final SellerInfoService sellerInfoService;
-    private final SellerReviewService sellerReviewService;
     @Override
     public ResponseEntity<?> getBasicInfo(Long sellerId) {
         SellerBasicInfoDto basicInfo = sellerInfoService.getBasicInfo(sellerId);
@@ -34,8 +35,15 @@ public class SellerInfoControllerImpl implements SellerInfoController {
 
     //TODO: 판매자 등록 상품들 조회 (Product CRUD 완료 후)
     @Override
-    public ResponseEntity<?> getProducts(Long sellerId) {
+    public ResponseEntity<?> getProducts(Long sellerId, Integer pageNo) {
+        Page<ProductResponseDto> products = sellerInfoService.getProductsBySellerId(sellerId, pageNo);
 
+        CommonResponse<Page<ProductResponseDto>> response
+                = CommonResponse.<Page<ProductResponseDto>>builder()
+                .success(true).message("판매자 판매 상품 조회 완료.")
+                .data(products).build();
+
+        return ResponseEntity.ok(response);
     }
 
     @Override
@@ -45,25 +53,32 @@ public class SellerInfoControllerImpl implements SellerInfoController {
         Page<LiveBasicResponseDto> livePages = sellerInfoService.getLives(dto);
         CommonResponse<Page<LiveBasicResponseDto>> response
                 = CommonResponse.<Page<LiveBasicResponseDto>>builder()
-                .success(true).message("판매자 기본 정보 조회 완료.")
+                .success(true).message("판매자 경매 라이브 조회 완료.")
                 .data(livePages).build();
 
         return ResponseEntity.ok(response);
     }
 
     @Override
-    public ResponseEntity<CommonResponse<Page<SellerReviewResponseDto>>> getReviewsBySeller(
-            Long sellerId,
-            SellerReviewSearchRequestDto searchDto
-    ) {
-        searchDto.setSellerId(sellerId);
-        Page<SellerReviewResponseDto> reviews = sellerReviewService.getReviewsBySeller(searchDto);
+    public ResponseEntity<?> getSellerQnas(Long sellerId, Integer pageNo) {
+        Page<QnaResponseDto> sellerQnas = sellerInfoService.getSellerQnasBySellerId(sellerId, pageNo);
 
-        CommonResponse<Page<SellerReviewResponseDto>> response = CommonResponse.<Page<SellerReviewResponseDto>>builder()
-                .success(true)
-                .message("판매자 후기 목록 조회에 성공했습니다.")
-                .data(reviews)
-                .build();
+        CommonResponse<Page<QnaResponseDto>> response
+                = CommonResponse.<Page<QnaResponseDto>>builder()
+                .success(true).message("판매자 문의 글 조회 완료.")
+                .data(sellerQnas).build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    public ResponseEntity<?> getReviewsBySeller(Long sellerId, Integer pageNo) {
+        Page<SellerReviewResponseDto> sellerReviews = sellerInfoService.getSellerReviewsBySellerId(sellerId, pageNo);
+
+        CommonResponse<Page<SellerReviewResponseDto>> response
+                = CommonResponse.<Page<SellerReviewResponseDto>>builder()
+                .success(true).message("판매자 후기 글 조회 완료.")
+                .data(sellerReviews).build();
 
         return ResponseEntity.ok(response);
     }

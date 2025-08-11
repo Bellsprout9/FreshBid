@@ -1,10 +1,14 @@
 package FreshBid.back.controller;
 
+import FreshBid.back.dto.SellerReview.SellerReviewResponseDto;
+import FreshBid.back.dto.SellerReview.SellerReviewSearchRequestDto;
+import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,14 +31,17 @@ public interface SellerInfoController {
     @Operation(summary = "판매자의 상품 정보", description = "판매자가 등록한 상품 정보들을 불러옵니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "판매자 등록 상품 로드 성공"),
+            @ApiResponse(responseCode = "404", description = "해당 아이디의 판매자가 없습니다."),
             @ApiResponse(responseCode = "500", description = "인터넷 서버 오류")
     })
-    @GetMapping("/{id}/auctions")
-    public ResponseEntity<?> getProducts(@PathVariable("id") Long sellerId);
+    @GetMapping("/{id}/products")
+    public ResponseEntity<?> getProducts(@PathVariable("id") Long sellerId,
+                                         @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo);
 
     @Operation(summary = "판매자의 경매 라이브 조회", description = "판매자가 등록한 경매 라이브 정보를 불러옵니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "판매자 경매 라이브 조회 성공"),
+            @ApiResponse(responseCode = "404", description = "해당 아이디의 판매자가 없습니다."),
             @ApiResponse(responseCode = "500", description = "인터넷 서버 오류")
     })
     @GetMapping("/{id}/lives")
@@ -42,6 +49,22 @@ public interface SellerInfoController {
                                       @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo,
                                       @RequestParam(value = "status", required = false) LiveStatus status);
 
+    @Operation(summary = "판매자의 후기 조회", description = "판매자 후기들을 불러옵니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "판매자 후기 조회 성공"),
+            @ApiResponse(responseCode = "404", description = "해당 아이디의 판매자가 없습니다."),
+            @ApiResponse(responseCode = "500", description = "인터넷 서버 오류")
+    })
     @GetMapping("/{id}/reviews")
-    public ResponseEntity<?> getReviews(@PathVariable("id") Long sellerId);
+    public ResponseEntity<?> getReviewsBySeller(@PathVariable("id") Long sellerId,
+                                                @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo);
+
+    @Operation(summary = "판매자의 QNA 조회", description = "판매자 QNA들을 불러옵니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "판매자 QNA 조회 성공"),
+            @ApiResponse(responseCode = "404", description = "해당 아이디의 판매자가 없습니다."),
+            @ApiResponse(responseCode = "500", description = "인터넷 서버 오류")
+    })
+    @GetMapping("/{id}/qnas")
+    public ResponseEntity<?> getSellerQnas(Long sellerId, Integer pageNo);
 }

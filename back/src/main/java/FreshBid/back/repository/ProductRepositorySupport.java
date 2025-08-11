@@ -106,23 +106,15 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
     }
 
     public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Pageable pageable) {
-        List<ProductResponseDto> products = queryFactory
-                .select(Projections.fields(ProductResponseDto.class,
-                        product.id,
-                        product.name,
-                        product.origin,
-                        product.weight,
-                        product.reprImgSrc,
-                        product.description,
-                        product.grade,
-                        product.createdAt,
-                        product.category.id.as("categoryId")
-                        ))
-                .from(product)
+        List<Product> products = queryFactory
+                .selectFrom(product)
                 .join(product.category, productCategory)
                 .join(product.user, user)
                 .where(product.user.id.eq(sellerId))
                 .fetch();
+
+        List<ProductResponseDto> productsDto = products.stream()
+                .map(ProductResponseDto::toDto).toList();
 
         Long count = queryFactory
                 .select(product.countDistinct())
@@ -132,6 +124,6 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
                 .where(product.user.id.eq(sellerId))
                 .fetchOne();
 
-        return new PageImpl<>(products, pageable, count);
+        return new PageImpl<>(productsDto, pageable, count);
     }
 }

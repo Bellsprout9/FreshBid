@@ -1,5 +1,6 @@
 package FreshBid.back.service.impl;
 
+import FreshBid.back.dto.SellerQna.QnaResponseDto;
 import FreshBid.back.dto.SellerQna.SellerQnaResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewSearchRequestDto;
@@ -29,7 +30,6 @@ public class SellerInfoServiceImpl implements SellerInfoService {
     private final ProductRepositorySupport productRepositorySupport;
     private final SellerReviewRepositorySupport sellerReviewRepositorySupport;
     private final SellerQnaRepositorySupport sellerQnaRepositorySupport;
-    //TODO: 판매자 후기(Review) 불러오기
 
     @Override
     public SellerBasicInfoDto getBasicInfo(Long userId){
@@ -39,17 +39,28 @@ public class SellerInfoServiceImpl implements SellerInfoService {
 
     @Override
     public Page<LiveBasicResponseDto> getLives(SellerLiveFilterRequestDto sellerLiveFilterRequestDto){
+        if(userRepositorySupport.getSellerById(sellerLiveFilterRequestDto.getSellerId()).isEmpty()) {
+            throw new NotFoundException("해당 판매자가 존재하지 않습니다.");
+        }
+
         return liveRepositorySupport.searchSellerLives(sellerLiveFilterRequestDto);
     }
 
     @Override
     public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Integer page) {
+        if(userRepositorySupport.getSellerById(sellerId).isEmpty()) {
+            throw new NotFoundException("해당 판매자가 존재하지 않습니다.");
+        }
         Pageable pageable = PageRequest.of(page, 8);
 
         return productRepositorySupport.getProductsBySellerId(sellerId, pageable);
     }
 
+    @Override
     public Page<SellerReviewResponseDto> getSellerReviewsBySellerId(Long sellerId, Integer page) {
+        if(userRepositorySupport.getSellerById(sellerId).isEmpty()) {
+            throw new NotFoundException("해당 판매자가 존재하지 않습니다.");
+        }
         SellerReviewSearchRequestDto request = new SellerReviewSearchRequestDto();
 
         request.setSellerId(sellerId);
@@ -59,7 +70,13 @@ public class SellerInfoServiceImpl implements SellerInfoService {
         return reviews.map(SellerReviewResponseDto::from);
     }
 
-    public Page<SellerQnaResponseDto> getSellerQnasBySellerId(Long sellerId, Integer page) {
+    @Override
+    public Page<QnaResponseDto> getSellerQnasBySellerId(Long sellerId, Integer page) {
+        if(userRepositorySupport.getSellerById(sellerId).isEmpty()) {
+            throw new NotFoundException("해당 판매자가 존재하지 않습니다.");
+        }
+        Pageable pageable = PageRequest.of(page, 8);
 
+        return sellerQnaRepositorySupport.searchBySellerId(sellerId, pageable);
     }
 }

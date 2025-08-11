@@ -34,7 +34,10 @@ export default function Header() {
 
   const isLoggedIn = useUserStore((state) => state.isLoggedIn);
   const Logout = useUserStore((state) => state.logout);
-
+  const handleLogout = () => {
+    navigate("/");
+    Logout();
+  }
   return (
     <header className="bg-white shadow-md border-b">
       <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
@@ -102,7 +105,7 @@ export default function Header() {
                           </li>
                           <li>
                             <button
-                              onClick={Logout}
+                              onClick={handleLogout}
                               className="w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 cursor-pointer"
                             >
                               로그아웃
