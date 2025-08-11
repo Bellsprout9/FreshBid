@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import axiosInstance from '../../api/axiosInstance'
 import LiveCard from '../../components/Auction/LiveCard'
 import Carousel from "../../components/Carousel";
+import LiveGuideline from "../../components/LiveGuideline";
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 
@@ -225,6 +226,9 @@ export default function Home() {
 					</div>
 				</div>
 			</section>
+
+			{/* 경매 가이드라인 */}
+			<LiveGuideline />
 
 			{/* 실시간 경매 이용 이유 */}
 			<section className="bg-white">
