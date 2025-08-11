@@ -1,6 +1,6 @@
 package FreshBid.back.controller;
 
-import FreshBid.back.dto.live.LiveStatus;
+import FreshBid.back.entity.Live.LiveStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
