@@ -1,4 +1,3 @@
-// import React from 'react';
 import { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
 import LiveCard from "../../components/Auction/LiveCard";
@@ -57,12 +56,12 @@ function getStatusByTime(startTime: string, endTime: string): AuctionStatus {
 }
 
 const majorCategories = [
-	{ id: 1, name: "채소류", icon: "🥬" },
-	{ id: 2, name: "과일류", icon: "🍎" },
-	{ id: 3, name: "곡물류", icon: "🌾" },
-	{ id: 4, name: "견과류", icon: "🥜" },
-	{ id: 5, name: "버섯류", icon: "🍄" },
-	{ id: 6, name: "해조류", icon: "🌊" },
+	{ id: 1, name: "채소류", icon: "🥬", color: "bg-emerald-100 hover:bg-emerald-200 border-emerald-200" },
+	{ id: 2, name: "과일류", icon: "🍎", color: "bg-red-100 hover:bg-red-200 border-red-200" },
+	{ id: 3, name: "곡물류", icon: "🌾", color: "bg-amber-100 hover:bg-amber-200 border-amber-200" },
+	{ id: 4, name: "견과류", icon: "🥜", color: "bg-orange-100 hover:bg-orange-200 border-orange-200" },
+	{ id: 5, name: "버섯류", icon: "🍄", color: "bg-stone-100 hover:bg-stone-200 border-stone-200" },
+	{ id: 6, name: "해조류", icon: "🌊", color: "bg-blue-100 hover:bg-blue-200 border-blue-200" },
 ];
 
 export default function Home() {
@@ -124,37 +123,59 @@ export default function Home() {
 	};
 
 	return (
-		<div className="px-auto space-y-12">
+		<div className="px-auto space-y-16 bg-gradient-to-b from-gray-50 to-white">
 			{/* 히어로 섹션 */}
-			<section className="relative">
-				<Carousel></Carousel>
-				<div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-					<h1 className="text-4xl md:text-6xl font-bold mb-6 text-white">특별한 상품을 발견하세요</h1>
-					<p className="text-xl xl:text-2xl mb-8 text-green-100">
-						신뢰할 수 있는 온라인 경매 플랫폼에서 원하는 상품을 만나보세요
-					</p>
-					{/*  버튼 추후 수정 */}
-					{/* <div className="flex justify-center gap-4">
-						<button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
-							경매 시작하기
-						</button>
-						<button className="border border-white text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-white hover:text-green-600 transition duration-200">
-							상품 둘러보기
-						</button>
-					</div> */}
+			<section className="relative overflow-hidden">
+				<Carousel />
+				<div className="absolute inset-0 bg-black/30" />
+				<div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
+					<div className="animate-fade-in">
+						<h1 className="text-4xl md:text-6xl font-bold mb-6 text-white leading-tight">
+							특별한 상품을
+							<span className="text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500"> 발견</span>
+							하세요
+						</h1>
+						<p className="text-xl xl:text-2xl mb-8 text-green-100 font-light max-w-2xl mx-auto">
+							신뢰할 수 있는 온라인 경매 플랫폼에서 원하는 상품을 만나보세요
+						</p>
+					</div>
 				</div>
 			</section>
 
 			{/* 실시간 인기 경매 */}
 			<section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="text-center mb-12">
-					<h2 className="text-3xl font-bold text-gray-900 mb-4">🔥 실시간 인기 경매</h2>
-					<p className="text-gray-600 text-lg">지금 가장 핫한 경매 상품들을 확인해보세요</p>
+					{/* 메인 타이틀: 방송중 명시 + 라이브 점/라벨 */}
+					<h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center justify-center gap-3">
+						<span className="inline-flex items-center gap-2">
+							<span className="inline-flex items-center gap-2 px-2 py-1.5 rounded-md text-xs font-semibold bg-red-100 text-red-700 align-middle">
+								<span className="relative flex h-3 w-3">
+									<span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+									<span className="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
+								</span>
+								LIVE
+							</span>
+							<span>실시간 인기 경매</span>
+						</span>
+					</h2>
+
+					<p className="text-gray-600 text-lg font-light">지금 가장 핫한 경매 상품들을 확인해보세요</p>
 				</div>
 
 				{activeLives.length === 0 ? (
-					<div className="text-center py-12">
-						<p className="text-gray-400 text-lg">진행 중인 라이브가 없습니다</p>
+					<div className="text-center py-20 bg-white rounded-2xl shadow-sm ">
+						<div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+							<svg className="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path
+									strokeLinecap="round"
+									strokeLinejoin="round"
+									strokeWidth={1.5}
+									d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+								/>
+							</svg>
+						</div>
+						<p className="text-gray-500 text-lg mb-2">진행 중인 라이브가 없습니다</p>
+						<p className="text-gray-400 text-sm">잠시 후 다시 확인해주세요</p>
 					</div>
 				) : (
 					<div className="relative">
@@ -162,7 +183,7 @@ export default function Home() {
 						{activeLives.length > 4 && currentIndex > 0 && (
 							<button
 								onClick={handlePrev}
-								className="absolute left-0 top-1/2 transform -translate-y-1/2 -translate-x-4 z-10 bg-white rounded-full p-2 shadow-lg hover:shadow-xl transition-shadow duration-200"
+								className="absolute left-0 top-1/2 transform -translate-y-1/2 -translate-x-4 z-10 bg-white rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200 border hover:scale-105"
 							>
 								<svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -174,7 +195,7 @@ export default function Home() {
 						{activeLives.length > 4 && currentIndex + 4 < activeLives.length && (
 							<button
 								onClick={handleNext}
-								className="absolute right-0 top-1/2 transform -translate-y-1/2 translate-x-4 z-10 bg-white rounded-full p-2 shadow-lg hover:shadow-xl transition-shadow duration-200"
+								className="absolute right-0 top-1/2 transform -translate-y-1/2 translate-x-4 z-10 bg-white rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200 border hover:scale-105"
 							>
 								<svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -183,20 +204,24 @@ export default function Home() {
 						)}
 
 						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-							{visibleLives.map((live) => (
-								<LiveCard key={live.id} live={live} />
+							{visibleLives.map((live, index) => (
+								<div key={live.id} className="animate-fade-in-up" style={{ animationDelay: `${index * 100}ms` }}>
+									<LiveCard key={live.id} live={live} />
+								</div>
 							))}
 						</div>
 
-						{/* 페이지 인디케이터 */}
+						{/* 페이지 인디케이터: 무채색 컨셉 유지 */}
 						{activeLives.length > 4 && (
-							<div className="flex justify-center mt-6 space-x-2">
+							<div className="flex justify-center mt-8 space-x-3">
 								{Array.from({ length: totalPages }, (_, i) => (
 									<button
 										key={i}
 										onClick={() => setCurrentIndex(i * 4)}
-										className={`w-2 h-2 rounded-full transition-colors duration-200 ${
-											Math.floor(currentIndex / 4) === i ? "bg-green-500" : "bg-gray-300"
+										className={`w-3 h-3 rounded-full transition-all duration-300 ${
+											Math.floor(currentIndex / 4) === i
+												? "bg-gray-700 scale-125 shadow-lg"
+												: "bg-gray-300 hover:bg-gray-400"
 										}`}
 									/>
 								))}
@@ -206,74 +231,110 @@ export default function Home() {
 				)}
 			</section>
 
-			{/* 카테고리별 상품 */}
-			<section className="bg-white">
-				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-					<div className="text-center mb-12">
-						<h2 className="text-3xl font-bold text-gray-900 mb-4">카테고리별 상품</h2>
-						<p className="text-gray-600 text-lg">다양한 카테고리의 경매 상품을 만나보세요</p>
-					</div>
-
-					<div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-						{majorCategories.map((category) => (
-							<div
-								key={category.id}
-								onClick={() => handleCategoryClick(category.id)}
-								className="text-center p-6 border rounded-lg hover:shadow-md transition-shadow duration-200 cursor-pointer hover:border-green-300 hover:bg-green-50"
-							>
-								<div className="text-4xl mb-3">{category.icon}</div>
-								<h3 className="font-semibold text-gray-900">{category.name}</h3>
-							</div>
-						))}
-					</div>
-				</div>
-			</section>
-
 			{/* 경매 가이드라인 */}
-			<LiveGuideline />
+			<div className="bg-gradient-to-br from-gray-50 to-white">
+				<LiveGuideline />
+			</div>
 
 			{/* 실시간 경매 이용 이유 */}
-			<section className="bg-white">
-				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-					<div className="text-center mb-12">
-						<h2 className="text-3xl font-bold text-gray-900 mb-4">FreshBid를 사용해야하는 이유</h2>
-						<p className="text-gray-600 text-lg">거품은 내리고 상품은 올리고!</p>
+			<section className="bg-gradient-to-br ">
+				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+					<div className="text-center mb-16">
+						<h2 className="text-3xl md:text-4xl font-bold text-700 mb-6 bg-gradient-to-r bg-clip-text ">
+							FreshBid를 사용해야하는 이유
+						</h2>
+						<p className="text-xl text-gray-600 font-light">거품은 내리고 상품은 올리고!</p>
 					</div>
 
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+					<div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 relative">
 						{[
 							{
 								icon: "🤝",
 								title: "중간 과정 없이 빠르게",
-								description: "중간 유통과정 없이 실시간으로 판매자와 소비자 연결",
+								description: "실시간으로 판매자와 소비자 연결",
+								gradient: "from-blue-500 to-purple-600",
 							},
 							{
 								icon: "🥬",
 								title: "신선한 먹거리",
 								description: "신선도 체크 AI로 안심 구매",
+								gradient: "from-green-500 to-emerald-600",
 							},
 							{
 								icon: "🤚",
 								title: "수신호 입찰",
 								description: "온라인에서 생생한 경험",
+								gradient: "from-orange-500 to-red-600",
 							},
 						].map((feature, index) => (
-							<div key={index} className="text-center relative">
-								{/* 세로 선 - 첫 번째와 두 번째 항목 사이 */}
-								{index === 0 && (
-									<div className="hidden md:block absolute top-1/2 right-0 transform translate-x-4 -translate-y-1/2 w-px h-16 bg-gray-300"></div>
+							<div key={index} className="relative group" style={{ animationDelay: `${index * 200}ms` }}>
+								{/* 연결선 */}
+								{index < 2 && (
+									<div className="hidden md:block absolute top-1/2 -right-6 transform -translate-y-1/2 w-12 h-px bg-gradient-to-r from-gray-300 to-transparent"></div>
 								)}
-								{/* 세로 선 - 두 번째와 세 번째 항목 사이 */}
-								{index === 1 && (
-									<div className="hidden md:block absolute top-1/2 right-0 transform translate-x-4 -translate-y-1/2 w-px h-16 bg-gray-300"></div>
-								)}
-								<div className="w-20 h-20 mx-auto mb-4 bg-gray-200 rounded-full flex items-center justify-center">
-									<span className="text-3xl">{feature.icon}</span>
+
+								<div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2 border border-gray-100">
+									<div
+										className={`w-24 h-24 mx-auto mb-6 bg-gradient-to-br ${feature.gradient} rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}
+									>
+										<span className="text-4xl">{feature.icon}</span>
+									</div>
+									<h3 className="text-xl font-bold text-gray-900 mb-3 group-hover:text-gray-800">{feature.title}</h3>
+									<p className="text-gray-600 leading-relaxed">{feature.description}</p>
 								</div>
-								<h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
-								<p className="text-gray-600">{feature.description}</p>
 							</div>
 						))}
+					</div>
+				</div>
+			</section>
+			{/* 경매 보러가기 섹션 */}
+			<section className="bg-gradient-to-r mb-12">
+				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+					<div className="text-center">
+						<h2 className="text-3xl md:text-4xl font-bold text-gray-800 mb-4 leading-tight">경매 시작하기</h2>
+
+						<p className="text-lg text-gray-600 mb-20 max-w-xl mx-auto">
+							다양한 경매에 참여하고 원하는 상품을 만나보세요
+						</p>
+						{/* 카테고리별 상품 */}
+						<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6">
+							{majorCategories.map((category, index) => (
+								<div
+									key={category.id}
+									onClick={() => handleCategoryClick(category.id)}
+									className={`group text-center p-6 md:p-8 border-2 rounded-2xl cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-lg ${category.color}`}
+									style={{ animationDelay: `${index * 50}ms` }}
+								>
+									<div className="text-4xl md:text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">
+										{category.icon}
+									</div>
+									<h3 className="font-semibold text-gray-900 text-sm md:text-base group-hover:text-gray-800">
+										{category.name}
+									</h3>
+								</div>
+							))}
+						</div>
+						<div className="flex flex-col mt-15 sm:flex-row gap-4 justify-center items-center max-w-md mx-auto">
+							<button
+								onClick={() => navigate("/live")}
+								className="w-full sm:w-auto bg-green-500 text-white px-8 py-3 rounded-lg text-base font-semibold hover:bg-green-600 transition-colors duration-200 flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
+							>
+								실시간 경매
+								<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+								</svg>
+							</button>
+
+							<button
+								onClick={() => navigate("/category")}
+								className="w-full sm:w-auto bg-white border-2 border-green-300 text-green-600 px-8 py-3 rounded-lg text-base font-semibold hover:bg-green-50 hover:border-green-400 transition-all duration-200 flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
+							>
+								카테고리별 조회
+								<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+								</svg>
+							</button>
+						</div>
 					</div>
 				</div>
 			</section>
