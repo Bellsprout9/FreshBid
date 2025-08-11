@@ -1,12 +1,12 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 interface LoginResponse {
-  accessToken: string
-  role: string
-  username: string
-  nickname: string
-  profileImage: string | null
+	accessToken: string;
+	role: string;
+	username: string;
+	nickname: string;
+	profileImage: string | null;
 }
 
 // Define what part of the state should be persisted
