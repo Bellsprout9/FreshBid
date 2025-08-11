@@ -7,7 +7,9 @@ import static FreshBid.back.entity.QProduct.product;
 import static FreshBid.back.entity.QProductCategory.productCategory;
 import static FreshBid.back.entity.QUser.user;
 
+import FreshBid.back.dto.cart.CartProductDto;
 import FreshBid.back.entity.Order;
+import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
 import org.springframework.data.jpa.repository.support.QuerydslRepositorySupport;
@@ -75,6 +77,31 @@ public class OrderRepositorySupport extends QuerydslRepositorySupport {
             .join(order.auction, auction).fetchJoin()       // Dto에서 사용
             .join(order.auctionHistory, auctionHistory).fetchJoin() // Dto에서 사용
             .join(order.seller, user).fetchJoin()       // Service에서 조회 권한으로 인해 사용
+            .fetch();
+    }
+    
+    public List<CartProductDto> findAllOrderByUserId(Long userId) {
+        return queryFactory
+            .select(Projections.constructor(
+                CartProductDto.class,
+                product.name,
+                product.reprImgSrc,
+                product.weight,
+                auction.amount,
+                user.nickname,
+                product.origin,
+                auctionHistory.price,
+                order.status,
+                order.createdAt
+            ))
+            .from(order)
+            .join(order.auction, auction)
+            .join(auction.product, product)
+            .join(order.seller, user)
+            .where(
+                order.customer.id.eq(userId)
+            )
+            .orderBy(auctionHistory.actionTime.desc())
             .fetch();
     }
 
