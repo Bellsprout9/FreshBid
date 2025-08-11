@@ -50,6 +50,38 @@ type ApiResponse<T> = {
 //   return date.toISOString().split(".")[0];
 // }
 
+// type Category = {
+//   id: number;
+//   name: string;
+// }
+
+// export default function CategoryLiveView() {
+//   const [lives, setLives] = useState<LiveListItem[]>([]);
+//   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+//   const [searchQuery, setSearchQuery] = useState("");
+//   const [visibleCount, setVisibleCount] = useState(9);
+//   const [searchParams] = useSearchParams();
+//   const [majorCategories, setCategories] = useState<Category[]>([]);
+
+//   // DB에 저장된 카테고리 불러오기
+//   useEffect(() => {
+//     axiosInstance.get("/categories")
+//     .then(res => {
+//       setCategories(res.data.data)
+//       console.log(res.data.data)
+//     })
+//     .catch(err => {
+//       console.log(err)
+//       window.alert("카테고리 정보 조회 실패. 더미데이터가 출력됩니다.")
+//       setCategories([
+//         { id: 1, name: "채소류" },
+//         { id: 12, name: "과일류" },
+//         { id: 23, name: "곡물류" },
+//         { id: 34, name: "견과류" },
+//       ])
+//     })
+//   }, [])
+
 const majorCategories = [
 	{ id: 1, name: "채소류" },
 	{ id: 2, name: "과일류" },
@@ -171,13 +203,15 @@ export default function CategoryLiveView() {
 
 	return (
 		<div className="p-6 md:p-8 max-w-6xl mx-auto">
+			<h1 className="text-2xl font-bold text-gray-800 text-center">카테고리 목록</h1>
+			<p className="text-gray-800 text-center">종류별로 원하는 상품을 구매하세요!</p>
 			<div className="mt-6">
 				<SearchBar onSearch={setSearchQuery} />
 			</div>
 
-			<div className="mt-6 rounded-xl overflow-hidden shadow-sm">
+			{/* <div className="mt-6 rounded-xl overflow-hidden shadow-sm">
 				<img src="/banner.jpg" alt="배너" className="w-full h-auto object-cover" />
-			</div>
+			</div> */}
 
 			<div className="flex flex-wrap gap-4 mt-8 border-b justify-center">
 				<button
