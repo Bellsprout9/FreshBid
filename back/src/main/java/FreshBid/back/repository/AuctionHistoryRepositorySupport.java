@@ -2,6 +2,7 @@ package FreshBid.back.repository;
 
 import static FreshBid.back.entity.QAuctionHistory.auctionHistory;
 import static FreshBid.back.entity.QAuction.auction;
+import static FreshBid.back.entity.QOrder.order;
 import static FreshBid.back.entity.QProduct.product;
 import static FreshBid.back.entity.QUser.user;
 
@@ -27,29 +28,29 @@ public class AuctionHistoryRepositorySupport extends QuerydslRepositorySupport {
         this.queryFactory = queryFactory;
     }
 
-    public List<CartProductDto> findAuctionHistoryByUserId(Action action, Long userId) {
-
+    public List<CartProductDto> findAuctionHistoryByUserId(Long userId) {
         return queryFactory
-                .select(Projections.constructor(
-                    CartProductDto.class,
-                    product.name,
-                    product.reprImgSrc,
-                    product.weight,
-                    user.username,
-                    product.origin,
-                    auctionHistory.price,
-                    auctionHistory.action,
-                    auctionHistory.actionTime
-                ))
-                .from(auctionHistory)
-                .join(auction).on(auctionHistory.auctionId.eq(auction.id))
-                .join(auction.product, product)
-                .join(product.user, user)
-                .where(
-                    auctionHistory.userId.eq(userId),
-                    auctionHistory.action.eq(action)
-                )
-                .orderBy(auctionHistory.actionTime.desc())
-                .fetch();
+            .select(Projections.constructor(
+                CartProductDto.class,
+                product.name,
+                product.reprImgSrc,
+                product.weight,
+                auction.amount,
+                user.nickname,
+                product.origin,
+                auctionHistory.price,
+                order.status,
+                auctionHistory.actionTime
+            ))
+            .from(order)
+            .join(order.auctionHistory, auctionHistory)
+            .join(order.auction, auction)
+            .join(auction.product, product)
+            .join(order.seller, user)
+            .where(
+                order.customer.id.eq(userId)
+            )
+            .orderBy(auctionHistory.actionTime.desc())
+            .fetch();
     }
 }

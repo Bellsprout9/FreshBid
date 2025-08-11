@@ -23,9 +23,12 @@ public class CartProductDto {
 
     @Schema(description = "상품 이미지 URL", example = "https://example.com/images/apple.jpg")
     private String img;
-
+    
     @Schema(description = "규격(kg)", example = "4")
     private BigDecimal spec;
+    
+    @Schema(description = "수량", example = "1")
+    private Integer amount;
 
     @Schema(description = "농장명(판매자 닉네임)", example = "싸피 과수원")
     private String farmName;

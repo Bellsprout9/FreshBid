@@ -26,6 +26,6 @@ public class CartServiceImpl implements CartService {
     public List<CartProductDto> getCartlist(Long userId) {
 		
         return auctionHistoryRepositorySupport
-                .findAuctionHistoryByUserId(AuctionHistory.Action.낙찰, userId);
+                .findAuctionHistoryByUserId(userId);
     }
 }
