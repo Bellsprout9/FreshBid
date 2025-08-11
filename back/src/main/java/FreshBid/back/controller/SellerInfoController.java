@@ -3,7 +3,7 @@ package FreshBid.back.controller;
 import FreshBid.back.dto.SellerReview.SellerReviewResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewSearchRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
-import FreshBid.back.dto.live.LiveStatus;
+import FreshBid.back.entity.Live;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -47,7 +47,7 @@ public interface SellerInfoController {
     @GetMapping("/{id}/lives")
     public ResponseEntity<?> getLives(@PathVariable("id") Long sellerId,
                                       @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo,
-                                      @RequestParam(value = "status", required = false) LiveStatus status);
+                                      @RequestParam(value = "status", required = false) Live.LiveStatus status);
 
     @Operation(summary = "판매자의 후기 조회", description = "판매자 후기들을 불러옵니다.")
     @ApiResponses({
