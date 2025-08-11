@@ -1,6 +1,7 @@
 package FreshBid.back.dto.live;
 
 
+import FreshBid.back.entity.Live.LiveStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -11,4 +12,5 @@ public class LiveBasicResponseDto {
     private String title;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
+    private LiveStatus status;
 }

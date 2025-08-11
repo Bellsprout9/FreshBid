@@ -2,6 +2,7 @@ package FreshBid.back.entity;
 
 import FreshBid.back.dto.live.LiveCreateRequestDto;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -9,6 +10,7 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "live")
@@ -26,6 +28,12 @@ public class Live {
 
     @Column(name = "title", nullable = false, length = 100)
     private String title;
+
+    @NotNull
+    @ColumnDefault("'SCHEDULED'")
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private LiveStatus status;
 
     @Column(name = "start_date", nullable = false)
     private LocalDateTime startDate;
@@ -50,7 +58,20 @@ public class Live {
         live.title = liveCreateRequestDto.getTitle();
         live.startDate = liveCreateRequestDto.getStartDate();
         live.endDate = liveCreateRequestDto.getEndDate();
+        live.status = LiveStatus.SCHEDULED;
 
         return live;
+    }
+
+    //라이브의 진행 상태 필터 enum
+    public enum LiveStatus {
+        SCHEDULED("예정됨"),
+        IN_PROGRESS("진행중"),
+        ENDED("종료됨");
+        private String description;
+
+        LiveStatus(String description) {
+            this.description = description;
+        }
     }
 }

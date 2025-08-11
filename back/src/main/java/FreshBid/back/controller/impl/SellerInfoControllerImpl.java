@@ -6,7 +6,7 @@ import FreshBid.back.dto.SellerReview.SellerReviewResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewSearchRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveBasicResponseDto;
-import FreshBid.back.dto.live.LiveStatus;
+import FreshBid.back.entity.Live.LiveStatus;
 import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
 import FreshBid.back.dto.product.ProductResponseDto;
 import FreshBid.back.dto.user.SellerBasicInfoDto;

@@ -72,14 +72,44 @@ const LiveParticipantView: React.FC = () => {
 	const [bids, setBids] = useState<BidListItem[]>([]);
 	const [showModal, setShowModal] = useState<boolean>(false);
 
+	// AI 제스처 입찰 성공 여부를 추적하는 ref
+	const aiBidSuccessRef = useRef<boolean>(false);
+	const aiBidAmountRef = useRef<number>(0); // AI 입찰 금액을 저장
+
 	const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(roomId, "participant", (msg) => {
 		console.log("💰 WebSocket 메시지 수신:", msg);
 		if (msg.type === "bidStatusUpdate") {
 			if (Array.isArray(msg.bidList)) {
 				console.log("✅ bidList 직접 사용:", msg.bidList);
-				setBids(msg.bidList);
+				
+				// 중복 입찰 필터링 (같은 사용자의 같은 금액 입찰은 하나만 유지)
+				const uniqueBids = msg.bidList.filter((bid, index, self) => 
+					index === self.findIndex(b => 
+						b.userNickName === bid.userNickName && 
+						b.bidPrice === bid.bidPrice
+					)
+				);
+				
+				console.log("🔍 중복 필터링 후 입찰 수:", uniqueBids.length, "원본:", msg.bidList.length);
+				setBids(uniqueBids);
 			} else {
 				console.warn("⚠️ bidList가 없습니다:", msg);
+			}
+		} else if (msg.type === "submitBidResult") {
+			console.log("🎯 [PARTICIPANT] 입찰 결과 수신:", msg);
+			if (msg.success) {
+				console.log("✅ [PARTICIPANT] 입찰 성공");
+				// AI 제스처 입찰 성공 시 알림
+				if (aiBidSuccessRef.current && aiBidAmountRef.current > 0) {
+					alert(`수신호 입찰 성공! 🎯\n입찰가: ${aiBidAmountRef.current.toLocaleString()}원`);
+					aiBidSuccessRef.current = false; // 리셋
+					aiBidAmountRef.current = 0; // 리셋
+				}
+			} else {
+				console.log("❌ [PARTICIPANT] 입찰 실패:", msg.message);
+				alert("입찰에 실패했습니다: " + msg.message);
+				aiBidSuccessRef.current = false; // 실패 시 리셋
+				aiBidAmountRef.current = 0; // 실패 시 리셋
 			}
 		} else if (msg.type === "startAuctionResult") {
 			console.log("🎯 [PARTICIPANT] 경매 시작 결과 수신:", msg);
@@ -157,7 +187,6 @@ const LiveParticipantView: React.FC = () => {
 			roomId,
 			auctionId: currentAuction.id,
 			bidPrice: amount,
-			userId: 1, // TODO: 실제 로그인한 유저 ID로 교체
 		});
 	};
 
@@ -170,6 +199,15 @@ const LiveParticipantView: React.FC = () => {
 	// AI Gesture hooks
 	const { ready, infer } = useGestureModel("/models/best.onnx");
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	
+	// AI 제스처 입찰 관련 상태
+	const [currentGesture, setCurrentGesture] = useState<string | null>(null);
+	const [gestureStartTime, setGestureStartTime] = useState<number>(0);
+	const [lastBidTime, setLastBidTime] = useState<number>(0);
+	const currentGestureRef = useRef<string | null>(null);
+	const gestureStartTimeRef = useRef<number>(0);
+	const GESTURE_HOLD_TIME = 1500; // 1.5초 유지하면 입찰
+	const BID_COOLDOWN = 3000; // 3초 쿨다운
 
 	// MediaPipe + ONNX inference
 	useEffect(() => {
@@ -222,6 +260,76 @@ const LiveParticipantView: React.FC = () => {
 			// ONNX inference
 			const dets: GestureResult[] = await infer(imageData);
 
+			// AI 제스처 입찰 처리
+			if (dets.length) {
+				const gesture = dets[0];
+				const now = Date.now();
+				
+				// 제스처가 바뀌었거나 처음 감지된 경우
+				if (gesture.className !== currentGestureRef.current) {
+					currentGestureRef.current = gesture.className;
+					setCurrentGesture(gesture.className);
+					gestureStartTimeRef.current = now; // 시작 시간 기록
+					setGestureStartTime(now);
+					console.log(`🎯 새로운 제스처 감지: ${gesture.className} (${new Date().toLocaleTimeString()})`);
+				}
+				
+				// 제스처 유지 시간 계산
+				const holdTime = now - gestureStartTimeRef.current;
+				
+				// 1.5초 이상 유지하고, 쿨다운이 지난 경우
+				if (holdTime >= GESTURE_HOLD_TIME && (now - lastBidTime >= BID_COOLDOWN)) {
+					// 제스처 이름을 숫자로 변환 (one~ten 지원)
+					let gestureNumber;
+					if (gesture.className === "one") gestureNumber = 1;
+					else if (gesture.className === "two") gestureNumber = 2;
+					else if (gesture.className === "three") gestureNumber = 3;
+					else if (gesture.className === "four") gestureNumber = 4;
+					else if (gesture.className === "five") gestureNumber = 5;
+					else if (gesture.className === "six") gestureNumber = 6;
+					else if (gesture.className === "seven") gestureNumber = 7;
+					else if (gesture.className === "eight") gestureNumber = 8;
+					else if (gesture.className === "nine") gestureNumber = 9;
+					else if (gesture.className === "ten") gestureNumber = 10;
+					else if (gesture.className === "zero") gestureNumber = 0;
+					else gestureNumber = parseInt(gesture.className);
+					
+					if (isNaN(gestureNumber)) {
+						console.log(`⚠️ 지원하지 않는 제스처 감지: ${gesture.className}`);
+						return;
+					}
+					const gestureAmount = gestureNumber * 1000; // 제스처 숫자 * 1000원
+					// 현재 최신 입찰가를 latestBidPrice에서 가져오기 (실시간 업데이트됨)
+					const bidAmount = latestBidPrice + gestureAmount;
+					
+					console.log(`💰 AI 제스처 입찰: ${gesture.className} (유지시간: ${holdTime}ms) → ${gestureAmount}원 추가 → ${latestBidPrice} + ${gestureAmount} = ${bidAmount}원`);
+					
+					// 수동 입찰과 정확히 동일한 방식으로 전송 (handleSubmitBid 함수 사용)
+					if (currentAuction && currentAuction.status === "IN_PROGRESS") {
+						console.log("💰 AI 제스처 입찰 전송 시작:", bidAmount);
+						console.log("🔍 currentAuction 확인:", currentAuction);
+						console.log("🔍 roomId 확인:", roomId);
+						console.log("🔍 currentAuction.id 확인:", currentAuction.id);
+						aiBidSuccessRef.current = true; // AI 제스처 입찰 플래그 설정
+						aiBidAmountRef.current = bidAmount; // AI 입찰 금액 저장
+						handleSubmitBid(bidAmount); // handleSubmitBid 함수 사용
+						setLastBidTime(now);
+						gestureStartTimeRef.current = 0; // 시작 시간 리셋
+						setGestureStartTime(0);
+						console.log(`✅ AI 제스처 입찰 전송 완료: ${bidAmount}원`);
+					}
+				}
+			} else {
+				// 제스처가 사라진 경우
+				if (currentGestureRef.current) {
+					currentGestureRef.current = null;
+					setCurrentGesture(null);
+					gestureStartTimeRef.current = 0; // 시작 시간 리셋
+					setGestureStartTime(0);
+					console.log("🔄 제스처 사라짐");
+				}
+			}
+
 			// Draw overlays
 			ctx.strokeStyle = "#00F";
 			ctx.lineWidth = 4;
@@ -233,6 +341,14 @@ const LiveParticipantView: React.FC = () => {
 				ctx.fillStyle = "#F00";
 				ctx.font = "24px Arial";
 				ctx.fillText(`${b.className}: ${(b.confidence * 100).toFixed(1)}%`, x1, y1 - 10);
+				
+				// 제스처 유지 시간 표시
+				if (currentGesture === b.className && gestureStartTime > 0) {
+					const holdTime = Date.now() - gestureStartTime;
+					const progress = Math.min(holdTime / GESTURE_HOLD_TIME, 1);
+					ctx.fillStyle = progress >= 1 ? "#00FF00" : "#FFFF00";
+					ctx.fillText(`Hold: ${(holdTime / 1000).toFixed(1)}s/${(GESTURE_HOLD_TIME / 1000).toFixed(1)}s`, x1, y1 - 35);
+				}
 			}
 		});
 
@@ -249,7 +365,7 @@ const LiveParticipantView: React.FC = () => {
 			hands.close();
 			camera.stop();
 		};
-	}, [ready, infer]);
+	}, [ready, infer, latestBidPrice]);
 
 	return (
 		<div style={{ display: "flex", padding: "20px", gap: "20px" }}>
@@ -299,7 +415,8 @@ const LiveParticipantView: React.FC = () => {
 							{currentAuction && (
 								<LiveAuctionCard
 									productName={currentAuction.product.name}
-									weight={Number(currentAuction.product.weight) * currentAuction.amount}
+									weight={Number(currentAuction.product.weight)}
+									amount={currentAuction.amount}
 									grade={currentAuction.product.grade}
 									origin={currentAuction.product.origin}
 									startPrice={currentAuction.startPrice}

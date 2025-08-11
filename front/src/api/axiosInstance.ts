@@ -47,4 +47,20 @@ axiosInstance.interceptors.response.use(
     }
   }
 );
+
+// 찜 관련 API 함수들
+export const bookmarkApi = {
+  // 라이브 찜 추가
+  addLiveBookmark: (liveId: number) => 
+    axiosInstance.post(`/bookmark/live/${liveId}`),
+  
+  // 라이브 찜 삭제
+  removeLiveBookmark: (liveId: number) => 
+    axiosInstance.delete(`/bookmark/live/${liveId}`),
+  
+  // 찜한 라이브 목록 조회
+  getLiveBookmarks: () => 
+    axiosInstance.get('/bookmark/live'),
+};
+
 export default axiosInstance;

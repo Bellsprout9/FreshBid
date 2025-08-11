@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import axiosInstance from '../../../api/axiosInstance'
+import axiosInstance, { bookmarkApi } from '../../../api/axiosInstance'
 import AuctionCard from '../../../components/Auction/AuctionCard'
 import CountDownButton from '../../../components/Auction/CountDownButton'
+import { useUserStore } from '../../../stores/useUserStore'
 import dayjs from 'dayjs'
 
 interface Product {
@@ -41,7 +42,15 @@ interface ApiResponse<T> {
 export default function LiveDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { isLoggedIn } = useUserStore()
   const [live, setLive] = useState<LiveDetailData | null>(null)
+  const [isBookmarked, setIsBookmarked] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+
+  // 페이지 이동시 스크롤 상단으로 고정
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     axiosInstance
@@ -49,6 +58,51 @@ export default function LiveDetail() {
       .then((res) => setLive(res.data.data))
       .catch((err) => console.error('❌ 라이브 상세 조회 실패:', err))
   }, [id])
+
+  // 찜 상태 확인
+  useEffect(() => {
+    if (isLoggedIn && live) {
+      checkBookmarkStatus()
+    }
+  }, [isLoggedIn, live])
+
+  const checkBookmarkStatus = async () => {
+    try {
+      const response = await bookmarkApi.getLiveBookmarks()
+      const bookmarkedLives = response.data.data || []
+      const isBookmarked = bookmarkedLives.some((bookmarkedLive: { id: number }) => bookmarkedLive.id === live?.id)
+      setIsBookmarked(isBookmarked)
+    } catch (error) {
+      console.error("찜 상태 확인 실패:", error)
+    }
+  }
+
+  const handleBookmarkClick = async () => {
+    if (!live) return
+    
+    if (!isLoggedIn) {
+      alert("로그인이 필요한 서비스입니다.")
+      return
+    }
+
+    if (isLoading) return
+
+    setIsLoading(true)
+    try {
+      if (isBookmarked) {
+        await bookmarkApi.removeLiveBookmark(live.id)
+        setIsBookmarked(false)
+      } else {
+        await bookmarkApi.addLiveBookmark(live.id)
+        setIsBookmarked(true)
+      }
+    } catch (error) {
+      console.error("찜 처리 실패:", error)
+      alert("찜 처리 중 오류가 발생했습니다.")
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   if (!live) return <p className="text-center text-gray-400">로딩 중...</p>
 
@@ -93,7 +147,31 @@ export default function LiveDetail() {
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
       {/* 상단 라이브 정보 카드 */}
-      <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border">
+      <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border relative">
+        {/* 찜 버튼 - 우측 상단 */}
+        <div className="absolute top-4 right-4">
+          <button
+            onClick={handleBookmarkClick}
+            disabled={isLoading}
+            className={`p-2 rounded-full transition-all duration-200 ${
+              isBookmarked 
+                ? 'bg-red-500 text-white hover:bg-red-600' 
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-red-500'
+            } ${isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
+            title={isBookmarked ? "찜 해제" : "찜하기"}
+          >
+            {isBookmarked ? (
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+            )}
+          </button>
+        </div>
+
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
           <div>
             <div className="flex items-center gap-2 mb-2">

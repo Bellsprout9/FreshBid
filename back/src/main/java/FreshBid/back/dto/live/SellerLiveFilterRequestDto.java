@@ -1,5 +1,6 @@
 package FreshBid.back.dto.live;
 
+import FreshBid.back.entity.Live;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -14,5 +15,5 @@ public class SellerLiveFilterRequestDto {
 
     private Integer pageSize;
 
-    private LiveStatus status;
+    private Live.LiveStatus status;
 }

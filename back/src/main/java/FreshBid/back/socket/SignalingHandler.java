@@ -3,11 +3,14 @@ package FreshBid.back.socket;
 import static FreshBid.back.util.SocketUtils.createResponse;
 
 import FreshBid.back.dto.bid.BidStatusDto;
+import FreshBid.back.dto.live.LiveUpdateRequestDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.Live;
 import FreshBid.back.entity.User;
 import FreshBid.back.entity.User.Role;
+import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.LiveRepository;
+import FreshBid.back.service.LiveService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -41,6 +44,9 @@ public class SignalingHandler extends TextWebSocketHandler {
 
     @Autowired
     private LiveRepository liveRepository;
+
+    @Autowired
+    private LiveService liveService;
 
     // roomId → liveRoom 매핑
     private final ConcurrentHashMap<Long, LiveRoom> rooms = new ConcurrentHashMap<>();
@@ -142,6 +148,14 @@ public class SignalingHandler extends TextWebSocketHandler {
         hostEndpoint.gatherCandidates();
 
         rooms.put(liveId, room);
+
+        LiveUpdateRequestDto liveDto = new LiveUpdateRequestDto();
+        liveDto.setStatus(Live.LiveStatus.IN_PROGRESS);
+        try {
+            liveService.updateLive(user.getId(), liveId, liveDto);
+        } catch (RuntimeException e) {
+            log.warn("Live 상태 업데이트 실패. Live ID: {}, 변환할 상태: {}", liveId, liveDto.getStatus());
+        }
 
         log.info("Host started for room: {}", liveId);
     }
@@ -263,6 +277,16 @@ public class SignalingHandler extends TextWebSocketHandler {
             });
             room.getPipeline().release();
             rooms.remove(liveId);
+
+            LiveUpdateRequestDto liveDto = new LiveUpdateRequestDto();
+            liveDto.setStatus(Live.LiveStatus.IN_PROGRESS);
+            try {
+                liveService.updateLive(getUserFromSession(session).getUser().getId(), liveId,
+                    liveDto);
+            } catch (RuntimeException e) {
+                log.warn("Live 상태 업데이트 실패. Live ID: {}, 변환할 상태: {}", liveId, liveDto.getStatus());
+            }
+
         } else {
             // 참가자 종료
             UserSession ps = room.getParticipants().remove(session);
@@ -390,7 +414,7 @@ public class SignalingHandler extends TextWebSocketHandler {
         LiveRoom room = rooms.get(roomId);
         if (room == null) {
             log.warn("룸을 찾을 수 없습니다 - 룸 ID: {}", roomId);
-            return;
+            throw new NotFoundException("룸을 찾을 수 없습니다 - 룸 ID: " + roomId);
         }
         JsonObject message = bidHandler.bidStatus(bidStatus);
         // 호스트와 모든 참가자에게 전송

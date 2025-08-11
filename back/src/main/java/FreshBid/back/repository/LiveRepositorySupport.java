@@ -92,7 +92,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         List<LiveBasicResponseDto> lives = queryFactory
                 .select(Projections.fields(LiveBasicResponseDto.class,
-                        live.id,live.title,live.startDate,live.endDate
+                        live.id,live.title,live.startDate,live.endDate, live.status
                         ))
                 .from(live)
                 .where(filterLiveStatus(filterRequest.getStatus())
@@ -110,14 +110,14 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         return new PageImpl<>(lives, pageable, count);
     }
 
-    private BooleanBuilder filterLiveStatus(LiveStatus status) {
+    private BooleanBuilder filterLiveStatus(Live.LiveStatus status) {
         BooleanBuilder builder = new BooleanBuilder();
         if(status == null) return builder;
         LocalDateTime now = LocalDateTime.now();
 
-        if(status == LiveStatus.SCHEDULED) {
+        if(status == Live.LiveStatus.SCHEDULED) {
             builder.and(live.startDate.after(now));
-        } else if(status == LiveStatus.EXPIRED) {
+        } else if(status == Live.LiveStatus.ENDED) {
             builder.and(live.endDate.before(now));
         } else {
             builder.and(live.startDate.before(now))
@@ -165,6 +165,11 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         }
         if (searchRequest.getEndDateTo() != null) {
             builder.and(live.endDate.loe(searchRequest.getEndDateTo()));
+        }
+
+        // 라이브 상태 필터
+        if (searchRequest.getStatus() != null) {
+            builder.and(live.status.eq(searchRequest.getStatus()));
         }
 
         return builder;
