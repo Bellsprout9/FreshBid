@@ -35,33 +35,32 @@ public class FileStorageServiceImpl implements FileStorageService {
                         .bucket(bucket)
                         .build());
 
+                //새로운 bucket public-read 정책 설정 -> 아직 안됨...
+                String bucketPolicy = "{\n" +
+                        "    \"Statement\": [\n" +
+                        "        {\n" +
+                        "            \"Action\": [\n" +
+                        "                \"s3:GetBucketLocation\",\n" +
+                        "                \"s3:ListBucket\"\n" +
+                        "            ],\n" +
+                        "            \"Effect\": \"Allow\",\n" +
+                        "            \"Principal\": \"*\",\n" +
+                        "            \"Resource\": \"arn:aws:s3:::%s\"\n" +
+                        "        },\n" +
+                        "        {\n" +
+                        "            \"Action\": \"s3:GetObject\",\n" +
+                        "            \"Effect\": \"Allow\",\n" +
+                        "            \"Principal\": \"*\",\n" +
+                        "            \"Resource\": \"arn:aws:s3:::%s/*\"\n" +
+                        "        }\n" +
+                        "    ],\n" +
+                        "    \"Version\": \"2012-10-17\"\n" +
+                        "}\n";
+
+                String policyJson = String.format(bucketPolicy, bucket, bucket);
+                minioClient.setBucketPolicy(
+                        SetBucketPolicyArgs.builder().bucket(bucket).config(policyJson).build());
             }
-
-            //새로운 bucket public-read 정책 설정 -> 아직 안됨...
-            String bucketPolicy = "{\n" +
-                    "    \"Statement\": [\n" +
-                    "        {\n" +
-                    "            \"Action\": [\n" +
-                    "                \"s3:GetBucketLocation\",\n" +
-                    "                \"s3:ListBucket\"\n" +
-                    "            ],\n" +
-                    "            \"Effect\": \"Allow\",\n" +
-                    "            \"Principal\": \"*\",\n" +
-                    "            \"Resource\": \"arn:aws:s3:::%s\"\n" +
-                    "        },\n" +
-                    "        {\n" +
-                    "            \"Action\": \"s3:GetObject\",\n" +
-                    "            \"Effect\": \"Allow\",\n" +
-                    "            \"Principal\": \"*\",\n" +
-                    "            \"Resource\": \"arn:aws:s3:::%s/*\"\n" +
-                    "        }\n" +
-                    "    ],\n" +
-                    "    \"Version\": \"2012-10-17\"\n" +
-                    "}\n";
-
-            String policyJson = String.format(bucketPolicy, bucket, bucket);
-            minioClient.setBucketPolicy(
-                    SetBucketPolicyArgs.builder().bucket(bucket).config(policyJson).build());
 
             //2. 파일명 + UUID
             fileName = generateFileName(file.getOriginalFilename());
