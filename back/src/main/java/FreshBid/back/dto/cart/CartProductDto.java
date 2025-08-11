@@ -42,7 +42,7 @@ public class CartProductDto {
     @Schema(description = "경매상태", example = "낙찰")
     private AuctionHistory.Action status; // 최종 응답은 String이므로 Enum의 설명으로 변환
 
-    @Schema(description = "입찰일시", example = "2025-07-18T15:14:00")
+    @Schema(description = "낙찰일시", example = "2025-07-18T15:14:00")
     private LocalDateTime regDate;
     
 }

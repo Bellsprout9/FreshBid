@@ -40,10 +40,9 @@ public class AuctionHistoryRepositorySupport extends QuerydslRepositorySupport {
                 product.origin,
                 auctionHistory.price,
                 order.status,
-                auctionHistory.actionTime
+                order.createdAt
             ))
             .from(order)
-            .join(order.auctionHistory, auctionHistory)
             .join(order.auction, auction)
             .join(auction.product, product)
             .join(order.seller, user)
