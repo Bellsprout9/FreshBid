@@ -49,7 +49,7 @@ const Register = () => {
 			return;
 		}
 
-		const passwordRegEx = /^.{8,}$/;
+		// const passwordRegEx = /^.{8,}$/;
 		// if (password.match(passwordRegEx) === null) {
 		// 	setError("비밀번호는 8자 이상으로 작성해 주세요.");
 		// 	return;
@@ -111,7 +111,7 @@ const Register = () => {
 	};
 
 	return (
-		<div className="flex items-center justify-center bg-gray-100 h-screen">
+		<div className="flex min-h-screen items-center justify-center bg-gray-100">
 			<div className="w-full my-5 max-w-md bg-white p-8 rounded-2xl shadow-md">
 				<h2 className="text-2xl font-bold text-center">회원가입</h2>
 				<p className="text-sm text-center text-red-400 mb-6">*표는 필수 항목입니다.</p>
@@ -140,7 +140,7 @@ const Register = () => {
 						value={form.confirmPassword}
 						onChange={handleChange}
 						required
-					/>
+					/><div className="eyes"><i className="fas fa-eye"></i></div>
 					<AuthInput label="닉네임" name="nickname" value={form.nickname} onChange={handleChange} required />
 					<AuthInput label="이메일" name="email" value={form.email} onChange={handleChange} required />
 					<AuthInput label="전화번호" name="phone" value={form.phone} onChange={handleChange} required />

@@ -171,17 +171,19 @@ export default function CategoryLiveView() {
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-800 text-center">카테고리 목록</h1>
+      <p className="text-gray-800 text-center">원하는 카테고리별로 상품을 확인해보세요!</p>
       <div className="mt-6">
         <SearchBar onSearch={setSearchQuery} />
       </div>
 
-      <div className="mt-6 rounded-xl overflow-hidden shadow-sm">
+      {/* <div className="mt-6 rounded-xl overflow-hidden shadow-sm">
         <img
           src="/banner.png"
           alt="배너"
           className="w-full h-auto object-cover"
         />
-      </div>
+      </div> */}
 
       <div className="flex flex-wrap gap-4 mt-8 border-b justify-center">
         <button

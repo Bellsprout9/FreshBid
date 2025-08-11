@@ -8,7 +8,6 @@ export default function Header() {
   const navigate = useNavigate();
 
   const menuItems = [
-    { id: "home", label: "홈", href: "/" },
     { id: "live-auction", label: "실시간 경매 조회", href: "/live" },
     { id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
     { id: "price-chart", label: "낙찰가차트", href: "/chart" },
@@ -17,7 +16,7 @@ export default function Header() {
   //로그인 사용자 정보 header
   const profileImageUrl = useUserStore((state) => state.profileImage);
   const nickname = useUserStore((state) => state.nickname);
-  const username = useUserStore((state) => state.username);
+  // const username = useUserStore((state) => state.username);
   const [dropDownOpen, setDropDownOpen] = useState<boolean>(false);
   const toggleDropDown = () => setDropDownOpen((prev) => !prev);
 

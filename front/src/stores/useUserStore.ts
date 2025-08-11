@@ -8,19 +8,26 @@ interface LoginResponse {
   nickname: string
   profileImage: string | null
 }
-interface UserState {
+
+// Define what part of the state should be persisted
+type PersistedUserState = {
   accessToken: string | null
   role: string | null
   username: string | null
   nickname: string | null
   profileImage: string | null
   isLoggedIn: boolean
+}
+
+// Full state includes methods
+interface UserState extends PersistedUserState {
   login: (response: LoginResponse) => void
+  updateUser: (name: string) => void
   logout: () => void
 }
 
 export const useUserStore = create<UserState>()(
-  persist<UserState>(
+  persist(
     (set) => ({
       accessToken: null,
       role: null,
@@ -63,7 +70,7 @@ export const useUserStore = create<UserState>()(
         nickname: state.nickname,
         profileImage: state.profileImage,
         isLoggedIn: state.isLoggedIn,
-      } as Partial<UserState>),
+      }),
     }
   )
 )
