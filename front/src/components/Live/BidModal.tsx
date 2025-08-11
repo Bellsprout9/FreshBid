@@ -6,6 +6,9 @@ interface BidModalProps {
   weight: number;
   onClose: () => void;
   onSubmit: (amount: number) => void;
+  // AI 입찰용 props 추가
+  isAIBid?: boolean;
+  aiBidAmount?: number;
 }
 
 const BidModal: React.FC<BidModalProps> = ({
@@ -14,6 +17,8 @@ const BidModal: React.FC<BidModalProps> = ({
   weight,
   onClose,
   onSubmit,
+  isAIBid = false,
+  aiBidAmount = 0,
 }) => {
   const [amount, setAmount] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -24,13 +29,24 @@ const BidModal: React.FC<BidModalProps> = ({
     setBasePrice(currentPrice);
   }, [currentPrice]);
 
+  // AI 입찰 모드일 때는 바로 확인 단계로
+  useEffect(() => {
+    if (isAIBid && aiBidAmount > 0) {
+      setConfirming(true);
+    }
+  }, [isAIBid, aiBidAmount]);
+
   const bid = parseInt(amount);
   const validBid = !isNaN(bid) && bid > 0;
   const bidAmount = bid * 1000;
 
   const totalBid = useMemo(() => {
+    // AI 입찰 모드일 때는 aiBidAmount 사용
+    if (isAIBid && aiBidAmount > 0) {
+      return aiBidAmount;
+    }
     return basePrice + bidAmount;
-  }, [basePrice, bidAmount]);
+  }, [basePrice, bidAmount, isAIBid, aiBidAmount]);
 
   const handleInitialSubmit = () => {
     if (!validBid) {
@@ -47,6 +63,10 @@ const BidModal: React.FC<BidModalProps> = ({
 
   const handleCancelConfirm = () => {
     setConfirming(false);
+    // AI 입찰 모드일 때는 모달을 닫음
+    if (isAIBid) {
+      onClose();
+    }
   };
 
   return (
@@ -92,7 +112,7 @@ const BidModal: React.FC<BidModalProps> = ({
         </button>
 
         <h2 style={{ fontSize: "20px", fontWeight: "bold", marginBottom: "4px" }}>
-          수동입찰
+          {isAIBid ? "AI 수신호 입찰" : "수동입찰"}
         </h2>
         <p style={{ color: "#888", marginBottom: "12px" }}>
           {productName} {weight}KG
@@ -103,6 +123,11 @@ const BidModal: React.FC<BidModalProps> = ({
             <p style={{ fontSize: "16px", margin: "16px 0" }}>
               {productName} {weight}KG를 {totalBid.toLocaleString()}원에 입찰하시겠습니까?
             </p>
+            {isAIBid && (
+              <p style={{ fontSize: "14px", color: "#666", marginBottom: "16px" }}>
+                🎯 수신호로 감지된 입찰가입니다
+              </p>
+            )}
             <div
               style={{
                 display: "flex",
