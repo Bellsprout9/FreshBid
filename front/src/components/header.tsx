@@ -7,18 +7,18 @@ export default function Header() {
 	const [activeMenu, setActiveMenu] = useState("home");
 	const navigate = useNavigate();
 
-  const menuItems = [
-    { id: "live-auction", label: "실시간 경매 조회", href: "/live" },
-    { id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
-    { id: "price-chart", label: "낙찰가차트", href: "/chart" },
-  ];
+	const menuItems = [
+		{ id: "live-auction", label: "실시간 경매 조회", href: "/live" },
+		{ id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
+		{ id: "price-chart", label: "낙찰가차트", href: "/chart" },
+	];
 
-  //로그인 사용자 정보 header
-  const profileImageUrl = useUserStore((state) => state.profileImage);
-  const nickname = useUserStore((state) => state.nickname);
-  // const username = useUserStore((state) => state.username);
-  const [dropDownOpen, setDropDownOpen] = useState<boolean>(false);
-  const toggleDropDown = () => setDropDownOpen((prev) => !prev);
+	//로그인 사용자 정보 header
+	const profileImageUrl = useUserStore((state) => state.profileImage);
+	const nickname = useUserStore((state) => state.nickname);
+	// const username = useUserStore((state) => state.username);
+	const [dropDownOpen, setDropDownOpen] = useState<boolean>(false);
+	const toggleDropDown = () => setDropDownOpen((prev) => !prev);
 
 	// ✅ 현재 URL 경로에 따라 activeMenu 설정
 	useEffect(() => {
@@ -39,7 +39,7 @@ export default function Header() {
 				<div className="flex justify-between items-center h-16">
 					{/* 로고 */}
 					<div className="flex-none" onClick={() => navigate("/")}>
-						<img src={Logo} className="w-full h-12" alt="Logo"></img>
+						<img src={Logo} className="w-full h-12 cursor-pointer" alt="Logo"></img>
 					</div>
 
 					{/* 네비게이션 메뉴 */}
