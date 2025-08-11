@@ -108,6 +108,11 @@ const Register = () => {
 			<div className="w-full my-5 max-w-md bg-white p-8 rounded-2xl shadow-md">
 				<h2 className="text-2xl font-bold text-center">회원가입</h2>
 				<p className="text-sm text-center text-red-400 mb-6">*표는 필수 항목입니다.</p>
+				
+				<div className="relative mb-4">
+						<div className="w-full border-t border-gray-300" />
+				</div>
+				
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<AuthRadioInput
 						label="회원 유형"
