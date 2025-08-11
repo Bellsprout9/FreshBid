@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FcGoogle } from "react-icons/fc";
-import { SiKakaotalk } from "react-icons/si";
+// import { FcGoogle } from "react-icons/fc";
+// import { SiKakaotalk } from "react-icons/si";
 import AuthInput from "../../../components/AuthInput";
 import { useUserStore } from "../../../stores/useUserStore";
 import axiosInstance from "../../../api/axiosInstance";
@@ -59,7 +59,7 @@ const Login = () => {
 				<h2 className="text-2xl font-bold text-center mb-6">로그인</h2>
 
 				<div className="relative mb-4">
-						<div className="w-full border-t border-gray-300" />
+					<div className="w-full border-t border-gray-300" />
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-4">
