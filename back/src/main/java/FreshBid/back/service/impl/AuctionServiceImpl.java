@@ -12,6 +12,7 @@ import FreshBid.back.exception.ForbiddenException;
 import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.AuctionRepository;
 import FreshBid.back.repository.AuctionRepositorySupport;
+import FreshBid.back.repository.LiveRepository;
 import FreshBid.back.repository.ProductRepository;
 import FreshBid.back.repository.ProductRepositorySupport;
 import FreshBid.back.service.AuctionService;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuctionServiceImpl implements AuctionService {
 
+    private final LiveRepository liveRepository;
     private final AuctionRepository auctionRepository;
     private final ProductRepository productRepository;
     private final AuctionRepositorySupport auctionRepositorySupport;
@@ -197,11 +199,7 @@ public class AuctionServiceImpl implements AuctionService {
 
     @Override
     public void createAuction(AuctionRequestDto auctionRequestDto, Product product, Live live) {
-        log.debug("경매 생성 시작 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
-        Auction auction = Auction.of(auctionRequestDto, product, live);
-        auctionRepository.save(auction);
-        live.addAuction(auction);
-        log.debug("경매 생성 완료 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
+        createAuctionInternal(auctionRequestDto, product, live);
     }
 
     @Override
@@ -241,5 +239,14 @@ public class AuctionServiceImpl implements AuctionService {
         auctionRepository.save(auction);
 
         log.info("경매 상태 변경 완료 - 경매 ID: {}", auction.getId());
+    }
+
+    private Auction createAuctionInternal(AuctionRequestDto auctionRequestDto, Product product, Live live) {
+        log.debug("경매 생성 시작 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
+        Auction auction = Auction.of(auctionRequestDto, product, live);
+        auctionRepository.save(auction);
+        live.addAuction(auction);
+        log.debug("경매 생성 완료 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
+        return auction;
     }
 }
