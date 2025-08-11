@@ -10,7 +10,7 @@ import org.springframework.web.socket.WebSocketSession;
 @AllArgsConstructor
 public class UserSession {
     private WebSocketSession session;
-    private String userId;
+    private String sessionId;
     private WebRtcEndpoint webRtcEndpoint;
     private HubPort hubPort;
 }

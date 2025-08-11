@@ -13,6 +13,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.kurento.client.Composite;
@@ -161,6 +162,11 @@ public class SignalingHandler extends TextWebSocketHandler {
         }
 
         User user = getUserFromSession(session).getUser();
+        if (user == null) {
+            JsonObject response = createResponse("error", false, "로그인한 사용자만 참가할 수 있습니다.");
+            sendMessage(session, response);
+            return;
+        }
         if (user.getRole() == Role.ROLE_SELLER) {
             JsonObject response = createResponse("error", false, "판매자는 라이브에 참가할 수 없습니다.");
             sendMessage(session, response);
@@ -202,6 +208,8 @@ public class SignalingHandler extends TextWebSocketHandler {
         // 참가자 정보를 저장
         room.getParticipants().put(session,
             new UserSession(session, session.getId(), participantEndpoint, participantHubPort));
+        // 참가자 ID와 세션 매핑 정보 저장
+        room.getUserIdMap().put(user.getId(), session);
 
         // 호스트에게 새 참가자 알림
         JsonObject notifyHost = new JsonObject();
@@ -276,7 +284,7 @@ public class SignalingHandler extends TextWebSocketHandler {
 
                 JsonObject notifyHost = new JsonObject();
                 notifyHost.addProperty("type", "leaveParticipant");
-                notifyHost.addProperty("userId", ps.getUserId());
+                notifyHost.addProperty("userId", ps.getSessionId());
                 sendMessage(room.getHostSession(), notifyHost);
             }
 
@@ -320,10 +328,27 @@ public class SignalingHandler extends TextWebSocketHandler {
         }
 
         User user = getUserFromSession(session).getUser();
-        JsonObject result = bidHandler.stopAuction(user.getId(), jsonMessage);
-        sendMessage(session, result);       // 호스트에게 처리 정보 전달
-        if (result.get("success").getAsBoolean()) {
-            broadcastToParticipants(room, result);      // 전체 참여자에게 정보 전달
+        List<JsonObject> result = bidHandler.stopAuction(user.getId(), jsonMessage);
+        JsonObject stopAuctionResult = result.get(0);
+
+        sendMessage(session, stopAuctionResult);       // 호스트에게 처리 정보 전달
+        if (stopAuctionResult.get("success").getAsBoolean()) {
+            broadcastToParticipants(room, stopAuctionResult);      // 전체 참여자에게 정보 전달
+        }
+
+        // 낙찰자 정보 전달
+        if (result.size() > 1) {
+            JsonObject winningBidResult = result.get(1);
+
+            // 낙찰자에게 전달
+            Long winnerId = winningBidResult.get("userId").getAsLong();
+            WebSocketSession winnerSession = room.getUserIdMap().get(winnerId);
+            if (winnerSession != null && winnerSession.isOpen()) {
+                sendMessage(winnerSession, winningBidResult);
+            }
+
+            // 호스트에게 전달
+            sendMessage(session, winningBidResult);
         }
     }
 
