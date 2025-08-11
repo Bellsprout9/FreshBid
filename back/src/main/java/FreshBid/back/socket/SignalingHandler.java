@@ -8,6 +8,7 @@ import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.Live;
 import FreshBid.back.entity.User;
 import FreshBid.back.entity.User.Role;
+import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.LiveRepository;
 import FreshBid.back.service.LiveService;
 import com.google.gson.Gson;
@@ -413,7 +414,7 @@ public class SignalingHandler extends TextWebSocketHandler {
         LiveRoom room = rooms.get(roomId);
         if (room == null) {
             log.warn("룸을 찾을 수 없습니다 - 룸 ID: {}", roomId);
-            return;
+            throw new NotFoundException("룸을 찾을 수 없습니다 - 룸 ID: " + roomId);
         }
         JsonObject message = bidHandler.bidStatus(bidStatus);
         // 호스트와 모든 참가자에게 전송
