@@ -59,7 +59,7 @@ public interface AuctionController {
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
     @PostMapping("")
-    ResponseEntity<CommonResponse<Void>> createAuction(
+    ResponseEntity<CommonResponse<AuctionResponseDto>> createAuction(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @RequestBody Long liveId,
         @RequestBody @Valid AuctionRequestDto auctionRequestDto);

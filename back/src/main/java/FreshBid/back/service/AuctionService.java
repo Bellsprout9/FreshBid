@@ -69,6 +69,14 @@ public interface AuctionService {
      */
     void createAuction(AuctionRequestDto auctionRequestDto, Product product, Live live);
 
+    /**
+     * 경매 단독 생성을 위한 로직
+     * @param liveId
+     * @param auctionRequestDto
+     * @return
+     */
+    AuctionResponseDto createAuctionByLiveId(AuctionRequestDto auctionRequestDto, Long liveId, Long currentUserId);
+
 
     void validateAndChangeAuctionStatus(Status asIs, Status toBe, Long sellerId, Long auctionId);
 }

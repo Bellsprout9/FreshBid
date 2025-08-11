@@ -70,13 +70,22 @@ public class AuctionControllerImpl implements AuctionController {
 
     @Override
     @PostMapping("")
-    public ResponseEntity<CommonResponse<Void>> createAuction(
+    public ResponseEntity<CommonResponse<AuctionResponseDto>> createAuction(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
         @RequestBody Long liveId,
         @RequestBody @Valid AuctionRequestDto auctionRequestDto) {
         log.info("경매 등록 요청 - Live ID: {}", liveId);
 
-        return null;
+        AuctionResponseDto auctionResponseDto = auctionService.createAuctionByLiveId(
+            auctionRequestDto, liveId, userDetails.getUser().getId());
+
+        CommonResponse<AuctionResponseDto> response = CommonResponse.<AuctionResponseDto>builder()
+            .success(true)
+            .message("경매 생성에 성공했습니다.")
+            .data(auctionResponseDto)
+            .build();
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Override

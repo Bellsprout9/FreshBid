@@ -7,6 +7,7 @@ import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
 import FreshBid.back.entity.Auction;
 import FreshBid.back.entity.Auction.Status;
 import FreshBid.back.entity.Live;
+import FreshBid.back.entity.Live.LiveStatus;
 import FreshBid.back.entity.Product;
 import FreshBid.back.exception.ForbiddenException;
 import FreshBid.back.exception.NotFoundException;
@@ -38,8 +39,8 @@ public class AuctionServiceImpl implements AuctionService {
     @Transactional(readOnly = true)
     public Page<AuctionResponseDto> searchAuctions(AuctionSearchRequestDto searchRequest) {
         log.info("경매 검색 시작 - 페이지: {}, 크기: {}, 정렬: {} {}",
-                searchRequest.getPage(), searchRequest.getSize(),
-                searchRequest.getSortBy(), searchRequest.getSortDirection());
+            searchRequest.getPage(), searchRequest.getSize(),
+            searchRequest.getSortBy(), searchRequest.getSortDirection());
 
         // Repository에서 검색 수행
         Page<Auction> auctionPage = auctionRepositorySupport.searchAuctions(searchRequest);
@@ -48,7 +49,7 @@ public class AuctionServiceImpl implements AuctionService {
         Page<AuctionResponseDto> result = auctionPage.map(AuctionResponseDto::from);
 
         log.info("경매 검색 완료 - 총 {}개 중 {}개 조회", auctionPage.getTotalElements(),
-                auctionPage.getNumberOfElements());
+            auctionPage.getNumberOfElements());
         return result;
     }
 
@@ -62,7 +63,7 @@ public class AuctionServiceImpl implements AuctionService {
             throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
         }
         log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(),
-                auction.getProduct().getId());
+            auction.getProduct().getId());
         return AuctionResponseDto.from(auction);
     }
 
@@ -77,14 +78,14 @@ public class AuctionServiceImpl implements AuctionService {
             throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
         }
         log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(),
-                auction.getProduct().getId());
+            auction.getProduct().getId());
 
         // 2. 판매자 일치 검증
         log.debug("경매 검증 시작 - 경매 ID: {}, 판매자 ID: {}", auction.getId(),
-                auction.getProduct().getUser().getId());
+            auction.getProduct().getUser().getId());
         if (!sellerId.equals(auction.getProduct().getUser().getId())) {
             log.warn("경매 판매자 ID 불일치 - 경매 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
-                    auction.getId(), sellerId, auction.getProduct().getUser().getId());
+                auction.getId(), sellerId, auction.getProduct().getUser().getId());
             throw new ForbiddenException("경매 상품 판매자가 일치하지 않습니다");
         }
 
@@ -115,14 +116,14 @@ public class AuctionServiceImpl implements AuctionService {
             throw new NotFoundException("존재하지 않는 경매입니다: " + auctionId);
         }
         log.debug("경매 및 연관 엔티티 조회 완료 - 경매 ID: {}, 상품 ID: {}", auction.getId(),
-                auction.getProduct().getId());
+            auction.getProduct().getId());
 
         // 2. 판매자 일치 검증
         log.debug("경매 검증 시작 - 경매 ID: {}, 판매자 ID: {}", auction.getId(),
-                auction.getProduct().getUser().getId());
+            auction.getProduct().getUser().getId());
         if (!sellerId.equals(auction.getProduct().getUser().getId())) {
             log.warn("경매 판매자 ID 불일치 - 경매 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
-                    auction.getId(), sellerId, auction.getProduct().getUser().getId());
+                auction.getId(), sellerId, auction.getProduct().getUser().getId());
             throw new ForbiddenException("경매 상품 판매자가 일치하지 않습니다");
         }
 
@@ -135,7 +136,7 @@ public class AuctionServiceImpl implements AuctionService {
     @Override
     public Product validateAuctionRequest(AuctionRequestDto auctionRequestDto, Long sellerId) {
         log.debug("경매 생성 검증 시작 - 상품 ID: {}, 판매자 ID: {}", auctionRequestDto.getProductId(),
-                sellerId);
+            sellerId);
 
         // 1. 시작 가격 검증
         if (auctionRequestDto.getStartPrice() <= 0) {
@@ -157,10 +158,10 @@ public class AuctionServiceImpl implements AuctionService {
         // 4. 상품 검증 및 조회
         log.debug("상품 조회 시작 - 상품 ID: {}", auctionRequestDto.getProductId());
         Product product = productRepository.findById(auctionRequestDto.getProductId())
-                .orElseThrow(() -> {
-                    log.warn("존재하지 않는 상품 - 상품 ID: {}", auctionRequestDto.getProductId());
-                    return new NotFoundException("존재하지 않는 상품입니다");
-                });
+            .orElseThrow(() -> {
+                log.warn("존재하지 않는 상품 - 상품 ID: {}", auctionRequestDto.getProductId());
+                return new NotFoundException("존재하지 않는 상품입니다");
+            });
         // 5. 삭제된 상품 검증
         if (product.isDeleted()) {
             log.warn("판매 불가능한 상품 - 상품 ID: {}, 삭제 상태: {}", product.getId(), product.isDeleted());
@@ -169,17 +170,17 @@ public class AuctionServiceImpl implements AuctionService {
         // 6. 상품 판매자 일치 검증
         if (!sellerId.equals(product.getUser().getId())) {
             log.warn("상품 판매자 불일치 - 상품 ID: {}, 요청 판매자: {}, 실제 판매자: {}",
-                    product.getId(), sellerId, product.getUser().getId());
+                product.getId(), sellerId, product.getUser().getId());
             throw new ForbiddenException("상품 판매자가 일치하지 않습니다");
         }
         log.debug("경매 생성 검증 완료 - 상품 ID: {}, 판매자 ID: {}", auctionRequestDto.getProductId(),
-                sellerId);
+            sellerId);
         return product;
     }
 
     @Override
     public void validateAuctionRequest(AuctionUpdateRequestDto auctionUpdateRequestDto,
-            Long sellerId) {
+        Long sellerId) {
         log.debug("경매 수정 검증 시작 - 판매자 ID: {}", sellerId);
 
         // 1. 시작 가격 검증
@@ -200,6 +201,27 @@ public class AuctionServiceImpl implements AuctionService {
     @Override
     public void createAuction(AuctionRequestDto auctionRequestDto, Product product, Live live) {
         createAuctionInternal(auctionRequestDto, product, live);
+    }
+
+    @Override
+    public AuctionResponseDto createAuctionByLiveId(AuctionRequestDto auctionRequestDto,
+        Long liveId, Long currentUserId) {
+        Live live = liveRepository.findById(liveId)
+            .orElseThrow(() -> new NotFoundException("존재하지 않는 Live입니다."));
+        if (Boolean.TRUE.equals(live.getIsDeleted())) {
+            throw new NotFoundException("삭제된 Live입니다.");
+        }
+        if (!live.getSeller().getId().equals(currentUserId)) {
+            throw new ForbiddenException("Live 판매자와 일치하지 않습니다.");
+        }
+        if (live.getStatus().equals(LiveStatus.ENDED)) {
+            throw new IllegalArgumentException("종료된 Live에는 경매를 추가할 수 없습니다.");
+        }
+
+        Product product = validateAuctionRequest(auctionRequestDto, currentUserId);
+
+        Auction auction = createAuctionInternal(auctionRequestDto, product, live);
+        return AuctionResponseDto.from(auction);
     }
 
     @Override
@@ -241,7 +263,8 @@ public class AuctionServiceImpl implements AuctionService {
         log.info("경매 상태 변경 완료 - 경매 ID: {}", auction.getId());
     }
 
-    private Auction createAuctionInternal(AuctionRequestDto auctionRequestDto, Product product, Live live) {
+    private Auction createAuctionInternal(AuctionRequestDto auctionRequestDto, Product product,
+        Live live) {
         log.debug("경매 생성 시작 - 상품 ID: {}, Live ID: {}", product.getId(), live.getId());
         Auction auction = Auction.of(auctionRequestDto, product, live);
         auctionRepository.save(auction);
