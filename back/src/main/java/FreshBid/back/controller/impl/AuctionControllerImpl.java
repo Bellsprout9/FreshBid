@@ -1,6 +1,7 @@
 package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.AuctionController;
+import FreshBid.back.dto.auction.AuctionRequestDto;
 import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
@@ -65,6 +66,17 @@ public class AuctionControllerImpl implements AuctionController {
         CommonResponse<AuctionResponseDto> response = CommonResponse.<AuctionResponseDto>builder()
             .success(true).message("경매 조회에 성공했습니다.").data(auctionResponseDto).build();
         return ResponseEntity.ok(response);
+    }
+
+    @Override
+    @PostMapping("")
+    public ResponseEntity<CommonResponse<Void>> createAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @RequestBody Long liveId,
+        @RequestBody @Valid AuctionRequestDto auctionRequestDto) {
+        log.info("경매 등록 요청 - Live ID: {}", liveId);
+
+        return null;
     }
 
     @Override
