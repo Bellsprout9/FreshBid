@@ -35,7 +35,7 @@ public class SellerReviewServiceImpl implements SellerReviewService {
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 주문입니다: " + dto.getOrderId()));
 
         // 2. 주문 상태 검증 - 완료된 주문만 리뷰 작성 가능
-        if (order.getStatus() != Order.OrderStatus.완료) {
+        if (order.getStatus() != Order.OrderStatus.COMPLETED) {
             log.warn("주문 상태가 완료가 아닙니다. 주문ID: {}, 상태: {}", dto.getOrderId(), order.getStatus());
             throw new ForbiddenException("완료된 주문에만 리뷰를 작성할 수 있습니다. 현재 주문 상태: " + order.getStatus());
         }

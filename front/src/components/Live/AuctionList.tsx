@@ -35,7 +35,8 @@ const AuctionList: React.FC<AuctionListProps> = ({ auctions }) => {
           <LiveAuctionCard
             key={auction.id}
             productName={auction.product.name}
-            weight={Number(auction.product.weight) * auction.amount}
+            weight={Number(auction.product.weight)}
+            amount={auction.amount}
             grade={auction.product.grade}
             origin={auction.product.origin}
             startPrice={auction.startPrice}

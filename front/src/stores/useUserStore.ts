@@ -15,13 +15,7 @@ interface UserState {
   nickname: string | null
   profileImage: string | null
   isLoggedIn: boolean
-<<<<<<< HEAD
-  username: string | null
-  login: (token: string) => void
-  updateUser: (name: string) => void
-=======
   login: (response: LoginResponse) => void
->>>>>>> dd1feda1a1bc9c6007321eb464fd6f69d6959f8b
   logout: () => void
 }
 
@@ -34,12 +28,7 @@ export const useUserStore = create<UserState>()(
       nickname: null,
       profileImage: null,
       isLoggedIn: false,
-<<<<<<< HEAD
-      username: null,
-      login: (token) => {
-=======
       login: (res) => {
->>>>>>> dd1feda1a1bc9c6007321eb464fd6f69d6959f8b
         set({
           accessToken: res.accessToken,
           role: res.role,
@@ -49,7 +38,7 @@ export const useUserStore = create<UserState>()(
           isLoggedIn: true,
         })
       },
-      updateUser: (name) => {
+      updateUser: (name: string) => {
         set({
           username: name,
         })
@@ -57,14 +46,10 @@ export const useUserStore = create<UserState>()(
       logout: () => {
         set({
           accessToken: null,
-<<<<<<< HEAD
-          username: null,
-=======
           role: null,
           username: null,
           nickname: null,
           profileImage: null,
->>>>>>> dd1feda1a1bc9c6007321eb464fd6f69d6959f8b
           isLoggedIn: false,
         })
       },
@@ -78,12 +63,7 @@ export const useUserStore = create<UserState>()(
         nickname: state.nickname,
         profileImage: state.profileImage,
         isLoggedIn: state.isLoggedIn,
-<<<<<<< HEAD
-        username: state.username,
-      }),
-=======
       } as Partial<UserState>),
->>>>>>> dd1feda1a1bc9c6007321eb464fd6f69d6959f8b
     }
   )
 )
