@@ -4,6 +4,7 @@ interface BidModalProps {
   currentPrice: number;
   productName: string;
   weight: number;
+  product_amount: number;
   onClose: () => void;
   onSubmit: (amount: number) => void;
   // AI 입찰용 props 추가
@@ -15,6 +16,7 @@ const BidModal: React.FC<BidModalProps> = ({
   currentPrice,
   productName,
   weight,
+  product_amount,
   onClose,
   onSubmit,
   isAIBid = false,
@@ -115,13 +117,13 @@ const BidModal: React.FC<BidModalProps> = ({
           {isAIBid ? "AI 수신호 입찰" : "수동입찰"}
         </h2>
         <p style={{ color: "#888", marginBottom: "12px" }}>
-          {productName} {weight}KG
+          {productName} {weight}KG {product_amount}박스
         </p>
 
         {confirming ? (
           <>
             <p style={{ fontSize: "16px", margin: "16px 0" }}>
-              {productName} {weight}KG를 {totalBid.toLocaleString()}원에 입찰하시겠습니까?
+              {productName} {weight}KG {product_amount}박스를 {totalBid.toLocaleString()}원에 입찰하시겠습니까?
             </p>
             {isAIBid && (
               <p style={{ fontSize: "14px", color: "#666", marginBottom: "16px" }}>

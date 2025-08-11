@@ -203,6 +203,7 @@ const LiveParticipantView: React.FC = () => {
 	};
 
 	const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
+	
 
 	const latestBidPrice = bids.length > 0 ? Math.max(...bids.map((b) => b.bidPrice)) : currentAuction?.startPrice ?? 0;
 
@@ -450,16 +451,24 @@ const LiveParticipantView: React.FC = () => {
 				<div>
 					<button
 						onClick={() => setShowModal(true)}
+						disabled={!currentAuction || currentAuction.status !== "IN_PROGRESS"}
 						style={{
-							backgroundColor: "#6B7280",
+							backgroundColor: !currentAuction || currentAuction.status !== "IN_PROGRESS" ? "#9CA3AF" : "#6B7280",
 							color: "white",
 							width: "100%",
 							padding: "12px",
 							borderRadius: "8px",
 							fontSize: "16px",
+							cursor: !currentAuction || currentAuction.status !== "IN_PROGRESS" ? "not-allowed" : "pointer",
 						}}
 					>
-						수동 입찰
+						{!currentAuction 
+							? "경매가 곧 시작됩니다!" 
+							: currentAuction.status === "IN_PROGRESS" 
+								? "수동 입찰" 
+								: currentAuction.status === "SCHEDULED" 
+									? "경매가 곧 시작됩니다!" 
+									: "모든 경매가 종료되었습니다"}
 					</button>
 					<button
 						onClick={leaveRoom}
@@ -511,7 +520,8 @@ const LiveParticipantView: React.FC = () => {
 					key={`modal-${latestBidPrice}`} // 중요!
 					currentPrice={latestBidPrice}
 					productName={currentAuction.product.name}
-					weight={Number(currentAuction.product.weight) * currentAuction.amount}
+					weight={Number(currentAuction.product.weight)}
+					product_amount={currentAuction.amount}
 					onClose={() => setShowModal(false)}
 					onSubmit={handleSubmitBid}
 				/>
@@ -523,6 +533,7 @@ const LiveParticipantView: React.FC = () => {
 					currentPrice={latestBidPrice}
 					productName={currentAuction.product.name}
 					weight={Number(currentAuction.product.weight) * (currentAuction.amount || 1)}
+					product_amount={currentAuction.amount}
 					onClose={() => {
 						setShowAIBidModal(false);
 						setAiBidAmount(0);
