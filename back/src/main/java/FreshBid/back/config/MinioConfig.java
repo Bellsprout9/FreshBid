@@ -3,6 +3,7 @@ package FreshBid.back.config;
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
+import io.minio.SetBucketPolicyArgs;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,7 +27,7 @@ public class MinioConfig {
     private String bucket;
 
     @Bean
-    public MinioClient minioClient() {
+    public MinioClient minioClient() throws Exception{
         MinioClient minioClient = MinioClient.builder()
                 .endpoint(url)
                 .credentials(accessKey, accessSecret)
@@ -34,4 +35,5 @@ public class MinioConfig {
 
         return minioClient;
     }
+
 }

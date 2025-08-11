@@ -39,6 +39,5 @@ public interface UserController {
 	// Content-Type 명시
 	ResponseEntity<CommonResponse> updateUserInfo(
 			@AuthenticationPrincipal FreshBidUserDetails userDetails,
-			@Valid @ModelAttribute UserInfoUpdateRequestDto updateRequestDto,
-			@RequestPart(value = "profile_image", required = false) MultipartFile profileImage);
+			@Valid @ModelAttribute UserInfoUpdateRequestDto updateRequestDto);
 }

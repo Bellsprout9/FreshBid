@@ -15,6 +15,9 @@ public class UserInfoDto {
     @Schema(description = "닉네임", example = "김싸피")
     private String nickname;
 
+    @Schema(description = "프로필 이미지 URL", example = "image_UUID.png")
+    private String profileImage;
+
     @Schema(description = "전화번호", example = "010-1234-5678")
     private String phoneNumber;
 

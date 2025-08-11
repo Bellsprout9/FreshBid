@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter // @ModelAttribute 바인딩을 위해 Setter가 필요합니다.
@@ -15,7 +16,10 @@ public class UserInfoUpdateRequestDto {
 	
 	@Schema(description = "새로운 전화번호", example = "010-8765-4321")
 	private String phoneNumber;
-	
+
+	@Schema(description = "프로필 이미지 파일")
+	private MultipartFile profileImageFile;
+
 	@Schema(description = "새로운 주소", example = "경기도 성남시 분당구")
 	private String address;
 	

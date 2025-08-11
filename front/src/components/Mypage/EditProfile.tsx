@@ -5,6 +5,7 @@ interface UserProfile {
 	username: string;
 	nickname: string;
 	phoneNumber: string;
+	profileImage: string;
 	email: string;
 	address: string;
 }
@@ -18,6 +19,10 @@ interface EditProfileProps {
 const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 	const [form, setForm] = useState<UserProfile | null>(userInfo);
 	const [loading, setLoading] = useState(false);
+	
+	const [profileImage, setProfileImage] = useState<File | null>(null);	//업로드할 이미지 파일
+	const [previewImage, setPreviewImage] = useState<string | null>(null);	//미리보기 이미지 URL
+	const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 	useEffect(() => {
 		setForm(userInfo);
@@ -29,6 +34,18 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 		setForm({ ...form, [name]: value });
 	};
 
+	const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		if(file) {
+			if(file.size > MAX_FILE_SIZE) {
+				alert("파일 크기는 10MB를 초과할 수 없습니다.");
+				e.target.value = "";
+				return;
+			}
+			setProfileImage(file);
+			setPreviewImage(URL.createObjectURL(file));
+		}
+	}
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (!form) return;
@@ -43,6 +60,11 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 			formData.append("email", form.email);
 			formData.append("address", form.address);
 
+			//프로필 이미지 변경
+			if(profileImage) {
+				formData.append("profileImageFile", profileImage);
+			}
+
 			console.log("FormData entries:");
 			for (const [key, value] of formData.entries()) {
 				console.log(key, value);
@@ -55,6 +77,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 			});
 
 			alert("회원정보가 수정되었습니다.");
+			
 			onSuccess?.(); // 성공 콜백 실행
 		} catch (err) {
 			console.error("회원정보 수정 실패", err);
@@ -78,11 +101,48 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 
 	return (
 		<div>
-			<h2 className="text-xl font-semibold mb-4">회원정보 수정</h2>
+			{/* <h2 className="text-xl font-semibold mb-4">회원정보 수정</h2> */}
 
 			{/* 큰 사각형 컨테이너로 form 감싸기 */}
 			<div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
 				<form onSubmit={handleSubmit} className="space-y-6">
+					{/* 프로필 이미지 영역 */}
+					<div className="flex flex-col items-center space-y-2">
+						<div className="relative w-32 h-32">
+							<img
+								src={previewImage || userInfo?.profileImage || "/default_profile"}
+								alt="프로필"
+								className="w-32 h-32 rounded-full object-cover border border-gray-300"
+							/>
+							<label
+								htmlFor="profileImage"
+								className="absolute bottom-0 right-0 bg-green-500 text-white p-1 rounded-full cursor-pointer hover:bg-green-600 transition"
+							>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									className="h-5 w-5"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+								>
+									<path
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										strokeWidth={2}
+										d="M15.232 5.232l3.536 3.536M9 13l6-6 3 3-6 6H9v-3z"
+									/>
+								</svg>
+							</label>
+							<input
+								type="file"
+								id="profileImage"
+								accept="image/*"
+								className="hidden"
+								onChange={handleImageChange}
+							/>
+						</div>
+						<p className="text-sm text-gray-500">클릭하여 프로필 사진 변경</p>
+					</div>
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">아이디 (username)</label>
 						<input

@@ -6,6 +6,5 @@ import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
 
 public interface UserService {
 
-	public void updateUserInfo(Long userId, UserInfoUpdateRequestDto dto,
-			MultipartFile profileImage);
+	public void updateUserInfo(Long userId, UserInfoUpdateRequestDto dto);
 }

@@ -6,7 +6,9 @@ import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.user.UserInfoDto;
 import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
 import FreshBid.back.entity.User;
+import FreshBid.back.service.FileStorageService;
 import FreshBid.back.service.UserService;
+import FreshBid.back.service.impl.UserServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserControllerImpl implements UserController {
 
     private final UserService userService;
-
+    private final FileStorageService fileStorageService;
     @Override
     @GetMapping("")
     public ResponseEntity<CommonResponse<UserInfoDto>> getUserInfo(
@@ -34,6 +36,7 @@ public class UserControllerImpl implements UserController {
             .username(user.getUsername())
             .nickname(user.getNickname())
             .phoneNumber(user.getPhoneNumber())
+            .profileImage(fileStorageService.getUrl(UserServiceImpl.MINIO_BUCKET, user.getProfileImage()))
             .email(user.getEmail())
             .address(user.getAddress())
             .build();
@@ -51,12 +54,11 @@ public class UserControllerImpl implements UserController {
     @PutMapping("")
     public ResponseEntity<CommonResponse> updateUserInfo(
             @AuthenticationPrincipal FreshBidUserDetails userDetails,
-            @Valid @ModelAttribute UserInfoUpdateRequestDto updateRequestDto, // @RequestBody -> @ModelAttribute
-            @RequestPart(value = "profile_image", required = false) MultipartFile profileImage) {
+            @Valid @ModelAttribute UserInfoUpdateRequestDto updateRequestDto) {
 
         Long currentUserId = userDetails.getUser().getId();
 
-        userService.updateUserInfo(currentUserId, updateRequestDto, profileImage);
+        userService.updateUserInfo(currentUserId, updateRequestDto);
         CommonResponse<UserInfoDto> response = CommonResponse.<UserInfoDto>builder()
                 .success(true)
                 .message("내 정보 수정 성공")

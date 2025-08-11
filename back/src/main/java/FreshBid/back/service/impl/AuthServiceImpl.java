@@ -9,6 +9,7 @@ import FreshBid.back.repository.AuthTokenRedisRepository;
 import FreshBid.back.repository.UserRepository;
 import FreshBid.back.repository.UserRepositorySupport;
 import FreshBid.back.service.AuthService;
+import FreshBid.back.service.FileStorageService;
 import FreshBid.back.util.JwtTokenProvider;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,8 @@ public class AuthServiceImpl implements AuthService {
     private final AuthTokenRedisRepository authTokenRedisRepository;
 
     private final PasswordEncoder passwordEncoder;
+
+    private final FileStorageService fileStorageService;
 
     @Transactional
     @Override
@@ -71,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
             LoginResponseDto loginResponse = LoginResponseDto.builder()
                     .nickname(user.getNickname())
                     .username(user.getUsername())
-                    .profileImage(user.getProfileImage())
+                    .profileImage(fileStorageService.getUrl(UserServiceImpl.MINIO_BUCKET, user.getProfileImage()))
                     .accessToken(accessToken)
                     .refreshToken(refreshToken)
                     .role(user.getRole()).build();
