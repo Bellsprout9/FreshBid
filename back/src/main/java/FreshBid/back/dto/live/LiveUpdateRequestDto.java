@@ -15,7 +15,10 @@ public class LiveUpdateRequestDto {
 
     @Schema(description = "Live 제목", example = "신선한 농산물 라이브 경매")
     private String title;
-
+    
+    @Schema(description = "Live 메인 사진", example = "https://~~")
+    private String reprImgSrc;
+    
     @Schema(description = "Live 시작 일시", example = "2024-12-01T10:00:00")
     private LocalDateTime startDate;
 

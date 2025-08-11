@@ -34,6 +34,9 @@ public class Live {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private LiveStatus status;
+    
+    @Column(name = "repr_img_src")
+    private String reprImgSrc;
 
     @Column(name = "start_date", nullable = false)
     private LocalDateTime startDate;
@@ -54,8 +57,9 @@ public class Live {
 
     public static Live of(LiveCreateRequestDto liveCreateRequestDto) {
         Live live = new Live();
-
+        
         live.title = liveCreateRequestDto.getTitle();
+        live.reprImgSrc = liveCreateRequestDto.getReprImgSrc();
         live.startDate = liveCreateRequestDto.getStartDate();
         live.endDate = liveCreateRequestDto.getEndDate();
         live.status = LiveStatus.SCHEDULED;

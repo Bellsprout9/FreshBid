@@ -1,76 +1,78 @@
 // import React from 'react';
-import { useEffect, useState } from 'react'
-import axiosInstance from '../../api/axiosInstance'
-import LiveCard from '../../components/Auction/LiveCard'
+import { useEffect, useState } from "react";
+import axiosInstance from "../../api/axiosInstance";
+import LiveCard from "../../components/Auction/LiveCard";
 import Carousel from "../../components/Carousel";
 import LiveGuideline from "../../components/LiveGuideline";
-import dayjs from 'dayjs'
-import { useNavigate } from 'react-router-dom'
+import dayjs from "dayjs";
+import { useNavigate } from "react-router-dom";
 
-type AuctionStatus = 'scheduled' | 'active' | 'closed'
+type AuctionStatus = "scheduled" | "active" | "closed";
 
 type AuctionInLive = {
-  auctionId: number
-  startPrice: number
-  currentPrice: number
-  likeCount: number
-  startTime: string
-  endTime: string
-  status?: AuctionStatus
-  product: {
-    title: string
-    imageUrl: string
-    category: string
-    deliveryDate: string
-  }
-  farm: {
-    id: number
-    name: string
-  }
-}
+	auctionId: number;
+	startPrice: number;
+	currentPrice: number;
+	likeCount: number;
+	startTime: string;
+	endTime: string;
+	status?: AuctionStatus;
+	product: {
+		title: string;
+		imageUrl: string;
+		category: string;
+		deliveryDate: string;
+	};
+	farm: {
+		id: number;
+		name: string;
+	};
+};
 
 type LiveListItem = {
-  id: number
-  title: string
-  startDate: string
-  endDate: string
-  seller: {
-    sellerId: number
-    nickname: string
-  }
-  auctions: AuctionInLive[]
-}
+	id: number;
+	title: string;
+	startDate: string;
+	endDate: string;
+	seller: {
+		sellerId: number;
+		nickname: string;
+	};
+	auctions: AuctionInLive[];
+};
 
 type ApiResponse<T> = {
-  success: boolean
-  message: string
-  data: {
-    content: T[]
-  }
-}
+	success: boolean;
+	message: string;
+	data: {
+		content: T[];
+	};
+};
 
 function getStatusByTime(startTime: string, endTime: string): AuctionStatus {
-  const now = dayjs()
-  if (now.isBefore(dayjs(startTime))) return 'scheduled'
-  if (now.isAfter(dayjs(endTime))) return 'closed'
-  return 'active'
+	const now = dayjs();
+	if (now.isBefore(dayjs(startTime))) return "scheduled";
+	if (now.isAfter(dayjs(endTime))) return "closed";
+	return "active";
 }
 
 const majorCategories = [
-  { id: 1, name: "채소류", icon: "🥬" },
-  { id: 12, name: "과일류", icon: "🍎" },
-  { id: 23, name: "곡물류", icon: "🌾" },
-  { id: 34, name: "견과류", icon: "🥜" },
+	{ id: 1, name: "채소류", icon: "🥬" },
+	{ id: 2, name: "과일류", icon: "🍎" },
+	{ id: 3, name: "곡물류", icon: "🌾" },
+	{ id: 4, name: "견과류", icon: "🥜" },
+	{ id: 5, name: "버섯류", icon: "🍄" },
+	{ id: 6, name: "해조류", icon: "🌊" },
 ];
 
 export default function Home() {
-	const [liveList, setLiveList] = useState<LiveListItem[]>([])
-	const [currentIndex, setCurrentIndex] = useState(0)
-	const navigate = useNavigate()
+	const [liveList, setLiveList] = useState<LiveListItem[]>([]);
+	const [currentIndex, setCurrentIndex] = useState(0);
+	const navigate = useNavigate();
 
 	useEffect(() => {
 		axiosInstance
-			.get<ApiResponse<LiveListItem>>('/auction/live', {
+			.get<ApiResponse<LiveListItem>>("/auction/live", {
 				params: {
 					page: 0,
 					size: 30,
@@ -83,43 +85,43 @@ export default function Home() {
 						...a,
 						status: getStatusByTime(a.startTime, a.endTime),
 					})),
-				}))
-				setLiveList(normalized)
+				}));
+				setLiveList(normalized);
 			})
 			.catch((err) => {
-				console.error('❌ 라이브 불러오기 실패:', err)
-			})
-	}, [])
+				console.error("❌ 라이브 불러오기 실패:", err);
+			});
+	}, []);
 
 	// 진행중인 라이브만 필터링
 	const activeLives = liveList
 		.map((live) => {
 			const auctionsWithStatus = live.auctions.map((a) => ({
 				...a,
-				status: getStatusByTime(a.startTime, a.endTime)
-			}))
-			return { ...live, auctions: auctionsWithStatus }
+				status: getStatusByTime(a.startTime, a.endTime),
+			}));
+			return { ...live, auctions: auctionsWithStatus };
 		})
 		.filter((live) => {
-			const isLiveActive = dayjs().isAfter(dayjs(live.startDate)) && dayjs().isBefore(dayjs(live.endDate))
-			return isLiveActive
-		})
+			const isLiveActive = dayjs().isAfter(dayjs(live.startDate)) && dayjs().isBefore(dayjs(live.endDate));
+			return isLiveActive;
+		});
 
 	// 현재 표시할 라이브들 (최대 4개)
-	const visibleLives = activeLives.slice(currentIndex, currentIndex + 4)
-	const totalPages = Math.ceil(activeLives.length / 4)
+	const visibleLives = activeLives.slice(currentIndex, currentIndex + 4);
+	const totalPages = Math.ceil(activeLives.length / 4);
 
 	const handlePrev = () => {
-		setCurrentIndex((prev) => Math.max(0, prev - 4))
-	}
+		setCurrentIndex((prev) => Math.max(0, prev - 4));
+	};
 
 	const handleNext = () => {
-		setCurrentIndex((prev) => Math.min(activeLives.length - 4, prev + 4))
-	}
+		setCurrentIndex((prev) => Math.min(activeLives.length - 4, prev + 4));
+	};
 
 	const handleCategoryClick = (categoryId: number) => {
-		navigate(`/auction/category?category=${categoryId}`)
-	}
+		navigate(`/auction/category?category=${categoryId}`);
+	};
 
 	return (
 		<div className="px-auto space-y-12">
@@ -194,7 +196,7 @@ export default function Home() {
 										key={i}
 										onClick={() => setCurrentIndex(i * 4)}
 										className={`w-2 h-2 rounded-full transition-colors duration-200 ${
-											Math.floor(currentIndex / 4) === i ? 'bg-green-500' : 'bg-gray-300'
+											Math.floor(currentIndex / 4) === i ? "bg-green-500" : "bg-gray-300"
 										}`}
 									/>
 								))}
@@ -243,18 +245,18 @@ export default function Home() {
 							{
 								icon: "🤝",
 								title: "중간 과정 없이 빠르게",
-								description: "중간 유통과정 없이 실시간으로 판매자와 소비자 연결"
+								description: "중간 유통과정 없이 실시간으로 판매자와 소비자 연결",
 							},
 							{
 								icon: "🥬",
 								title: "신선한 먹거리",
-								description: "신선도 체크 AI로 안심 구매"
+								description: "신선도 체크 AI로 안심 구매",
 							},
 							{
 								icon: "🤚",
 								title: "수신호 입찰",
-								description: "온라인에서 생생한 경험"
-							}
+								description: "온라인에서 생생한 경험",
+							},
 						].map((feature, index) => (
 							<div key={index} className="text-center relative">
 								{/* 세로 선 - 첫 번째와 두 번째 항목 사이 */}
