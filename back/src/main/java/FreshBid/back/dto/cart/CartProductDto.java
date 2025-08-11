@@ -1,14 +1,13 @@
 package FreshBid.back.dto.cart;
 
-import FreshBid.back.entity.AuctionHistory;
+import FreshBid.back.entity.Order;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Getter
 @Builder // DTO 생성을 위해 Builder 패턴을 사용합니다.
@@ -40,7 +39,7 @@ public class CartProductDto {
     private Long price;
 
     @Schema(description = "경매상태", example = "낙찰")
-    private AuctionHistory.Action status; // 최종 응답은 String이므로 Enum의 설명으로 변환
+    private Order.OrderStatus status; // 최종 응답은 String이므로 Enum의 설명으로 변환
 
     @Schema(description = "낙찰일시", example = "2025-07-18T15:14:00")
     private LocalDateTime regDate;
