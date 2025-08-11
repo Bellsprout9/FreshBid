@@ -302,6 +302,8 @@ public class SignalingHandler extends TextWebSocketHandler {
                 notifyHost.addProperty("type", "leaveParticipant");
                 notifyHost.addProperty("userId", ps.getUserId());
                 sendMessage(room.getHostSession(), notifyHost);
+
+                room.getParticipants().remove(session);
             }
 
         }
