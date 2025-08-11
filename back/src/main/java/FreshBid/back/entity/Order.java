@@ -53,7 +53,12 @@ public class Order {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private OrderStatus status;
-
+    
+    @NotNull
+    @ColumnDefault("1")
+    @Column(name = "price", nullable = false)
+    private Integer price;
+    
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "created_at", nullable = false)
