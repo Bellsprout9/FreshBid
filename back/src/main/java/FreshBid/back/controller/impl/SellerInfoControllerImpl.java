@@ -3,7 +3,7 @@ package FreshBid.back.controller.impl;
 import FreshBid.back.controller.SellerInfoController;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveBasicResponseDto;
-import FreshBid.back.dto.live.LiveStatus;
+import FreshBid.back.entity.Live.LiveStatus;
 import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
 import FreshBid.back.dto.user.SellerBasicInfoDto;
 import FreshBid.back.service.SellerInfoService;
