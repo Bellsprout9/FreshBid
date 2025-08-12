@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
 import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
+import HostGuideModal from "../../../components/Live/HostGuideModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import freshCheckApiInstance from "../../../api/freshCheckApiInstance";
@@ -70,6 +71,8 @@ const LiveHostView: React.FC = () => {
   const [freshNess, setFreshNess] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [bids, setBids] = useState<BidListItem[]>([]);
+  // 안내 모달 상태 추가
+  const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
 
   const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
   const nextAuction = liveData?.auctions.find((a) => a.status === "SCHEDULED");
@@ -79,7 +82,7 @@ const LiveHostView: React.FC = () => {
     ? Math.max(...bids.map(b => b.bidPrice))
     : currentAuction?.startPrice ?? 0;
 
-  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
+  const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(
     roomId,
     "host",
     (msg) => {
@@ -150,6 +153,8 @@ const LiveHostView: React.FC = () => {
       .then((response) => {
         setLiveData(response.data.data);
         setLoading(false);
+        // 라이브 정보 로드 완료 후 안내 모달 표시
+        setShowGuideModal(true);
       })
       .catch((err) => {
         console.error("❌ 라이브 정보 로딩 실패:", err);
@@ -159,6 +164,7 @@ const LiveHostView: React.FC = () => {
   }, [roomId]);
 
   const leaveRoom = () => {
+    disconnect();
     navigate("/live");
   };
 
@@ -445,6 +451,12 @@ const LiveHostView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* 안내 모달 */}
+      <HostGuideModal
+        isOpen={showGuideModal}
+        onClose={() => setShowGuideModal(false)}
+      />
     </div>
   );
 };

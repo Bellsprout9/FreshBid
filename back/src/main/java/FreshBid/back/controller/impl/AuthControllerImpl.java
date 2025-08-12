@@ -70,6 +70,6 @@ public class AuthControllerImpl implements AuthController {
                 .message("로그인에 성공했습니다")
                 .data(loginResponse)
                 .build();
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK).headers(httpHeaders).body(response);
     }
 }

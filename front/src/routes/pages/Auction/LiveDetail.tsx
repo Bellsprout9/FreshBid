@@ -7,17 +7,26 @@ import { useUserStore } from '../../../stores/useUserStore'
 import dayjs from 'dayjs'
 
 interface Product {
+  id: number
   name: string
   origin: string
-  weight: number
+  weight: string
+  reprImgSrc: string
   description: string
   grade: string
-  imageUrl?: string
+  createdAt: string
+  userId: number
+  username: string
+  categoryId: number
+  categoryName: string
 }
 
 interface Auction {
   id: number
-  startTime: string
+  startPrice: number
+  amount: number
+  status: string
+  createdAt: string
   product: Product
 }
 
@@ -149,7 +158,7 @@ export default function LiveDetail() {
       {/* 상단 라이브 정보 카드 */}
       <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border relative">
         {/* 찜 버튼 - 우측 상단 */}
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-4 right-8">
           <button
             onClick={handleBookmarkClick}
             disabled={isLoading}
@@ -219,12 +228,15 @@ export default function LiveDetail() {
         {live.auctions.map((auction) => (
           <AuctionCard
             key={auction.id}
-            imageUrl={auction.product.imageUrl ?? '/default.jpg'}
             name={auction.product.name}
             description={auction.product.description}
-            auctionDate={dayjs(auction.startTime).format('YYYY.MM.DD HH:mm')}
+            auctionDate={dayjs(auction.createdAt).format('YYYY.MM.DD HH:mm')}
             category={auction.product.origin}
             badges={['무료 배송']}
+            weight={auction.product.weight}
+            amount={auction.amount}
+            grade={auction.product.grade}
+            startPrice={auction.startPrice}
           />
         ))}
       </div>

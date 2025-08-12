@@ -4,6 +4,7 @@ import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
 import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
 import BidModal from "../../../components/Live/BidModal";
+import ParticipantGuideModal from "../../../components/Live/ParticipantGuideModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import { useGestureModel, type GestureResult } from "../../../hooks/useGestureModel";
@@ -74,12 +75,14 @@ const LiveParticipantView: React.FC = () => {
 	// AI 입찰 확인 모달 상태 추가
 	const [showAIBidModal, setShowAIBidModal] = useState<boolean>(false);
 	const [aiBidAmount, setAiBidAmount] = useState<number>(0);
+	// 안내 모달 상태 추가
+	const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
 
 	// AI 제스처 입찰 성공 여부를 추적하는 ref
 	const aiBidSuccessRef = useRef<boolean>(false);
 	const aiBidAmountRef = useRef<number>(0); // AI 입찰 금액을 저장
 
-	const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant", (msg) => {
+	const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(roomId, "participant", (msg) => {
 		console.log("💰 WebSocket 메시지 수신:", msg);
 		if (msg.type === "bidStatusUpdate") {
 			console.log("📊 bidStatusUpdate 수신 - 전체 메시지:", msg);
@@ -168,6 +171,8 @@ const LiveParticipantView: React.FC = () => {
 			.then((response) => {
 				setLiveData(response.data.data);
 				setLoading(false);
+				// 라이브 정보 로드 완료 후 안내 모달 표시
+				setShowGuideModal(true);
 			})
 			.catch((err) => {
 				console.error("❌ 라이브 정보 불러오기 실패:", err);
@@ -177,6 +182,7 @@ const LiveParticipantView: React.FC = () => {
 	}, [roomId]);
 
 	const leaveRoom = () => {
+		disconnect();
 		navigate("/live");
 	};
 
@@ -203,6 +209,7 @@ const LiveParticipantView: React.FC = () => {
 	};
 
 	const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
+	
 
 	const latestBidPrice = bids.length > 0 ? Math.max(...bids.map((b) => b.bidPrice)) : currentAuction?.startPrice ?? 0;
 
@@ -450,16 +457,24 @@ const LiveParticipantView: React.FC = () => {
 				<div>
 					<button
 						onClick={() => setShowModal(true)}
+						disabled={!currentAuction || currentAuction.status !== "IN_PROGRESS"}
 						style={{
-							backgroundColor: "#6B7280",
+							backgroundColor: !currentAuction || currentAuction.status !== "IN_PROGRESS" ? "#9CA3AF" : "#6B7280",
 							color: "white",
 							width: "100%",
 							padding: "12px",
 							borderRadius: "8px",
 							fontSize: "16px",
+							cursor: !currentAuction || currentAuction.status !== "IN_PROGRESS" ? "not-allowed" : "pointer",
 						}}
 					>
-						수동 입찰
+						{!currentAuction 
+							? "경매가 곧 시작됩니다!" 
+							: currentAuction.status === "IN_PROGRESS" 
+								? "수동 입찰" 
+								: currentAuction.status === "SCHEDULED" 
+									? "경매가 곧 시작됩니다!" 
+									: "모든 경매가 종료되었습니다"}
 					</button>
 					<button
 						onClick={leaveRoom}
@@ -511,7 +526,8 @@ const LiveParticipantView: React.FC = () => {
 					key={`modal-${latestBidPrice}`} // 중요!
 					currentPrice={latestBidPrice}
 					productName={currentAuction.product.name}
-					weight={Number(currentAuction.product.weight) * currentAuction.amount}
+					weight={Number(currentAuction.product.weight)}
+					product_amount={currentAuction.amount}
 					onClose={() => setShowModal(false)}
 					onSubmit={handleSubmitBid}
 				/>
@@ -523,6 +539,7 @@ const LiveParticipantView: React.FC = () => {
 					currentPrice={latestBidPrice}
 					productName={currentAuction.product.name}
 					weight={Number(currentAuction.product.weight) * (currentAuction.amount || 1)}
+					product_amount={currentAuction.amount}
 					onClose={() => {
 						setShowAIBidModal(false);
 						setAiBidAmount(0);
@@ -540,6 +557,12 @@ const LiveParticipantView: React.FC = () => {
 					aiBidAmount={aiBidAmount}
 				/>
 			)}
+
+			{/* 안내 모달 */}
+			<ParticipantGuideModal
+				isOpen={showGuideModal}
+				onClose={() => setShowGuideModal(false)}
+			/>
 		</div>
 	);
 };
