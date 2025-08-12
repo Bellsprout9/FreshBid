@@ -92,7 +92,11 @@ public class AuctionRepositorySupport extends QuerydslRepositorySupport {
 
         // 상품 카테고리 필터 - Product 개발 완료 후 주석 해제 필요
         if (searchRequest.getCategoryId() != null) {
-            whereClause.and(auction.product.category.id.eq(searchRequest.getCategoryId()));
+            BooleanBuilder catOrUpper = new BooleanBuilder();
+            catOrUpper.or(product.category.id.eq(searchRequest.getCategoryId()));
+            catOrUpper.or(product.category.superCategory.id.eq(searchRequest.getCategoryId()));
+            
+            whereClause.and(catOrUpper);
         }
 
         // 상품명 검색 (부분 일치) - Product 개발 완료 후 주석 해제 필요

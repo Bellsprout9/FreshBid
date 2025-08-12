@@ -8,7 +8,6 @@ export default function Header() {
 	const navigate = useNavigate();
 
 	const menuItems = [
-		{ id: "home", label: "홈", href: "/" },
 		{ id: "live-auction", label: "실시간 경매 조회", href: "/live" },
 		{ id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
 		{ id: "price-chart", label: "낙찰가차트", href: "/chart" },
@@ -46,7 +45,7 @@ export default function Header() {
           <div 
 		  className="flex-none"
 		  onClick={() => navigate("/")}>
-			<img src={ Logo } className="w-full h-12" alt="Logo"></img>
+			<img src={ Logo } className="w-full h-12 cursor-pointer" alt="Logo"></img>
           </div>
 
 					{/* 네비게이션 메뉴 */}

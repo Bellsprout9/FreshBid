@@ -1,84 +1,80 @@
 interface ProductCardProps {
-  imageUrl: string
   name: string
   description: string
   auctionDate: string
   category: string
   badges?: string[]
+  weight?: string
+  amount?: number
+  grade?: string
+  startPrice?: number
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
-  imageUrl,
   name,
   description,
-  auctionDate,
   category,
-  badges = [],
+  weight,
+  amount,
+  grade,
+  startPrice,
 }) => {
   return (
     <div style={containerStyle}>
-      <div style={imageWrapperStyle}>
-        <img
-          src={imageUrl}
-          onError={(e) => {
-            e.currentTarget.src = '/default.jpg'
-          }}
-          alt={name}
-          style={imageStyle}
-        />
-      </div>
       <div style={contentStyle}>
-        <h3 style={nameStyle}>{name}</h3>
-        <div style={dateStyle}>
-          경매 일시 <span style={dateValueStyle}>{auctionDate}</span>
+        <div style={titleContainerStyle}>
+          <h3 style={nameStyle}>{name}</h3>
+          {grade && (
+            <span style={gradeStyle}>
+              {grade}
+            </span>
+          )}
+          <div style={locationContainerStyle}>
+            <img src="/location.png" alt="location" style={locationIconStyle} />
+            <span style={locationTextStyle}>{category}</span>
+          </div>
         </div>
         <p style={descStyle}>{description}</p>
-        <div style={badgeContainerStyle}>
-          <span style={badgeStyle("#4caf50")}>AI 분석 지원</span>
-          <span style={badgeStyle("#fb8c00")}>{category}</span>
-          {badges.includes("무료 배송") && (
-            <span style={badgeStyle("#eeeeee", "#444")}>무료 배송</span>
+        
+        {/* 무게, 개수 정보 */}
+        <div style={infoContainerStyle}>
+          {weight && (
+            <span style={infoStyle}>
+              <span style={infoLabelStyle}>무게:</span> {parseFloat(weight) % 1 === 0 ? parseInt(weight) : weight}kg
+            </span>
+          )}
+          {amount && (
+            <span style={infoStyle}>
+              <span style={infoLabelStyle}>개수:</span> {amount}개
+            </span>
           )}
         </div>
+        
+        {/* 시작가 정보 */}
+        {startPrice && (
+          <div style={priceStyle}>
+            <span style={priceLabelStyle}>시작가:</span> {startPrice.toLocaleString()}원
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
 const containerStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "row",
   border: "1px solid #e0e0e0",
   borderRadius: "12px",
   overflow: "hidden",
   boxShadow: "0 1px 4px rgba(0, 0, 0, 0.08)",
   backgroundColor: "#fff",
   height: "auto",
-  gap: "1rem",
-}
-
-const imageWrapperStyle: React.CSSProperties = {
-  width: "160px",
-  height: "160px",
-  overflow: "hidden",
-  flexShrink: 0,
-  borderRadius: "8px",
-  margin: "1rem",
-}
-
-const imageStyle: React.CSSProperties = {
-  width: "100%",
-  height: "100%",
-  objectFit: "cover",
-  borderRadius: "8px",
 }
 
 const contentStyle: React.CSSProperties = {
-  padding: "1rem 1rem 1rem 0",
+  padding: "1rem",
   display: "flex",
   flexDirection: "column",
   gap: "0.5rem",
-  flexGrow: 1,
 }
 
 const nameStyle: React.CSSProperties = {
@@ -88,16 +84,7 @@ const nameStyle: React.CSSProperties = {
   color: "#212121",
 }
 
-const dateStyle: React.CSSProperties = {
-  fontSize: "14px",
-  color: "#e53935",
-  fontWeight: 600,
-}
 
-const dateValueStyle: React.CSSProperties = {
-  color: "#444",
-  fontWeight: "normal",
-}
 
 const descStyle: React.CSSProperties = {
   fontSize: "14px",
@@ -105,20 +92,76 @@ const descStyle: React.CSSProperties = {
   lineHeight: "1.4",
 }
 
-const badgeContainerStyle: React.CSSProperties = {
+const infoContainerStyle: React.CSSProperties = {
   display: "flex",
-  gap: "0.5rem",
+  alignItems: "center",
+  gap: "1rem",
   flexWrap: "wrap",
   marginTop: "0.5rem",
 }
 
-const badgeStyle = (bg: string, color: string = "#fff") => ({
-  backgroundColor: bg,
-  color,
-  padding: "4px 8px",
+const infoStyle: React.CSSProperties = {
+  fontSize: "14px",
+  color: "#666",
+  display: "flex",
+  alignItems: "center",
+  gap: "0.25rem",
+}
+
+const infoLabelStyle: React.CSSProperties = {
+  fontWeight: "600",
+  color: "#333",
+}
+
+const gradeStyle: React.CSSProperties = {
+  backgroundColor: "#4caf50",
+  color: "white",
+  padding: "2px 8px",
   fontSize: "12px",
   borderRadius: "12px",
-  fontWeight: 500,
-})
+  fontWeight: "600",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minWidth: "20px",
+  height: "20px",
+}
+
+const priceStyle: React.CSSProperties = {
+  fontSize: "16px",
+  color: "#e53935",
+  fontWeight: "600",
+  marginTop: "0.5rem",
+}
+
+const priceLabelStyle: React.CSSProperties = {
+  color: "#666",
+  fontWeight: "500",
+}
+
+const titleContainerStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: "0.5rem",
+  flexWrap: "wrap",
+}
+
+const locationContainerStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: "0.25rem",
+}
+
+const locationIconStyle: React.CSSProperties = {
+  width: "14px",
+  height: "14px",
+  objectFit: "contain",
+}
+
+const locationTextStyle: React.CSSProperties = {
+  fontSize: "12px",
+  color: "#666",
+  fontWeight: "500",
+}
 
 export default ProductCard
