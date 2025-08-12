@@ -54,7 +54,7 @@ export default function Header() {
 	}, [location.pathname]); // pathname 바뀔 때마다 재계산
 
 	return (
-		<header className="bg-white shadow-md border-b sticky top-0 z-50 min-w-[500px]">
+		<header className="bg-white shadow-md border-b sticky top-0 z-50 min-w-[500px] h-[64px]">
 			<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
 				<div className="flex justify-between items-center h-16">
 					{/* 로고 */}
