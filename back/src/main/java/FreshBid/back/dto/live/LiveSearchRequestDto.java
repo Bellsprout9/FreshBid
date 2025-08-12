@@ -32,7 +32,10 @@ public class LiveSearchRequestDto {
 
     @Schema(description = "상품명 검색 (부분 일치)", example = "사과")
     private String productName;
-
+    
+    @Schema(description = "Live 메인 사진", example = "https://~~")
+    private String reprImgSrc;
+    
     @Schema(description = "라이브 시작일 이후 필터", example = "2025-07-20T00:00:00")
     private LocalDateTime startDateFrom;
 
