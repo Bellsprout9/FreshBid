@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserStore } from "../stores/useUserStore";
 import Logo from "/logo.png";
+import axiosInstance from "../api/axiosInstance";
 
 export default function Header() {
 	const [activeMenu, setActiveMenu] = useState("home");
@@ -16,19 +17,30 @@ export default function Header() {
 	//로그인 사용자 정보 header
 	const profileImageUrl = useUserStore((state) => state.profileImage);
 	const nickname = useUserStore((state) => state.nickname);
+	const accessToken = useUserStore((state) => state.accessToken);
 	// const username = useUserStore((state) => state.username);
 	const [dropDownOpen, setDropDownOpen] = useState<boolean>(false);
 	const toggleDropDown = () => setDropDownOpen((prev) => !prev);
 
 	// ✅ 현재 URL 경로에 따라 activeMenu 설정
 	useEffect(() => {
+		//사용자 기본 정보 로드
+		const fetchUserHeader = async() => {
+			try {
+				const response = await axiosInstance.get(`/my-page/header`);
+				useUserStore.getState().setUserInfo(response.data.data);
+			} catch (error) {
+				console.error(error);
+			}
+		}
+		if(isLoggedIn) fetchUserHeader();
 		const match = menuItems.find((item) => item.href === location.pathname);
 		if (match) {
 			setActiveMenu(match.id);
 		} else {
 			setActiveMenu("");
 		}
-	}, [location.pathname]);
+	}, [accessToken]);
 
 
   const isLoggedIn = useUserStore((state) => state.isLoggedIn);
@@ -79,7 +91,8 @@ export default function Header() {
 											className="flex items-center gap-2 focus:outline-none hover:bg-gray-100 p-2 rounded-md cursor-pointer"
 										>
 											<img
-												src={profileImageUrl || "/default-profile.png"}
+												// eslint-disable-next-line no-constant-binary-expression
+												src={`data:image/jpeg;base64,${profileImageUrl}` || "/default-profile.png"}
 												alt="프로필"
 												className="w-8 h-8 rounded-full object-cover"
 											/>
