@@ -82,6 +82,9 @@ public class SignalingHandler extends TextWebSocketHandler {
             case "submitBid":
                 submitBid(session, liveId, jsonMessage);
                 break;
+            case "freshCheck":
+                freshCheck(session, liveId, jsonMessage);
+                break;
             default:
                 log.warn("Unknown message type: {}", type);
                 break;
@@ -372,6 +375,39 @@ public class SignalingHandler extends TextWebSocketHandler {
         sendMessage(session, result);   // 입찰자에게 입찰 처리 정보 전달
         if (result.get("success").getAsBoolean()) {
             sendMessage(room.getHostSession(), result); // 호스트에게 입찰 처리 정보 전달
+        }
+    }
+
+    // 신선도 요청/응답을 host/participant에게 전달 (중계기 역할)
+    public void freshCheck(WebSocketSession session, Long liveId, JsonObject jsonMessage) {
+        LiveRoom room = rooms.get(liveId);
+        if (room == null || room.getHostSession() == null) {
+            JsonObject response = createResponse("error", false, "No host available in room.");
+            sendMessage(session, response);
+            return;
+        }
+
+        if (session.equals(room.getHostSession())) {
+            // HOST로부터 freshCheck Message 수신 == 체크 결과 메시지
+            if (jsonMessage.get("freshNessResult") == null) {     // 신선도 결과가 없음
+                JsonObject response = createResponse("error", false,
+                    "{freshNess}에 신선도 체크 결과가 없습니다.");
+                sendMessage(session, response);
+                return;
+            }
+
+            int freshNess = jsonMessage.get("freshNessResult").getAsInt();
+            String[] freshNessState = {"하", "중", "상", "파악불가"};
+
+            String freshNessStr = freshNessState[(freshNess + 4) % 4];      // -1인 경우 3으로 매핑
+            JsonObject response = createResponse("freshNessResult", true, freshNessStr);
+
+            broadcastToParticipants(room, response);
+
+        } else {
+            // Participant로부터 freshCheck Message 수신 == 체크 요청 메시지
+            JsonObject response = createResponse("freshNessRequest", true, "신선도 체크 요청 수신");
+            sendMessage(room.getHostSession(), response);
         }
     }
 
