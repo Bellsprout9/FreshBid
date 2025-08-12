@@ -11,7 +11,7 @@ export default defineConfig({
 	},
 	server: {
 		headers: {
-			"Cross-Origin-Embedder-Policy": "require-corp",
+			"Cross-Origin-Embedder-Policy": "require-corp",	//unsafe-none으로 바꾸면 minio 요청 사용 가능..
 			"Cross-Origin-Opener-Policy": "same-origin",
 		},
 		host: true,
