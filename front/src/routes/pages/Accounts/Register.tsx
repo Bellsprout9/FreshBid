@@ -104,15 +104,15 @@ const Register = () => {
 	};
 
 	return (
-		<div className="flex min-h-screen items-center justify-center bg-gray-100">
+		<div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-gray-100">
 			<div className="w-full my-5 max-w-md bg-white p-8 rounded-2xl shadow-md">
 				<h2 className="text-2xl font-bold text-center">회원가입</h2>
 				<p className="text-sm text-center text-red-400 mb-6">*표는 필수 항목입니다.</p>
-				
+
 				<div className="relative mb-4">
-						<div className="w-full border-t border-gray-300" />
+					<div className="w-full border-t border-gray-300" />
 				</div>
-				
+
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<AuthRadioInput
 						label="회원 유형"
@@ -122,23 +122,60 @@ const Register = () => {
 						onChange={handleChange}
 						required
 					/>
-					<AuthInput label="아이디" name="id" value={form.id} onChange={handleChange} required />
-					<div>
-						<AuthInput
-						label="비밀번호"
-						name="password"
-						type="password"
-						value={form.password}
+					<AuthInput
+						label="아이디"
+						name="id"
+						value={form.id}
+						placeholder="아이디를 입력해주세요"
 						onChange={handleChange}
 						required
 					/>
-					<span className="p-0 m-0 text-xs text-gray-500">비밀번호는 8자 이상 20자 이하의 영문, 숫자만 가능합니다.</span>
+					<div>
+						<AuthInput
+							label="비밀번호"
+							name="password"
+							type="password"
+							value={form.password}
+							placeholder="비밀번호를 입력해주세요"
+							onChange={handleChange}
+							required
+						/>
+						<span className="p-0 m-0 text-xs text-gray-500">
+							비밀번호는 8자 이상 20자 이하의 영문, 숫자만 가능합니다.
+						</span>
 					</div>
-					
-					<AuthInput label="닉네임" name="nickname" value={form.nickname} onChange={handleChange} required />
-					<AuthInput label="이메일" name="email" value={form.email} onChange={handleChange} required />
-					<AuthInput label="전화번호" name="phone" value={form.phone} onChange={handleChange} required />
-					<AuthInput label="주소" name="address" value={form.address} onChange={handleChange} />
+
+					<AuthInput
+						label="닉네임"
+						name="nickname"
+						value={form.nickname}
+						placeholder="비밀번호를 입력해주세요"
+						onChange={handleChange}
+						required
+					/>
+					<AuthInput
+						label="이메일"
+						name="email"
+						value={form.email}
+						placeholder="이메일을 입력해주세요"
+						onChange={handleChange}
+						required
+					/>
+					<AuthInput
+						label="전화번호"
+						name="phone"
+						value={form.phone}
+						placeholder="전화번호를 입력해주세요"
+						onChange={handleChange}
+						required
+					/>
+					<AuthInput
+						label="주소"
+						name="address"
+						value={form.address}
+						placeholder="주소를 입력해주세요"
+						onChange={handleChange}
+					/>
 					{error && <p className="text-red-500 text-sm">{error}</p>}
 					<button
 						type="submit"
