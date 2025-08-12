@@ -214,7 +214,7 @@ export default function Home() {
 						<p className="text-gray-600 text-lg">다양한 카테고리의 경매 상품을 만나보세요</p>
 					</div>
 
-					<div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+					<div className="grid grid-cols-2 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
 						{majorCategories.map((category) => (
 							<div
 								key={category.id}
