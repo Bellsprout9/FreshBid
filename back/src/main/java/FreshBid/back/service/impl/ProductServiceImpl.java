@@ -40,6 +40,12 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponseDto createProduct(ProductCreateRequestDto dto, User seller) {
         log.info("상품 등록 요청 - 판매자 ID: {}, 요청 데이터: {}", seller.getId(), dto);
 
+        // 판매자 권한 검증
+        if (seller.getRole() != User.Role.ROLE_SELLER) {
+            log.warn("상품 등록 권한 없음 - 사용자 ID: {}, 역할: {}", seller.getId(), seller.getRole());
+            throw new ForbiddenException("판매자만 상품을 등록할 수 있습니다.");
+        }
+
         if (dto.getName() == null || dto.getName().isBlank()) {
             throw new IllegalArgumentException("상품 이름은 필수입니다.");
         }
