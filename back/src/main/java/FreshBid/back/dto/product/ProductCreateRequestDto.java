@@ -28,4 +28,7 @@ public class ProductCreateRequestDto {
 
     @Schema(description = "카테고리 ID", example = "3")
     private Integer categoryId;
+
+    @Schema(description = "등급", example = "상", allowableValues = {"특","상","중","하"})
+    private String grade;
 }
