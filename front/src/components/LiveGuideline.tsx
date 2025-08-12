@@ -10,23 +10,41 @@ const LiveGuideline: React.FC = () => {
 				</div>
 
 				<div className="relative">
-					{/* 세로 연결선: md 이상만 */}
-					<div className="absolute left-1/2 top-0 bottom-[-50px] w-0.5 bg-green-300 transform -translate-x-1/2 hidden md:block"></div>
+					{/* 세로 연결선: 모바일=왼쪽 고정, md 이상=중앙 */}
+					<div
+						className="
+              absolute top-8 bottom-[-50px] w-0.5 bg-green-300
+              left-14
+              md:left-1/2 md:-translate-x-1/2
+            "
+					/>
 
 					<div className="space-y-12">
+						{/* 공통: 단계 블록 컴포넌트성 주석
+               - 모바일: 번호가 왼쪽 라인 위에 위치(left:-1)
+               - md 이상: 중앙 라인 위에 위치(left-1/2, -translate-x-1/2)
+            */}
+
 						{/* Step 1 */}
 						<div className="relative">
-							{/* 중앙 노드: 번호 표시, md 이상만 */}
-							<div className="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold items-center justify-center">
+							{/* 번호 노드 */}
+							<div
+								className="
+                  absolute z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold
+                  flex items-center justify-center
+                  left-10 top-4
+                  md:left-1/2 md:-translate-x-1/2 md:top-3 /* md 이상: 중앙 정렬 */
+                "
+							>
 								1
 							</div>
 
 							<div className="flex flex-col md:flex-row md:items-start items-center gap-8">
-								<div className="flex-1 md:text-right ">
-									<h3 className="text-xl font-bold text-gray-900 mt-3.5 mr-5">라이브 참여</h3>
+								<div className="flex-1 md:text-right pl-6 md:pl-0">
+									{/* 모바일에서 라인과 번호 때문에 컨텐츠가 겹치지 않게 왼쪽 패딩(pl-6) 추가 */}
+									<h3 className="text-xl font-bold text-gray-900 mt-3.5 md:mr-5">라이브 참여</h3>
 								</div>
 								<div className="flex-1 text-center md:text-left">
-									{/* 내용 */}
 									<div className="flex flex-col items-center justify-center">
 										<div className="flex-shrink-0 mb-3">
 											<img src="/guideline/LiveClick.png" alt="라이브 참여" className="w-32 h-32 object-contain" />
@@ -41,21 +59,27 @@ const LiveGuideline: React.FC = () => {
 
 						{/* Step 2 */}
 						<div className="relative">
-							<div className="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold items-center justify-center">
+							<div
+								className="
+                  absolute z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold
+                  flex items-center justify-center
+                  left-10 top-4
+                  md:left-1/2 md:-translate-x-1/2 md:top-3
+                "
+							>
 								2
 							</div>
 
 							<div className="flex flex-col md:flex-row-reverse md:items-start items-center gap-8">
-								{" "}
-								<div className="flex-1 md:text-left ">
-									<h3 className="text-xl font-bold text-gray-900 mt-3.5 ml-5">경매 입찰</h3>
+								<div className="flex-1 md:text-left pl-6 md:pl-0">
+									<h3 className="text-xl font-bold text-gray-900 mt-3.5 md:ml-5">경매 입찰</h3>
 								</div>
 								<div className="flex-1 text-center md:text-right md:pr-2">
 									<div className="flex flex-col items-center justify-center">
 										<p className="text-gray-600 text-sm mb-4">FreshBid만의 두 가지 입찰 방법으로 경매에 참여합니다.</p>
 
 										<div className="space-y-2">
-											<div className="flex justify-start p-4 bg-gray-50 rounded-lg w-64 ml-auto">
+											<div className="flex justify-start p-4 bg-gray-50 rounded-lg w-64 md:ml-auto">
 												<div className="flex items-center space-x-1">
 													<img src="/guideline/AuctionClick.png" alt="수동 입찰" className="w-12 h-12 object-contain" />
 													<div className="text-left">
@@ -65,7 +89,7 @@ const LiveGuideline: React.FC = () => {
 												</div>
 											</div>
 
-											<div className="flex justify-start p-4 bg-gray-50 rounded-lg w-64 ml-auto">
+											<div className="flex justify-start p-4 bg-gray-50 rounded-lg w-64 md:ml-auto">
 												<div className="flex items-center space-x-1">
 													<img
 														src="/guideline/AIAuction.png"
@@ -86,13 +110,20 @@ const LiveGuideline: React.FC = () => {
 
 						{/* Step 3 */}
 						<div className="relative">
-							<div className="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold items-center justify-center">
+							<div
+								className="
+                  absolute z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold
+                  flex items-center justify-center
+                  left-10 top-4
+                  md:left-1/2 md:-translate-x-1/2 md:top-3
+                "
+							>
 								3
 							</div>
 
 							<div className="flex flex-col md:flex-row items-center md:items-start gap-8">
-								<div className="flex-1 md:text-right">
-									<h3 className="text-xl font-bold text-gray-900 mt-3.5 mr-5">낙찰</h3>
+								<div className="flex-1 md:text-right pl-6 md:pl-0">
+									<h3 className="text-xl font-bold text-gray-900 mt-3.5 md:mr-5">낙찰</h3>
 								</div>
 								<div className="flex-1 text-center md:text-left">
 									<div className="flex flex-col items-center justify-center">
@@ -110,13 +141,20 @@ const LiveGuideline: React.FC = () => {
 
 						{/* Step 4 */}
 						<div className="relative">
-							<div className="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold items-center justify-center">
+							<div
+								className="
+                  absolute z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold
+                  flex items-center justify-center
+                  left-10 top-4
+                  md:left-1/2 md:-translate-x-1/2 md:top-3
+                "
+							>
 								4
 							</div>
 
 							<div className="flex flex-col md:flex-row-reverse items-center md:items-start gap-8">
-								<div className="flex-1">
-									<h3 className="text-xl font-bold text-gray-900 mt-3.5 ml-5">결제</h3>
+								<div className="flex-1 pl-6 md:pl-0">
+									<h3 className="text-xl font-bold text-gray-900 mt-3.5 md:ml-5">결제</h3>
 								</div>
 								<div className="flex-1 text-center md:text-right md:pr-2">
 									<div className="flex flex-col items-center justify-center">
@@ -131,13 +169,20 @@ const LiveGuideline: React.FC = () => {
 
 						{/* Step 5 */}
 						<div className="relative">
-							<div className="hidden md:flex absolute left-1/2 top-3 -translate-x-1/2 z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold items-center justify-center">
+							<div
+								className="
+                  absolute z-10 w-8 h-8 rounded-full bg-green-400 text-white text-sm font-semibold
+                  flex items-center justify-center
+                  left-10 top-4
+                  md:left-1/2 md:-translate-x-1/2 md:top-3
+                "
+							>
 								5
 							</div>
 
 							<div className="flex flex-col md:flex-row items-center md:items-start gap-8">
-								<div className="flex-1 md:text-right">
-									<h3 className="text-xl font-bold text-gray-900 mt-3.5 mr-5">상품 수령</h3>
+								<div className="flex-1 md:text-right pl-6 md:pl-0">
+									<h3 className="text-xl font-bold text-gray-900 mt-3.5 md:mr-5">상품 수령</h3>
 								</div>
 								<div className="flex-1 text-center md:text-left">
 									<div className="flex flex-col items-center justify-center">
@@ -153,8 +198,14 @@ const LiveGuideline: React.FC = () => {
 						</div>
 					</div>
 
-					{/* 마지막 연결점: md 이상만 */}
-					<div className="hidden md:block absolute left-1/2 bottom-[-50px] w-3 h-3 bg-green-400 rounded-full transform -translate-x-1/2"></div>
+					{/* 마지막 연결점: 모바일에도 왼쪽, md 이상 중앙 */}
+					<div
+						className="
+              absolute bottom-[-50px] w-3.5 h-3.5 bg-green-400 rounded-full
+              left-12.5
+              md:left-1/2 md:-translate-x-1/2
+            "
+					/>
 				</div>
 			</div>
 		</section>

@@ -8,8 +8,8 @@ export default function Header() {
 	const navigate = useNavigate();
 
 	const menuItems = [
-		{ id: "live-auction", label: "실시간 경매 조회", href: "/live" },
-		{ id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
+		{ id: "live-auction", label: "실시간 경매", href: "/live" },
+		{ id: "category-auction", label: "카테고리별 경매", href: "/category" },
 		{ id: "price-chart", label: "낙찰가차트", href: "/chart" },
 	];
 
@@ -34,7 +34,7 @@ export default function Header() {
 	const Logout = useUserStore((state) => state.logout);
 
 	return (
-		<header className="bg-white shadow-md border-b">
+		<header className="bg-white shadow-md border-b sticky top-0 z-50">
 			<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
 				<div className="flex justify-between items-center h-16">
 					{/* 로고 */}
@@ -43,7 +43,7 @@ export default function Header() {
 					</div>
 
 					{/* 네비게이션 메뉴 */}
-					<nav className="flex-none md:flex space-x-8">
+					<nav className="flex gap-1 mx-2 w-full">
 						{menuItems.map((item) => (
 							<button
 								key={item.id}
@@ -51,7 +51,7 @@ export default function Header() {
 									setActiveMenu(item.id);
 									navigate(item.href);
 								}}
-								className={`px-4 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+								className={`flex-1 px-4 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
 									activeMenu === item.id
 										? "bg-green-500 text-white"
 										: "text-gray-700 hover:text-green-600 hover:bg-green-50"

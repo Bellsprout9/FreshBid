@@ -48,13 +48,6 @@ type ApiResponse<T> = {
 	};
 };
 
-function getStatusByTime(startTime: string, endTime: string): AuctionStatus {
-	const now = dayjs();
-	if (now.isBefore(dayjs(startTime))) return "scheduled";
-	if (now.isAfter(dayjs(endTime))) return "closed";
-	return "active";
-}
-
 const majorCategories = [
 	{ id: 1, name: "채소류", icon: "🥬", color: "bg-emerald-100 hover:bg-emerald-200 border-emerald-200" },
 	{ id: 2, name: "과일류", icon: "🍎", color: "bg-red-100 hover:bg-red-200 border-red-200" },
@@ -64,18 +57,43 @@ const majorCategories = [
 	{ id: 6, name: "해조류", icon: "🌊", color: "bg-blue-100 hover:bg-blue-200 border-blue-200" },
 ];
 
+function getStatusByTime(startTime: string, endTime: string): AuctionStatus {
+	const now = dayjs();
+	if (now.isBefore(dayjs(startTime))) return "scheduled";
+	if (now.isAfter(dayjs(endTime))) return "closed";
+	return "active";
+}
+
+// 반응형 pageSize 훅: md< -> 1, md~lg -> 2, lg<= -> 4
+function useResponsivePageSize() {
+	const [pageSize, setPageSize] = useState(4);
+
+	useEffect(() => {
+		const update = () => {
+			const w = window.innerWidth;
+			// Tailwind 기본 브레이크포인트: md=768px, lg=1024px
+			if (w < 768) setPageSize(1);
+			else if (w < 1024) setPageSize(2);
+			else setPageSize(4);
+		};
+		update();
+		window.addEventListener("resize", update);
+		return () => window.removeEventListener("resize", update);
+	}, []);
+
+	return pageSize;
+}
+
 export default function Home() {
 	const [liveList, setLiveList] = useState<LiveListItem[]>([]);
 	const [currentIndex, setCurrentIndex] = useState(0);
 	const navigate = useNavigate();
+	const pageSize = useResponsivePageSize();
 
 	useEffect(() => {
 		axiosInstance
 			.get<ApiResponse<LiveListItem>>("/auction/live", {
-				params: {
-					page: 0,
-					size: 30,
-				},
+				params: { page: 0, size: 30 },
 			})
 			.then((res) => {
 				const normalized = res.data.data.content.map((live) => ({
@@ -106,17 +124,25 @@ export default function Home() {
 			return isLiveActive;
 		});
 
-	// 현재 표시할 라이브들 (최대 4개)
-	const visibleLives = activeLives.slice(currentIndex, currentIndex + 4);
-	const totalPages = Math.ceil(activeLives.length / 4);
+	// 반응형 pageSize 적용
+	const visibleLives = activeLives.slice(currentIndex, currentIndex + pageSize);
+	const totalPages = Math.ceil(activeLives.length / pageSize);
 
 	const handlePrev = () => {
-		setCurrentIndex((prev) => Math.max(0, prev - 4));
+		setCurrentIndex((prev) => Math.max(0, prev - pageSize));
 	};
 
 	const handleNext = () => {
-		setCurrentIndex((prev) => Math.min(activeLives.length - 4, prev + 4));
+		setCurrentIndex((prev) => Math.min(Math.max(0, activeLives.length - pageSize), prev + pageSize));
 	};
+
+	// 현재 pageSize가 바뀌면 현재 페이지가 범위를 벗어날 수 있으므로 보정
+	useEffect(() => {
+		setCurrentIndex((prev) => {
+			const maxStart = Math.max(0, activeLives.length - pageSize);
+			return Math.min(prev, maxStart);
+		});
+	}, [pageSize, activeLives.length]);
 
 	const handleCategoryClick = (categoryId: number) => {
 		navigate(`/auction/category?category=${categoryId}`);
@@ -145,7 +171,6 @@ export default function Home() {
 			{/* 실시간 인기 경매 */}
 			<section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="text-center mb-12">
-					{/* 메인 타이틀: 방송중 명시 + 라이브 점/라벨 */}
 					<h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center justify-center gap-3">
 						<span className="inline-flex items-center gap-2">
 							<span className="inline-flex items-center gap-2 px-2 py-1.5 rounded-md text-xs font-semibold bg-red-100 text-red-700 align-middle">
@@ -180,10 +205,10 @@ export default function Home() {
 				) : (
 					<div className="relative">
 						{/* 이전 버튼 */}
-						{activeLives.length > 4 && currentIndex > 0 && (
+						{activeLives.length > pageSize && currentIndex > 0 && (
 							<button
 								onClick={handlePrev}
-								className="absolute left-0 top-1/2 transform -translate-y-1/2 -translate-x-4 z-10 bg-white rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200 border hover:scale-105"
+								className="absolute left-2.5 top-1/2 transform -translate-y-1/2 -translate-x-4 z-10 bg-white rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200  hover:scale-105"
 							>
 								<svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -192,10 +217,10 @@ export default function Home() {
 						)}
 
 						{/* 다음 버튼 */}
-						{activeLives.length > 4 && currentIndex + 4 < activeLives.length && (
+						{activeLives.length > pageSize && currentIndex + pageSize < activeLives.length && (
 							<button
 								onClick={handleNext}
-								className="absolute right-0 top-1/2 transform -translate-y-1/2 translate-x-4 z-10 bg-white rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200 border hover:scale-105"
+								className="absolute right-2.5 top-1/2 transform -translate-y-1/2 translate-x-4 z-10 bg-white rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200  hover:scale-105"
 							>
 								<svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -203,7 +228,8 @@ export default function Home() {
 							</button>
 						)}
 
-						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+						{/* 카드 그리드: 컬럼은 반응형 유지 */}
+						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mx-10">
 							{visibleLives.map((live, index) => (
 								<div key={live.id} className="animate-fade-in-up" style={{ animationDelay: `${index * 100}ms` }}>
 									<LiveCard key={live.id} live={live} />
@@ -211,15 +237,15 @@ export default function Home() {
 							))}
 						</div>
 
-						{/* 페이지 인디케이터: 무채색 컨셉 유지 */}
-						{activeLives.length > 4 && (
+						{/* 페이지 인디케이터 */}
+						{activeLives.length > pageSize && (
 							<div className="flex justify-center mt-8 space-x-3">
 								{Array.from({ length: totalPages }, (_, i) => (
 									<button
 										key={i}
-										onClick={() => setCurrentIndex(i * 4)}
+										onClick={() => setCurrentIndex(i * pageSize)}
 										className={`w-3 h-3 rounded-full transition-all duration-300 ${
-											Math.floor(currentIndex / 4) === i
+											Math.floor(currentIndex / pageSize) === i
 												? "bg-gray-700 scale-125 shadow-lg"
 												: "bg-gray-300 hover:bg-gray-400"
 										}`}
