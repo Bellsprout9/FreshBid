@@ -5,6 +5,7 @@ import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
 import BidModal from "../../../components/Live/BidModal";
 import ParticipantGuideModal from "../../../components/Live/ParticipantGuideModal";
+import GestureGuideModal from "../../../components/Live/GestureGuideModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import { useGestureModel, type GestureResult } from "../../../hooks/useGestureModel";
@@ -77,6 +78,8 @@ const LiveParticipantView: React.FC = () => {
 	const [aiBidAmount, setAiBidAmount] = useState<number>(0);
 	// 안내 모달 상태 추가
 	const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
+	// 제스처 가이드 모달 상태 추가
+	const [showGestureGuideModal, setShowGestureGuideModal] = useState<boolean>(false);
 
 	// AI 제스처 입찰 성공 여부를 추적하는 ref
 	const aiBidSuccessRef = useRef<boolean>(false);
@@ -504,7 +507,7 @@ const LiveParticipantView: React.FC = () => {
               {/* 다음 경매 */}
               {(() => {
                 const nextAuction = liveData.auctions.find((a) => a.status === "SCHEDULED");
-                return nextAuction ? (
+                return (
                   <div style={{ 
                     backgroundColor: "#f9fafb", 
                     padding: "16px", 
@@ -516,28 +519,33 @@ const LiveParticipantView: React.FC = () => {
                     <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "12px", color: "#6b7280" }}>
                       다음 경매
                     </h3>
-                    <LiveAuctionCard
-                      productName={nextAuction.product.name}
-                      weight={Number(nextAuction.product.weight)}
-                      amount={nextAuction.amount}
-                      grade={nextAuction.product.grade}
-                      origin={nextAuction.product.origin}
-                      startPrice={nextAuction.startPrice}
-                    />
-                  </div>
-                ) : (
-                  <div style={{ 
-                    marginTop: "24px", 
-                    padding: "16px", 
-                    backgroundColor: "#f3f4f6", 
-                    borderRadius: "12px",
-                    border: "1px solid #e5e7eb",
-                    textAlign: "center",
-                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)"
-                  }}>
-                    <p style={{ fontSize: "16px", color: "#6b7280", margin: "0", fontWeight: "500" }}>
-                      마지막 경매입니다
-                    </p>
+                    {nextAuction ? (
+                      <LiveAuctionCard
+                        productName={nextAuction.product.name}
+                        weight={Number(nextAuction.product.weight)}
+                        amount={nextAuction.amount}
+                        grade={nextAuction.product.grade}
+                        origin={nextAuction.product.origin}
+                        startPrice={nextAuction.startPrice}
+                      />
+                                         ) : (
+                       <div style={{ 
+                         padding: "40px 20px", 
+                         backgroundColor: "#ffffff", 
+                         borderRadius: "12px",
+                         border: "1px solid #e5e7eb",
+                         textAlign: "center",
+                         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)",
+                         minHeight: "120px",
+                         display: "flex",
+                         alignItems: "center",
+                         justifyContent: "center"
+                       }}>
+                         <p style={{ fontSize: "16px", color: "#6b7280", margin: "0", fontWeight: "500" }}>
+                           마지막 경매입니다
+                         </p>
+                       </div>
+                     )}
                   </div>
                 );
               })()}
@@ -662,7 +670,7 @@ const LiveParticipantView: React.FC = () => {
 					textAlign: "center"
 				}}>
 					<button
-						onClick={() => console.log("수신호 제스처 가이드 열기")}
+						onClick={() => setShowGestureGuideModal(true)}
 						style={{
 							backgroundColor: "#22c55e",
 							color: "white",
@@ -759,6 +767,12 @@ const LiveParticipantView: React.FC = () => {
 			<ParticipantGuideModal
 				isOpen={showGuideModal}
 				onClose={() => setShowGuideModal(false)}
+			/>
+
+			{/* 제스처 가이드 모달 */}
+			<GestureGuideModal
+				isOpen={showGestureGuideModal}
+				onClose={() => setShowGestureGuideModal(false)}
 			/>
 		</div>
 	);
