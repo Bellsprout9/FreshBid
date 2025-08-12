@@ -154,7 +154,7 @@ const SellerDetail = () => {
       {/* 농장 프로필 */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <img src={`data:image/jpeg;base64,${sellerInfo?.profileImage}` || "/farmer-profile.png"} 
+          <img src={sellerInfo?.profileImage ? `data:image/jpeg;base64,${sellerInfo?.profileImage}` : "/farmer-profile.png"} 
               alt="농장주" className="w-16 h-16 rounded-full object-cover" />
           <div>
             <h2 className="text-xl font-bold text-gray-800">

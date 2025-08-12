@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useUserStore } from "../stores/useUserStore";
 import Logo from "/logo.png";
 import axiosInstance from "../api/axiosInstance";
+import SellerSearch from "./SellerSearch";
 
 export default function Header() {
 	const [activeMenu, setActiveMenu] = useState("home");
@@ -12,7 +13,7 @@ export default function Header() {
 		{ id: "live-auction", label: "실시간 경매 조회", href: "/live" },
 		{ id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
 		{ id: "price-chart", label: "낙찰가차트", href: "/chart" },
-		{ id: "seller-info", label: "판매자 조회", href: "/seller-info"}
+		{ id: "seller-info", label: "판매자 조회", href: "" },
 	];
 
 	//로그인 사용자 정보 header
@@ -22,6 +23,11 @@ export default function Header() {
 	// const username = useUserStore((state) => state.username);
 	const [dropDownOpen, setDropDownOpen] = useState<boolean>(false);
 	const toggleDropDown = () => setDropDownOpen((prev) => !prev);
+
+	//판매자 검색창 open
+	const [showSellerSearch, setShowSellerSearch] = useState(false);
+	const [sellerQuery, setSellerQuery] = useState("");
+	const [sellerList, setSellerList] = useState([]);
 
 	// ✅ 현재 URL 경로에 따라 activeMenu 설정
 	useEffect(() => {
@@ -67,8 +73,12 @@ export default function Header() {
 							<button
 								key={item.id}
 								onClick={() => {
-									setActiveMenu(item.id);
-									navigate(item.href);
+									if(item.id === 'seller-info'){
+										setShowSellerSearch(!showSellerSearch);
+									} else {
+										setActiveMenu(item.id);
+										navigate(item.href);
+									}
 								}}
 								className={`px-4 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
 									activeMenu === item.id
@@ -153,6 +163,7 @@ export default function Header() {
 					</div>
 				</div>
 			</div>
+			{showSellerSearch && <SellerSearch onClose={() => {setShowSellerSearch(false)} }/>}
 		</header>
 	);
 }

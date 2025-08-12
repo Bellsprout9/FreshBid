@@ -6,6 +6,7 @@ import FreshBid.back.dto.SellerReview.SellerReviewResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewSearchRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveBasicResponseDto;
+import FreshBid.back.dto.user.UserSearchResponseDto;
 import FreshBid.back.entity.Live.LiveStatus;
 import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
 import FreshBid.back.dto.product.ProductResponseDto;
@@ -16,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -79,6 +82,19 @@ public class SellerInfoControllerImpl implements SellerInfoController {
                 = CommonResponse.<Page<SellerReviewResponseDto>>builder()
                 .success(true).message("판매자 후기 글 조회 완료.")
                 .data(sellerReviews).build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    public ResponseEntity<?> searchSeller(String searchQuery) {
+        List<UserSearchResponseDto> sellersSearched = sellerInfoService.searchSellerByQuery(searchQuery);
+
+        CommonResponse<List<UserSearchResponseDto>> response
+                = CommonResponse.<List<UserSearchResponseDto>>builder()
+                .success(true)
+                .message("검색어 쿼리 포함 판매자 조회 완료")
+                .data(sellersSearched).build();
 
         return ResponseEntity.ok(response);
     }

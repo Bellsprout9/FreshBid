@@ -68,4 +68,13 @@ public interface SellerInfoController {
     })
     @GetMapping("/{id}/qnas")
     public ResponseEntity<?> getSellerQnas(Long sellerId, Integer pageNo);
+
+    @Operation(summary = "판매자 닉네임, 아이디로 검색", description = "판매자 QNA들을 불러옵니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "판매자 검색어 조회 성공"),
+            @ApiResponse(responseCode = "404", description = "해당 검색어의 판매자가 없습니다."),
+            @ApiResponse(responseCode = "500", description = "인터넷 서버 오류")
+    })
+    @GetMapping("/search")
+    public ResponseEntity<?> searchSeller(@RequestParam(value = "query", required = true) String searchQuery);
 }

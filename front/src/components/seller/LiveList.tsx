@@ -151,12 +151,18 @@ export default function LiveList({ id }: { id: string }) {
         />
       </div>
 
-      {/* 라이브 카드 리스트 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-center px-2 mt-5">
-        {liveList?.map((live) => (
-          <LiveCard key={live.id} live={live} />
-        ))}
-      </div>
+      {liveList.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-center px-2 mt-5">
+            {liveList?.map((live) => (
+            <LiveCard key={live.id} live={live} />
+            ))}
+        </div>
+      ) : (
+        <div className="text-2xl flex items-center justify-center h-72">
+            라이브가 존재하지 않습니다
+        </div>
+            
+      )}
     </>
   );
 }
