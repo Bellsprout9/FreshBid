@@ -36,7 +36,7 @@ public class UserControllerImpl implements UserController {
             .username(user.getUsername())
             .nickname(user.getNickname())
             .phoneNumber(user.getPhoneNumber())
-            .profileImage(fileStorageService.getUrl(UserServiceImpl.MINIO_BUCKET, user.getProfileImage()))
+            .profileImage(fileStorageService.getUrl(user.getProfileImage()))
             .email(user.getEmail())
             .address(user.getAddress())
             .build();

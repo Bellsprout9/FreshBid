@@ -33,8 +33,9 @@ axiosInstance.interceptors.response.use(
     const newAccessToken = response.headers["authorization"] || response.headers["Authorization"];
     if (newAccessToken && newAccessToken.startsWith("Bearer ")) {
       const token = newAccessToken.substring(7);
+      console.log("new Token: "+token);
       // 스토어에 새 토큰 저장
-      useUserStore.getState().login(token);
+      useUserStore.getState().resetAccessToken(token);
     }
     return response;
   },

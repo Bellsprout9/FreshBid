@@ -6,6 +6,7 @@ import EditProfile from "../../../components/Mypage/EditProfile";
 import CartList from "../../../components/Mypage/CartList";
 import axiosInstance from "../../../api/axiosInstance";
 import StoreManagement from "../../../components/Mypage/StoreManagement";
+import { useUserStore } from "../../../stores/useUserStore";
 
 const TABS = ["장바구니", "구매 기록", "찜한 경매", "찜한 농장", "회원정보 수정", "스토어 관리"] as const;
 type TabType = (typeof TABS)[number];
@@ -82,7 +83,10 @@ const MyPage = () => {
 				{activeTab === "회원정보 수정" && (
 					<EditProfile
 						userInfo={userInfo}
-						onSuccess={() => setActiveTab("회원정보 수정")}
+						onSuccess={(profileImage, nickname) => {
+							useUserStore.getState().resetProfile(profileImage, nickname);
+							location.reload();
+						}}
 						onCancel={() => setActiveTab("장바구니")}
 					/>
 				)}

@@ -17,6 +17,8 @@ interface UserState {
 	isLoggedIn: boolean;
 	login: (response: LoginResponse) => void;
 	logout: () => void;
+	resetAccessToken: (token: string) => void;
+	resetProfile: (profileImageUrl: string | null, nickname: string | null) => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -48,6 +50,17 @@ export const useUserStore = create<UserState>()(
 					isLoggedIn: false,
 				});
 			},
+			resetAccessToken: (token: string) => {
+				set({
+					accessToken: token,
+				});
+			},
+			resetProfile: (profileImageUrl: string | null, nickname: string | null) => {
+				set({
+					profileImage: profileImageUrl,
+					nickname: nickname
+				});
+			}
 		}),
 		{
 			name: "user-storage",

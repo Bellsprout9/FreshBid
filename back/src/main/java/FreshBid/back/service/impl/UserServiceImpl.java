@@ -23,7 +23,7 @@ public class UserServiceImpl implements UserService {
 	private final UserRepository userRepository;
 	private final UserRepositorySupport userRepositorySupport;
 	private final FreshBid.back.util.JwtTokenProvider jwtTokenProvider;
-	public static final String MINIO_BUCKET = "profile-image";
+	public static final String MINIO_PREFIX = "profile-image";
 	private final FileStorageService fileStorageService;
 	@Transactional
 	public void updateUserInfo(Long userId, UserInfoUpdateRequestDto dto) {
@@ -41,10 +41,15 @@ public class UserServiceImpl implements UserService {
 		}
 
 		 if (dto.getProfileImageFile() != null && !dto.getProfileImageFile().isEmpty()) {
-			 // 기존 이미지가 있다면 삭제하는 로직 추가 가능
-			 // fileStorageService.deleteFile(user.getProfileImageUrl());
-			 //TODO: 사용자가 파일 명을 통해 파일 삭제 구현 가능??
-			 String fileName = fileStorageService.uploadImage(dto.getProfileImageFile(), MINIO_BUCKET);
+			 //기존 프로필 이미지가 있다면 삭제
+			 if(user.getProfileImage() != null) {
+				 log.info("erase prev file: {}", user.getProfileImage());
+				 fileStorageService.deleteImage(user.getProfileImage());
+			 }
+
+			 //새 프로필 업로드 후 저장
+			 String fileName = fileStorageService.uploadImage(MINIO_PREFIX, dto.getProfileImageFile());
+			 log.info("newFileName: {}", fileName);
 			 user.setProfileImage(fileName);
 		 }
 

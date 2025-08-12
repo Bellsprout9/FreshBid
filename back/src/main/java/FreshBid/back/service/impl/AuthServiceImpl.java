@@ -74,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
             LoginResponseDto loginResponse = LoginResponseDto.builder()
                     .nickname(user.getNickname())
                     .username(user.getUsername())
-                    .profileImage(fileStorageService.getUrl(UserServiceImpl.MINIO_BUCKET, user.getProfileImage()))
+                    .profileImage(fileStorageService.getUrl(user.getProfileImage()))
                     .accessToken(accessToken)
                     .refreshToken(refreshToken)
                     .role(user.getRole()).build();
