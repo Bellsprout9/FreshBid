@@ -538,7 +538,7 @@ const LiveParticipantView: React.FC = () => {
               transition: "all 0.2s ease",
             }}
           >
-            신선도 파악
+            신선도 요청
           </button>
           <div
             style={{
