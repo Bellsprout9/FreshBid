@@ -35,7 +35,7 @@ public class SellerReviewRepositorySupport {
         List<SellerReview> content = queryFactory
                 .selectFrom(sellerReview)
                 .leftJoin(sellerReview.user, user).fetchJoin()
-                .where(where.and(sellerReview.isDeleted.isFalse()))
+                .where(where)  // 삭제된 리뷰도 포함하여 조회
                 .orderBy(orderSpecifier)
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -44,7 +44,7 @@ public class SellerReviewRepositorySupport {
         long total = queryFactory
                 .select(sellerReview.count())
                 .from(sellerReview)
-                .where(where.and(sellerReview.isDeleted.isFalse()))
+                .where(where)  // 삭제된 리뷰도 포함하여 카운트
                 .fetchOne();
 
         return new PageImpl<>(content, pageable, total);

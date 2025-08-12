@@ -1,12 +1,22 @@
 import { useLocation, useParams } from "react-router-dom"
 import { useState, useEffect } from "react"
+import axiosInstance from "../../../api/axiosInstance"
 
 import AuctionCard from "../../../components/Auction/AuctionCard"
 import Review from "../../../components/seller/Review"
 import Inquiry from "../../../components/seller/Inquiry"
 
-const TABS = ["경매", "농장 리뷰 (54)", "문의"] as const
-type TabType = (typeof TABS)[number]
+// 탭 타입 정의
+type TabType = "경매" | "농장 리뷰" | "문의"
+
+// 판매자 정보 타입
+interface SellerInfo {
+  id: number
+  nickname: string
+  averageRating: number
+  totalReviews: number
+  introduction?: string
+}
 
 const SellerDetail = () => {
   const location = useLocation()
@@ -15,6 +25,9 @@ const SellerDetail = () => {
 
   const [activeTab, setActiveTab] = useState<TabType>(tab || "경매")
   const [visibleCount, setVisibleCount] = useState(4)
+  const [reviewCount, setReviewCount] = useState(0)
+  const [sellerInfo, setSellerInfo] = useState<SellerInfo | null>(null)
+  const [averageRating, setAverageRating] = useState(0)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -25,6 +38,65 @@ const SellerDetail = () => {
       setActiveTab(tab)
     }
   }, [tab])
+
+  // 판매자 정보 및 평점 조회
+  const fetchSellerInfo = async () => {
+    if (!id) return
+
+    try {
+      // 판매자 기본 정보 조회
+      const sellerResponse = await axiosInstance.get(`/seller-info/${id}`)
+      const sellerData = sellerResponse.data.data
+      
+      // 리뷰 목록 조회하여 평점 계산
+      const reviewResponse = await axiosInstance.get(`/auction/review/seller/${id}?page=0&size=1000&sortBy=createdAt&sortDirection=DESC`)
+      const reviews = reviewResponse.data.data.content || []
+      
+      // 평점 평균 계산 (댓글 제외, 삭제된 리뷰 제외 - superId가 없고 삭제되지 않은 리뷰만)
+      const mainReviews = reviews.filter((review: any) => !review.superId && !review.deleted)
+      const totalRating = mainReviews.reduce((sum: number, review: any) => sum + review.rate, 0)
+      const avgRating = mainReviews.length > 0 ? (totalRating / mainReviews.length).toFixed(1) : 0
+      
+      setSellerInfo({
+        id: parseInt(id),
+        nickname: sellerData?.nickname || farmName || "이름 없는 농장",
+        averageRating: parseFloat(avgRating.toString()),
+        totalReviews: mainReviews.length, // 댓글 제외, 삭제된 리뷰 제외한 리뷰 개수
+        introduction: sellerData?.introduction
+      })
+      
+      setAverageRating(parseFloat(avgRating.toString()))
+    } catch (err: any) {
+      console.error('판매자 정보 조회 실패:', err)
+      // 에러 시에도 기본값 설정
+      setSellerInfo({
+        id: parseInt(id || "1"),
+        nickname: farmName || "이름 없는 농장",
+        averageRating: 0,
+        totalReviews: 0,
+        introduction: "집에 가고 싶어요"
+      })
+    }
+  }
+
+  // 컴포넌트 마운트 시 판매자 정보 조회
+  useEffect(() => {
+    fetchSellerInfo()
+  }, [id])
+
+  // 리뷰 개수 변경 시 평점 재계산
+  useEffect(() => {
+    if (reviewCount > 0) {
+      fetchSellerInfo()
+    }
+  }, [reviewCount])
+
+  // 탭 배열을 동적으로 생성
+  const TABS: { key: TabType; label: string }[] = [
+    { key: "경매", label: "경매" },
+    { key: "농장 리뷰", label: `농장 리뷰 (${reviewCount})` },
+    { key: "문의", label: "문의" }
+  ]
 
   const auctionData = [
     {
@@ -71,14 +143,20 @@ const SellerDetail = () => {
         <div className="flex items-center space-x-4">
           <img src="/farmer-profile.png" alt="농장주" className="w-16 h-16 rounded-full object-cover" />
           <div>
-            <h2 className="text-xl font-bold text-gray-800">{farmName || "이름 없는 농장"}</h2>
-            <p className="text-sm text-gray-500">집에 가고 싶어요</p>
+            <h2 className="text-xl font-bold text-gray-800">
+              {sellerInfo?.nickname || farmName || "이름 없는 농장"}
+            </h2>
+            <p className="text-sm text-gray-500">
+              {sellerInfo?.introduction || "집에 가고 싶어요"}
+            </p>
           </div>
         </div>
 
         <div className="flex items-center space-x-4">
-          <div className="text-yellow-500 text-lg font-semibold">★ 4.5</div>
-          <div className="text-red-500 text-lg">♥ 20</div>
+          <div className="text-yellow-500 text-lg font-semibold">
+            ★ {averageRating > 0 ? averageRating.toFixed(1) : "0.0"}
+          </div>
+          <div className="text-red-500 text-lg">♥ {reviewCount}</div>
         </div>
       </div>
 
@@ -87,19 +165,19 @@ const SellerDetail = () => {
         <ul className="flex space-x-6 text-gray-600 font-medium">
           {TABS.map((tabItem) => (
             <li
-              key={tabItem}
-              onClick={() => setActiveTab(tabItem)}
+              key={tabItem.key}
+              onClick={() => setActiveTab(tabItem.key)}
               className={`pb-2 cursor-pointer ${
-                activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+                activeTab === tabItem.key ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
               }`}
             >
-              {tabItem}
+              {tabItem.label}
             </li>
           ))}
         </ul>
       </div>
 
-      {/* 탭 내용 */}
+      {/* 탭 컨텐츠 */}
       <div className="min-h-32 text-gray-800 text-sm">
         {activeTab === "경매" && (
           <>
@@ -130,9 +208,9 @@ const SellerDetail = () => {
           </>
         )}
 
-        {activeTab === "농장 리뷰 (54)" && (
+        {activeTab === "농장 리뷰" && (
           <div className="text-center text-gray-400 mt-10">
-            <Review />
+            <Review onReviewCountChange={setReviewCount} />
           </div>
         )}
 
