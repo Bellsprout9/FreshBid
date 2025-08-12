@@ -82,7 +82,7 @@ const LiveParticipantView: React.FC = () => {
 	const aiBidSuccessRef = useRef<boolean>(false);
 	const aiBidAmountRef = useRef<number>(0); // AI 입찰 금액을 저장
 
-	const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant", (msg) => {
+	const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(roomId, "participant", (msg) => {
 		console.log("💰 WebSocket 메시지 수신:", msg);
 		if (msg.type === "bidStatusUpdate") {
 			console.log("📊 bidStatusUpdate 수신 - 전체 메시지:", msg);
@@ -182,6 +182,7 @@ const LiveParticipantView: React.FC = () => {
 	}, [roomId]);
 
 	const leaveRoom = () => {
+		disconnect();
 		navigate("/live");
 	};
 

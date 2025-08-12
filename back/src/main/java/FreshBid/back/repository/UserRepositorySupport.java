@@ -55,4 +55,11 @@ public class UserRepositorySupport extends QuerydslRepositorySupport {
                 .where(user.id.eq(userId).and(user.role.eq(User.Role.ROLE_SELLER)))
                 .fetchOne());
     }
+
+    public Optional<User> getSellerById(Long userId) {
+        return Optional.ofNullable(queryFactory
+                .selectFrom(user)
+                .where(user.id.eq(userId).and(user.role.eq(User.Role.ROLE_SELLER)))
+                .fetchOne());
+    }
 }
