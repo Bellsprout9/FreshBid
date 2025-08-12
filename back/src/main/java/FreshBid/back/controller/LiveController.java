@@ -108,4 +108,22 @@ public interface LiveController {
     ResponseEntity<CommonResponse<Void>> deleteLive(
             @AuthenticationPrincipal FreshBidUserDetails userDetails,
             @PathVariable("liveId") Long liveId);
+
+    /**
+     * Live 소유 검사
+     *
+     * @param liveId  검사할 Live ID
+     * @return boolean, true만 반환됨
+     */
+    @Operation(summary = "Live 소유자 검사", description = "현재 로그인한 사용자가 Live의 소유자인지 검사합니다.")
+    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Live와 소유자가 일치함"),
+        @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        @ApiResponse(responseCode = "403", description = "Live의 소유자가 일치하지 않음"),
+        @ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
+        @ApiResponse(responseCode = "500", description = "서버 내부 오류")
+    })
+    @GetMapping("/{liveId}/ownership")
+    ResponseEntity<CommonResponse<Boolean>> checkLiveOwnership(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("liveId") Long liveId);
 }
