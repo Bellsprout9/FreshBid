@@ -108,9 +108,11 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
     public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Pageable pageable) {
         List<Product> products = queryFactory
                 .selectFrom(product)
-                .join(product.category, productCategory)
-                .join(product.user, user)
+                .join(product.category, productCategory).fetchJoin()
+                .join(product.user, user).fetchJoin()
                 .where(product.user.id.eq(sellerId))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
                 .fetch();
 
         List<ProductResponseDto> productsDto = products.stream()
@@ -119,8 +121,6 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
         Long count = queryFactory
                 .select(product.countDistinct())
                 .from(product)
-                .join(product.category, productCategory)
-                .join(product.user, user)
                 .where(product.user.id.eq(sellerId))
                 .fetchOne();
 
