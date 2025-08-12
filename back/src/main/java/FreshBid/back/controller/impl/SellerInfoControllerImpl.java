@@ -47,8 +47,8 @@ public class SellerInfoControllerImpl implements SellerInfoController {
     }
 
     @Override
-    public ResponseEntity<?> getLives(Long sellerId, Integer pageNo, LiveStatus status) {
-        SellerLiveFilterRequestDto dto = new SellerLiveFilterRequestDto(sellerId, pageNo, 8, status);
+    public ResponseEntity<?> getLives(Long sellerId, Integer pageNo, String title, LiveStatus status) {
+        SellerLiveFilterRequestDto dto = new SellerLiveFilterRequestDto(sellerId, pageNo, 8, status, title);
 
         Page<LiveBasicResponseDto> livePages = sellerInfoService.getLives(dto);
         CommonResponse<Page<LiveBasicResponseDto>> response

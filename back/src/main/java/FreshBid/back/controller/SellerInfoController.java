@@ -47,6 +47,7 @@ public interface SellerInfoController {
     @GetMapping("/{id}/lives")
     public ResponseEntity<?> getLives(@PathVariable("id") Long sellerId,
                                       @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo,
+                                      @RequestParam(value = "title", required = false) String title,
                                       @RequestParam(value = "status", required = false) Live.LiveStatus status);
 
     @Operation(summary = "판매자의 후기 조회", description = "판매자 후기들을 불러옵니다.")

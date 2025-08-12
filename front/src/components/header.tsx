@@ -12,6 +12,7 @@ export default function Header() {
 		{ id: "live-auction", label: "실시간 경매 조회", href: "/live" },
 		{ id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
 		{ id: "price-chart", label: "낙찰가차트", href: "/chart" },
+		{ id: "seller-info", label: "판매자 조회", href: "/seller-info"}
 	];
 
 	//로그인 사용자 정보 header
@@ -40,7 +41,7 @@ export default function Header() {
 		} else {
 			setActiveMenu("");
 		}
-	}, [accessToken]);
+	}, [location.pathname, accessToken]);
 
 
   const isLoggedIn = useUserStore((state) => state.isLoggedIn);

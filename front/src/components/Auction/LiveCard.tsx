@@ -7,6 +7,7 @@ import { bookmarkApi } from "../../api/axiosInstance"
 import { useUserStore } from "../../stores/useUserStore"
 
 type AuctionStatus = "scheduled" | "active" | "closed"
+type LiveStatus = "SCHEDULED" | "IN_PROGRESS" | "ENDED";
 
 type LiveProps = {
   live: {
@@ -14,6 +15,8 @@ type LiveProps = {
     title: string
     startDate: string
     endDate: string
+    reprImgSrc: string | null
+    liveStatus: LiveStatus
     seller: {
       sellerId: number
       nickname: string
@@ -32,7 +35,7 @@ export default function LiveCard({ live }: LiveProps) {
   const [isBookmarked, setIsBookmarked] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   
-  const thumb = live.auctions?.[0]?.product.imageUrl ?? "/default.jpg"
+  const thumb = live.reprImgSrc ?? "/default.jpg"
 
   // 컴포넌트 마운트 시 찜 상태 확인
   useEffect(() => {
@@ -93,27 +96,27 @@ export default function LiveCard({ live }: LiveProps) {
     navigate(`/live/detail/${live.id}`)
   }
 
-  const now = dayjs()
-  const start = dayjs(live.startDate)
-  const end = dayjs(live.endDate)
+  // const now = dayjs()
+  // const start = dayjs(live.startDate)
+  // const end = dayjs(live.endDate)
 
-  const liveStatus: AuctionStatus = now.isBefore(start)
-    ? "scheduled"
-    : now.isAfter(end)
-    ? "closed"
-    : "active"
+  // const liveStatus: AuctionStatus = now.isBefore(start)
+  //   ? "scheduled"
+  //   : now.isAfter(end)
+  //   ? "closed"
+  //   : "active"
 
   const statusLabel = {
-    scheduled: "예정",
-    active: "진행중",
-    closed: "완료",
-  }[liveStatus]
+    SCHEDULED: "예정됨",
+    IN_PROGRESS: "진행중",
+    ENDED: "완료됨",
+  }[live.liveStatus]
 
   const statusColor = {
-    scheduled: "bg-gray-400",
-    active: "bg-red-500",
-    closed: "bg-green-500",
-  }[liveStatus]
+    SCHEDULED: "bg-gray-400",
+    IN_PROGRESS: "bg-red-500",
+    ENDED: "bg-green-500",
+  }[live.liveStatus]
 
   return (
     <div
@@ -157,12 +160,15 @@ export default function LiveCard({ live }: LiveProps) {
       <div className="p-4 space-y-2">
         <div className="flex justify-between items-center">
           <div className="flex items-center space-x-2">
-            <span
+            {live.seller ? (
+              <span
               onClick={handleSellerClick}
               className="px-2 py-0.5 text-xs font-medium bg-green-100 text-gray-800 rounded-full hover:bg-green-500 hover:text-white cursor-pointer transition"
             >
-              {live.seller.nickname}
+              {live.seller?.nickname}
             </span>
+            ) : <></>}
+            
             <span className={`px-2 py-0.5 text-xs font-medium text-white rounded-full ${statusColor}`}>
               {statusLabel}
             </span>
@@ -182,12 +188,12 @@ export default function LiveCard({ live }: LiveProps) {
           </div>
         </div>
 
-        <div className={liveStatus !== "active" ? "cursor-not-allowed opacity-60" : ""}>
+        <div className={live.liveStatus !== "IN_PROGRESS" ? "cursor-not-allowed opacity-60" : ""}>
           <CountDownButton
             auctionDate={live.startDate}
-            status={liveStatus}
+            status={live.liveStatus}
             auctionId={live.id}
-            sellerId={live.seller.sellerId} // 👈 전달
+            sellerId={live.seller?.sellerId} // 👈 전달
           />
         </div>
       </div>

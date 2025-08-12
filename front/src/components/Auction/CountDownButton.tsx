@@ -5,7 +5,7 @@ import { useUserStore } from '../../stores/useUserStore'
 
 type CounterProps = {
   auctionDate: string
-  status: 'scheduled' | 'active' | 'closed'
+  status: 'SCHEDULED' | 'IN_PROGRESS' | 'ENDED'
   auctionId: number
   sellerId: number
 }

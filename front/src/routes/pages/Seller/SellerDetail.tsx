@@ -5,17 +5,22 @@ import axiosInstance from "../../../api/axiosInstance"
 import AuctionCard from "../../../components/Auction/AuctionCard"
 import Review from "../../../components/seller/Review"
 import Inquiry from "../../../components/seller/Inquiry"
+import LiveList from "../../../components/seller/LiveList"
+
 
 // 탭 타입 정의
-type TabType = "경매" | "농장 리뷰" | "문의"
+type TabType = "경매" | "농장 리뷰" | "문의" | "라이브" | "상품";
 
 // 판매자 정보 타입
 interface SellerInfo {
   id: number
   nickname: string
   averageRating: number
-  totalReviews: number
+  totalReviews: number,
+  profileImage: string | null,
   introduction?: string
+  phoneNumber: string
+  address: string
 }
 
 const SellerDetail = () => {
@@ -62,7 +67,10 @@ const SellerDetail = () => {
         nickname: sellerData?.nickname || farmName || "이름 없는 농장",
         averageRating: parseFloat(avgRating.toString()),
         totalReviews: mainReviews.length, // 댓글 제외, 삭제된 리뷰 제외한 리뷰 개수
-        introduction: sellerData?.introduction
+        profileImage: sellerData?.profileImage,
+        introduction: sellerData?.introduction,
+        phoneNumber: sellerData?.phoneNumber,
+        address: sellerData?.address
       })
       
       setAverageRating(parseFloat(avgRating.toString()))
@@ -74,7 +82,10 @@ const SellerDetail = () => {
         nickname: farmName || "이름 없는 농장",
         averageRating: 0,
         totalReviews: 0,
-        introduction: "집에 가고 싶어요"
+        introduction: "집에 가고 싶어요",
+        phoneNumber: "전화번호 없음",
+        address: "주소 없음",
+        profileImage: null,
       })
     }
   }
@@ -94,6 +105,8 @@ const SellerDetail = () => {
   // 탭 배열을 동적으로 생성
   const TABS: { key: TabType; label: string }[] = [
     { key: "경매", label: "경매" },
+    { key: "라이브", label: "라이브"},
+    { key: "상품", label: "상품"},
     { key: "농장 리뷰", label: `농장 리뷰 (${reviewCount})` },
     { key: "문의", label: "문의" }
   ]
@@ -141,7 +154,8 @@ const SellerDetail = () => {
       {/* 농장 프로필 */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <img src="/farmer-profile.png" alt="농장주" className="w-16 h-16 rounded-full object-cover" />
+          <img src={`data:image/jpeg;base64,${sellerInfo?.profileImage}` || "/farmer-profile.png"} 
+              alt="농장주" className="w-16 h-16 rounded-full object-cover" />
           <div>
             <h2 className="text-xl font-bold text-gray-800">
               {sellerInfo?.nickname || farmName || "이름 없는 농장"}
@@ -149,6 +163,11 @@ const SellerDetail = () => {
             <p className="text-sm text-gray-500">
               {sellerInfo?.introduction || "집에 가고 싶어요"}
             </p>
+            {/* 추가 정보 */}
+            {/* <div className="mt-2 text-sm text-gray-600 space-y-1">
+              <p>📞 {sellerInfo?.phoneNumber || "전화번호 없음"}</p>
+              <p>📍 {sellerInfo?.address || "주소 정보 없음"}</p>
+            </div> */}
           </div>
         </div>
 
@@ -206,6 +225,11 @@ const SellerDetail = () => {
               </div>
             )}
           </>
+        )}
+        {activeTab === "라이브" && (
+          <div className="text-center">
+            <LiveList id={id ?? ''} />
+          </div>
         )}
 
         {activeTab === "농장 리뷰" && (

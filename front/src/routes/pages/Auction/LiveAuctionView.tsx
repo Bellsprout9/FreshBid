@@ -25,12 +25,15 @@ type AuctionInLive = {
     name: string
   }
 }
+type LiveStatus = "SCHEDULED" | "IN_PROGRESS" | "ENDED";
 
 type LiveListItem = {
   id: number
   title: string
   startDate: string
   endDate: string
+  reprImgSrc: string | null
+  liveStatus: LiveStatus
   seller: {
     sellerId: number
     nickname: string
