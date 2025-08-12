@@ -73,6 +73,8 @@ const LiveHostView: React.FC = () => {
   const [bids, setBids] = useState<BidListItem[]>([]);
   // 안내 모달 상태 추가
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
+  // 신선도 체크 요청 메시지 상태 추가
+  const [freshNessRequestMessage, setFreshNessRequestMessage] = useState<string | null>(null);
 
   const currentAuction =
     liveData?.auctions.find((a) => a.status === "IN_PROGRESS") ||
@@ -144,6 +146,9 @@ const LiveHostView: React.FC = () => {
           console.log("❌ [HOST] 경매 종료 실패:", msg.message);
           alert("경매 종료에 실패했습니다: " + msg.message);
         }
+      } else if (msg.type === "freshNessRequest") {
+        console.log("🍃 [HOST] 신선도 체크 요청 수신:", msg);
+        setFreshNessRequestMessage("신선도 체크 요청이 수신되었습니다.");
       } else {
         console.log("📝 [HOST] 기타 메시지:", msg.type);
       }
@@ -180,6 +185,17 @@ const LiveHostView: React.FC = () => {
         setLoading(false);
       });
   }, [roomId]);
+
+  // 신선도 체크 요청 메시지 자동 사라짐 로직
+  useEffect(() => {
+    if (freshNessRequestMessage) {
+      const timer = setTimeout(() => {
+        setFreshNessRequestMessage(null);
+      }, 3000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [freshNessRequestMessage]);
 
   const leaveRoom = () => {
     disconnect();
@@ -284,6 +300,8 @@ const LiveHostView: React.FC = () => {
   const freshCheck = () => {
     if (!liveData || !currentAuction) return;
     setFreshNess(null);
+    // 신선도 체크 요청 메시지 숨김
+    setFreshNessRequestMessage(null);
     const canvas = document.createElement("canvas");
     if (!localVideoRef.current) return;
     canvas.width = localVideoRef.current.videoWidth;
@@ -448,6 +466,27 @@ const LiveHostView: React.FC = () => {
               <p style={{ margin: 0 }}></p>
             )}
           </div>
+          {freshNessRequestMessage && (
+            <div
+              style={{
+                position: "absolute",
+                top: 16,
+                left: 300,
+                background: "rgba(34, 197, 94, 0.9)",
+                color: "white",
+                padding: "8px 16px",
+                borderRadius: "12px",
+                fontWeight: "600",
+                fontSize: "14px",
+                backdropFilter: "blur(10px)",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
+                transition: "opacity 0.3s ease",
+                opacity: freshNessRequestMessage ? 1 : 0,
+              }}
+            >
+              <p style={{ margin: 0 }}>{freshNessRequestMessage}</p>
+            </div>
+          )}
           <div></div>
           {freshCheckLoading ? <FreshCheckLoadingModal /> : <></>}
         </div>
