@@ -42,17 +42,23 @@ export default function Header() {
 		}
 	}, [accessToken]);
 
-	const isLoggedIn = useUserStore((state) => state.isLoggedIn);
-	const Logout = useUserStore((state) => state.logout);
 
-	return (
-		<header className="bg-white shadow-md border-b">
-			<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-				<div className="flex justify-between items-center h-16">
-					{/* 로고 */}
-					<div className="flex-none" onClick={() => navigate("/")}>
-						<img src={Logo} className="w-full h-12 cursor-pointer" alt="Logo"></img>
-					</div>
+  const isLoggedIn = useUserStore((state) => state.isLoggedIn);
+  const Logout = useUserStore((state) => state.logout);
+  const handleLogout = () => {
+    navigate("/");
+    Logout();
+  }
+  return (
+    <header className="bg-white shadow-md border-b">
+      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          {/* 로고 */}
+          <div 
+		  className="flex-none"
+		  onClick={() => navigate("/")}>
+			<img src={ Logo } className="w-full h-12 cursor-pointer" alt="Logo"></img>
+          </div>
 
 					{/* 네비게이션 메뉴 */}
 					<nav className="flex-none md:flex space-x-8">
@@ -111,7 +117,11 @@ export default function Header() {
 													</li>
 													<li>
 														<button
-															onClick={Logout}
+															onClick={() => {
+																Logout();
+																window.alert("성공적으로 로그아웃 하였습니다.");
+																navigate("/");
+															}}
 															className="w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 cursor-pointer"
 														>
 															로그아웃

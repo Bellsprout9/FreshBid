@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
 import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
+import HostGuideModal from "../../../components/Live/HostGuideModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import freshCheckApiInstance from "../../../api/freshCheckApiInstance";
@@ -70,6 +71,8 @@ const LiveHostView: React.FC = () => {
   const [freshNess, setFreshNess] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [bids, setBids] = useState<BidListItem[]>([]);
+  // 안내 모달 상태 추가
+  const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
 
   const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
   const nextAuction = liveData?.auctions.find((a) => a.status === "SCHEDULED");
@@ -79,11 +82,13 @@ const LiveHostView: React.FC = () => {
     ? Math.max(...bids.map(b => b.bidPrice))
     : currentAuction?.startPrice ?? 0;
 
-  const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(
+  const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(
     roomId,
     "host",
     (msg) => {
       console.log("💰 WebSocket 메시지 수신:", msg);
+      console.log("🔍 메시지 타입:", msg.type);
+      console.log("🔍 전체 메시지 구조:", JSON.stringify(msg, null, 2));
       if (msg.type === "bidStatusUpdate") {
         if (Array.isArray(msg.bidList)) {
           console.log("✅ bidList 직접 사용:", msg.bidList);
@@ -100,6 +105,11 @@ const LiveHostView: React.FC = () => {
           setBids(uniqueBids);
         } else {
           console.warn("⚠️ bidList가 없습니다:", msg);
+        }
+      } else if (msg.type === "submitBidResult") {
+        console.log("🎯 [HOST] 입찰 결과 수신:", msg);
+        if (msg.success) {
+          console.log("✅ [HOST] 입찰 성공");
         }
       } else if (msg.type === "startAuctionResult") {
         console.log("🎯 [HOST] 경매 시작 결과 수신:", msg);
@@ -150,6 +160,8 @@ const LiveHostView: React.FC = () => {
       .then((response) => {
         setLiveData(response.data.data);
         setLoading(false);
+        // 라이브 정보 로드 완료 후 안내 모달 표시
+        setShowGuideModal(true);
       })
       .catch((err) => {
         console.error("❌ 라이브 정보 로딩 실패:", err);
@@ -159,6 +171,7 @@ const LiveHostView: React.FC = () => {
   }, [roomId]);
 
   const leaveRoom = () => {
+    disconnect();
     navigate("/live");
   };
 
@@ -291,160 +304,301 @@ const LiveHostView: React.FC = () => {
     }, 'image/jpeg');
   };
 
-  return (
-    <div style={{ display: "flex", padding: "20px", gap: "20px" }}>
-      <div style={{ flex: 2 }}>
-        <div style={{ position: "relative" }}>
-          <video
-            ref={localVideoRef} // 내(Host) 화면
-            autoPlay
-            playsInline
-            muted
-            style={{ 
-              width: "100%", 
-              height: "400px",
-              borderRadius: "12px", 
-              backgroundColor: "#000",
-              objectFit: "cover"
-            }}
-            onLoadedMetadata={() => console.log("✅ 호스트 로컬 비디오 메타데이터 로드됨")}
-            onCanPlay={() => console.log("✅ 호스트 로컬 비디오 재생 가능")}
-            onError={(e) => console.error("❌ 호스트 로컬 비디오 에러:", e)}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: 10,
-              left: 10,
-              background: "red",
-              color: "white",
-              padding: "5px 10px",
-              borderRadius: "8px",
-              fontWeight: "bold",
-            }}
-          >
-            내 화면 (호스트)
-          </div>
-          <button onClick={freshCheck}
-            style={{ position: "absolute", top: 10, left: 70, background: "green", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold", cursor: "pointer"}}>
-            신선도 파악
-          </button>
-          <div style={{ position: "absolute", top: 50, left: 10, background: "white", color: "white", padding: "5px 10px", borderRadius: "8px", fontWeight: "bold" }}>
-            {
-              freshNess === 2 ? (
-                <p className="text-blue-500">신선도 : 상</p>
-              ) : freshNess === 1 ? (
-                <p className="text-green-500">신선도 : 중</p>
-              ) : freshNess === 0 ? (
-                <p className="text-red-500">신선도 : 하</p>
-              ) : freshNess === -1 ? (
-                <p className="text-black">신선도 파악 불가</p>
-              ) : <p></p>
-            }
-          </div>
+     return (
+     <div style={{ display: "flex", padding: "24px", gap: "24px", backgroundColor: "#f8fafc", minHeight: "100vh" }}>
+       <div style={{ flex: 2 }}>
+         {liveData && (
+           <div
+             style={{
+               color: "#1f2937",
+               padding: "20px 0",
+               fontWeight: "700",
+               fontSize: "32px",
+               textAlign: "left",
+               marginBottom: "20px",
+               borderBottom: "2px solid #e5e7eb",
+             }}
+           >
+             {liveData.title}
+           </div>
+         )}
+                 <div style={{ position: "relative", marginBottom: "24px" }}>
+           <video
+             ref={localVideoRef} // 내(Host) 화면
+             autoPlay
+             playsInline
+             muted
+             style={{ 
+               width: "100%", 
+               height: "450px",
+               borderRadius: "16px", 
+               backgroundColor: "#000",
+               objectFit: "cover",
+               boxShadow: "0 10px 25px rgba(0, 0, 0, 0.1)"
+             }}
+             onLoadedMetadata={() => console.log("✅ 호스트 로컬 비디오 메타데이터 로드됨")}
+             onCanPlay={() => console.log("✅ 호스트 로컬 비디오 재생 가능")}
+             onError={(e) => console.error("❌ 호스트 로컬 비디오 에러:", e)}
+           />
+           <div
+             style={{
+               position: "absolute",
+               bottom: 16,
+               left: 16,
+               background: "rgba(239, 68, 68, 0.9)",
+               color: "white",
+               padding: "8px 16px",
+               borderRadius: "12px",
+               fontWeight: "600",
+               fontSize: "14px",
+               backdropFilter: "blur(10px)"
+             }}
+           >
+             내 화면 (호스트)
+           </div>
+           <button onClick={freshCheck}
+             style={{ 
+               position: "absolute", 
+               top: 16, 
+               left: 16, 
+               background: "rgba(34, 197, 94, 0.9)", 
+               color: "white", 
+               padding: "8px 16px", 
+               borderRadius: "12px", 
+               fontWeight: "600", 
+               cursor: "pointer",
+               fontSize: "14px",
+               border: "none",
+               backdropFilter: "blur(10px)",
+               transition: "all 0.2s ease"
+             }}>
+             신선도 파악
+           </button>
+           <div style={{ 
+             position: "absolute", 
+             top: 16, 
+             left: 140, 
+             background: "rgba(255, 255, 255, 0.95)", 
+             padding: "8px 16px", 
+             borderRadius: "12px", 
+             fontWeight: "600",
+             fontSize: "14px",
+             backdropFilter: "blur(10px)",
+             boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"
+           }}>
+             {
+               freshNess === 2 ? (
+                 <p style={{ color: "#3b82f6", margin: 0 }}>신선도 : 상</p>
+               ) : freshNess === 1 ? (
+                 <p style={{ color: "#10b981", margin: 0 }}>신선도 : 중</p>
+               ) : freshNess === 0 ? (
+                 <p style={{ color: "#ef4444", margin: 0 }}>신선도 : 하</p>
+               ) : freshNess === -1 ? (
+                 <p style={{ color: "#6b7280", margin: 0 }}>신선도 파악 불가</p>
+               ) : <p style={{ margin: 0 }}></p>
+             }
+           </div>
           <div>
 
           </div>
           {freshCheckLoading ? <FreshCheckLoadingModal /> : <></>}
         </div>
 
-        <div style={{ padding: "10px 0" }}>
-          {loading ? (
-            <p>라이브 정보 로딩 중...</p>
-          ) : error ? (
-            <p style={{ color: "red" }}>{error}</p>
-          ) : liveData ? (
-            <>
-              <p>라이브 제목: {liveData.title}</p>
-              {currentAuction && (
-                <>
-                  <LiveAuctionCard
-                    productName={currentAuction.product.name}
-                    weight={Number(currentAuction.product.weight)}
-                    amount={currentAuction.amount}
-                    grade={currentAuction.product.grade}
-                    origin={currentAuction.product.origin}
-                    startPrice={currentAuction.startPrice}
-                  />
-                  <div style={{ marginTop: "8px", padding: "8px", borderRadius: "4px", backgroundColor: "#f3f4f6" }}>
-                    <p style={{ fontSize: "14px", color: "#374151", margin: "0" }}>
-                      📊 경매 상태: <strong>
-                        {currentAuction.status === "IN_PROGRESS" 
-                          ? "진행 중" 
-                          : currentAuction.status === "COMPLETED"
-                            ? "완료"
-                            : "대기 중"}
-                      </strong>
-                    </p>
-                  </div>
-                </>
-              )}
-              <p style={{ marginTop: "8px", fontSize: "16px" }}>
-                🔁 최신 입찰가: <strong>{latestBidPrice.toLocaleString()}원</strong>
-              </p>
-            </>
-          ) : (
-            <p>라이브 정보가 없습니다.</p>
-          )}
-        </div>
+                                   <div style={{ padding: "16px 0" }}>
+            {loading ? (
+              <p style={{ fontSize: "16px", color: "#6b7280", textAlign: "center", padding: "20px" }}>라이브 정보 로딩 중...</p>
+            ) : error ? (
+              <p style={{ color: "#ef4444", fontSize: "16px", textAlign: "center", padding: "20px" }}>{error}</p>
+            ) : liveData ? (
+              <>
+                                {/* 현재 경매 */}
+                 {currentAuction && (
+                   <>
+                                           <div style={{ 
+                        marginBottom: "16px", 
+                        padding: "12px 16px", 
+                        borderRadius: "12px", 
+                        backgroundColor: "#f3f4f6",
+                        border: "1px solid #e5e7eb"
+                      }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <p style={{ fontSize: "15px", color: "#374151", margin: "0", fontWeight: "500" }}>
+                            경매 상태: <strong style={{ color: "#059669" }}>
+                              {currentAuction.status === "IN_PROGRESS" 
+                                ? "진행 중" 
+                                : currentAuction.status === "COMPLETED"
+                                  ? "완료"
+                                  : "대기 중"}
+                            </strong>
+                          </p>
+                          <p style={{ fontSize: "15px", color: "#92400e", margin: "0", fontWeight: "600" }}>
+                            최신 입찰가: <strong style={{ fontSize: "16px" }}>{latestBidPrice.toLocaleString()}원</strong>
+                          </p>
+                        </div>
+                      </div>
+                                           <div style={{ 
+                        backgroundColor: "#ffffff", 
+                        padding: "20px", 
+                        borderRadius: "16px", 
+                        boxShadow: "0 8px 25px rgba(0, 0, 0, 0.12)",
+                        border: "2px solid #e5e7eb",
+                        marginBottom: "8px"
+                      }}>
+                        <h3 style={{ fontSize: "22px", fontWeight: "700", marginBottom: "16px", color: "#1f2937" }}>
+                          현재 경매
+                        </h3>
+                        <LiveAuctionCard
+                          productName={currentAuction.product.name}
+                          weight={Number(currentAuction.product.weight)}
+                          amount={currentAuction.amount}
+                          grade={currentAuction.product.grade}
+                          origin={currentAuction.product.origin}
+                          startPrice={currentAuction.startPrice}
+                        />
+                      </div>
+                   </>
+                 )}
 
-        <button
-          onClick={leaveRoom}
-          style={{
-            backgroundColor: "#F87171",
-            color: "white",
-            width: "100%",
-            padding: "12px",
-            borderRadius: "8px",
-            marginTop: "10px",
-            fontSize: "16px",
-          }}
-        >
-          라이브 종료하기
-        </button>
+                                 {/* 다음 경매 */}
+                                   {nextAuction ? (
+                    <>
+                      <div style={{ 
+                        backgroundColor: "#f9fafb", 
+                        padding: "16px", 
+                        borderRadius: "12px", 
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)",
+                        border: "1px solid #e5e7eb",
+                        marginTop: "24px"
+                      }}>
+                        <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "12px", color: "#6b7280" }}>
+                          다음 경매
+                        </h3>
+                        <LiveAuctionCard
+                          productName={nextAuction.product.name}
+                          weight={Number(nextAuction.product.weight)}
+                          amount={nextAuction.amount}
+                          grade={nextAuction.product.grade}
+                          origin={nextAuction.product.origin}
+                          startPrice={nextAuction.startPrice}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ 
+                      marginTop: "24px", 
+                      padding: "16px", 
+                      backgroundColor: "#f3f4f6", 
+                      borderRadius: "12px",
+                      border: "1px solid #e5e7eb",
+                      textAlign: "center",
+                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)"
+                    }}>
+                      <p style={{ fontSize: "16px", color: "#6b7280", margin: "0", fontWeight: "500" }}>
+                        마지막 경매입니다
+                      </p>
+                    </div>
+                  )}
+              </>
+            ) : (
+              <p style={{ fontSize: "16px", color: "#6b7280", textAlign: "center", padding: "20px" }}>라이브 정보가 없습니다.</p>
+            )}
+          </div>
+
+                 <button
+           onClick={leaveRoom}
+           style={{
+             backgroundColor: "#ef4444",
+             color: "white",
+             width: "100%",
+             padding: "16px",
+             borderRadius: "12px",
+             marginTop: "24px",
+             fontSize: "16px",
+             fontWeight: "600",
+             border: "none",
+             cursor: "pointer",
+             transition: "all 0.2s ease",
+             boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)"
+           }}
+         >
+           라이브 종료하기
+         </button>
       </div>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "20px" }}>
-        <BidList bids={bids} />
+                                                                                                                                           <div style={{ 
+          flex: 1, 
+          display: "flex", 
+          flexDirection: "column", 
+          gap: "24px",
+          backgroundColor: "#ffffff",
+          padding: "24px",
+          borderRadius: "20px",
+          boxShadow: "0 8px 32px rgba(0, 0, 0, 0.08)",
+          border: "1px solid #e5e7eb",
+          marginLeft: "8px"
+        }}>
+           <BidList bids={bids} />
 
-        <div>
-          <h4 className="text-lg font-bold mb-2">경매 리스트</h4>
-          {liveData && <AuctionList auctions={liveData.auctions} />}
+          <div style={{ 
+            backgroundColor: "#f9fafb", 
+            padding: "20px", 
+            borderRadius: "16px", 
+            border: "1px solid #e5e7eb"
+          }}>
+            <h4 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "16px", color: "#1f2937" }}>경매 리스트</h4>
+            {liveData && <AuctionList auctions={liveData.auctions} />}
 
-          <div className="mt-4">
-            <button
-              onClick={buttonInfo.action}
-              disabled={buttonInfo.disabled}
-              className={`w-full text-white py-2 rounded-xl text-base font-semibold transition ${
-                buttonInfo.disabled ? 'opacity-50 cursor-not-allowed' : ''
-              } ${buttonInfo.className}`}
-            >
-              {buttonInfo.text}
-            </button>
+            <div style={{ marginTop: "20px" }}>
+              <button
+                onClick={buttonInfo.action}
+                disabled={buttonInfo.disabled}
+                className={`w-full text-white py-3 rounded-xl text-base font-semibold transition ${
+                  buttonInfo.disabled ? 'opacity-50 cursor-not-allowed' : ''
+                } ${buttonInfo.className}`}
+                style={{
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                  border: "none"
+                }}
+              >
+                {buttonInfo.text}
+              </button>
+            </div>
+          </div>
+
+          <div style={{ 
+            flex: 1, 
+            backgroundColor: "#f9fafb", 
+            padding: "20px", 
+            borderRadius: "16px",
+            border: "1px solid #e5e7eb"
+          }}>
+            <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "16px", color: "#1f2937" }}>참가자 화면</h3>
+            <div style={{ position: "relative" }}>
+              <video
+                ref={remoteVideoRef}
+                autoPlay
+                playsInline
+                style={{ 
+                  width: "100%", 
+                  height: "200px", 
+                  border: "2px solid #3b82f6",
+                  borderRadius: "12px",
+                  boxShadow: "0 4px 12px rgba(59, 130, 246, 0.2)"
+                }}
+                onLoadedMetadata={() => console.log("✅ 호스트 원격 비디오 메타데이터 로드됨")}
+                onCanPlay={() => console.log("✅ 호스트 원격 비디오 재생 가능")}
+                onPlay={() => console.log("🎬 호스트 원격 비디오 재생 시작됨")}
+                onError={(e) => console.error("❌ 호스트 원격 비디오 오류:", e)}
+              />
+            </div>
           </div>
         </div>
 
-        <div style={{ flex: 1 }}>
-          <h3>참가자 화면</h3>
-          <div style={{ position: "relative" }}>
-            <video
-              ref={remoteVideoRef}
-              autoPlay
-              playsInline
-              style={{ 
-                width: "300px", 
-                height: "200px", 
-                border: "2px solid blue",
-                borderRadius: "8px"
-              }}
-              onLoadedMetadata={() => console.log("✅ 호스트 원격 비디오 메타데이터 로드됨")}
-              onCanPlay={() => console.log("✅ 호스트 원격 비디오 재생 가능")}
-              onPlay={() => console.log("🎬 호스트 원격 비디오 재생 시작됨")}
-              onError={(e) => console.error("❌ 호스트 원격 비디오 오류:", e)}
-            />
-          </div>
-        </div>
-      </div>
+      {/* 안내 모달 */}
+      <HostGuideModal
+        isOpen={showGuideModal}
+        onClose={() => setShowGuideModal(false)}
+      />
     </div>
   );
 };

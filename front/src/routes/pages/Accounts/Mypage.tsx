@@ -8,8 +8,10 @@ import axiosInstance from "../../../api/axiosInstance";
 import StoreManagement from "../../../components/Mypage/StoreManagement";
 import { useUserStore } from "../../../stores/useUserStore";
 
-const TABS = ["장바구니", "구매 기록", "찜한 경매", "찜한 농장", "회원정보 수정", "스토어 관리"] as const;
-type TabType = (typeof TABS)[number];
+const Tabs = ["회원정보 수정", "스토어 관리", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
+const SellerTabs = ["회원정보 수정", "스토어 관리"] as const;
+const CustomerTabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
+type TabType = (typeof Tabs)[number];
 
 interface UserProfile {
 	username: string;
@@ -19,15 +21,13 @@ interface UserProfile {
 	email: string;
 	address: string;
 }
-
 const MyPage = () => {
-	const [activeTab, setActiveTab] = useState<TabType>("장바구니");
+	const [activeTab, setActiveTab] = useState<TabType>("회원정보 수정");
 	const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
 
 	const fetchUserInfo = async () => {
 		try {
 			const response = await axiosInstance.get("my-page");
-
 			const data: UserProfile = response.data.data;
 			console.log(data);
 			setUserInfo(data);
@@ -47,10 +47,7 @@ const MyPage = () => {
 			<div className="flex items-center justify-between mb-6">
 				<div className="flex items-center space-x-4">
 					<img
-						src={userInfo?.profileImage
-							? `data:image/jpeg;base64,${userInfo.profileImage}`
-							: "/default-profile.png"
-						}
+						src={userInfo?.profileImage ? `data:image/jpeg;base64,${userInfo.profileImage}` : "/default-profile.png"}
 						alt="사용자 프로필"
 						className="w-16 h-16 rounded-full object-cover"
 					/>
@@ -67,17 +64,42 @@ const MyPage = () => {
 			{/* 탭 바 */}
 			<div className="border-b mb-6 flex justify-center">
 				<ul className="flex space-x-6 text-gray-600 font-medium">
-					{TABS.map((tabItem) => (
-						<li
-							key={tabItem}
-							onClick={() => setActiveTab(tabItem)}
-							className={`pb-2 cursor-pointer ${
-								activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
-							}`}
-						>
-							{tabItem}
-						</li>
-					))}
+					{useUserStore().role === "ROLE_SELLER" &&
+						SellerTabs.map((tabItem) => (
+							<li
+								key={tabItem}
+								onClick={() => setActiveTab(tabItem)}
+								className={`pb-2 cursor-pointer ${
+									activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+								}`}
+							>
+								{tabItem}
+							</li>
+						))}
+					{useUserStore().role === "ROLE_CUSTOMER" &&
+						CustomerTabs.map((tabItem) => (
+							<li
+								key={tabItem}
+								onClick={() => setActiveTab(tabItem)}
+								className={`pb-2 cursor-pointer ${
+									activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+								}`}
+							>
+								{tabItem}
+							</li>
+						))}
+					{useUserStore().role === "ROLE_ADMIN" &&
+						Tabs.map((tabItem) => (
+							<li
+								key={tabItem}
+								onClick={() => setActiveTab(tabItem)}
+								className={`pb-2 cursor-pointer ${
+									activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+								}`}
+							>
+								{tabItem}
+							</li>
+						))}
 				</ul>
 			</div>
 
@@ -91,7 +113,7 @@ const MyPage = () => {
 					<EditProfile
 						userInfo={userInfo}
 						onSuccess={() => setActiveTab("회원정보 수정")}
-						onCancel={() => setActiveTab("장바구니")}
+						onCancel={() => setActiveTab("회원정보 수정")}
 					/>
 				)}
 				{activeTab === "스토어 관리" && <StoreManagement />}

@@ -114,14 +114,26 @@ export function useWebRTC(
 		}
 	};
 
-	useEffect(() => {
-		const connectWebSocket = () => {
-			// JWT 토큰 검증
-			const token = useUserStore.getState().accessToken;
-			if (!token) {
-				console.error("❌ JWT 토큰이 없습니다. WebSocket 연결을 중단합니다.");
-				return;
-			}
+  const disconnect = () => {
+    console.log("🧹 WebRTC 정리");
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      sendMessage({ type: "stop", roomId });
+      wsRef.current.close();
+    }
+    pcRef.current?.close();
+    pcRef.current = null;
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    localStreamRef.current = null;
+    pendingCandidatesRef.current = [];
+  }
+  useEffect(() => {
+    const connectWebSocket = () => {
+      // JWT 토큰 검증
+      const token = useUserStore.getState().accessToken;
+      if (!token) {
+        console.error("❌ JWT 토큰이 없습니다. WebSocket 연결을 중단합니다.");
+        return;
+      }
 
 			const wsUrl = `${SIGNALING_SERVER_URL}?token=${token}`;
 			console.log("🔌 WebSocket 연결 시도:", wsUrl.replace(/token=[\w.-]+/, "token=***"));
@@ -380,19 +392,10 @@ export function useWebRTC(
 
 		connectWebSocket();
 
-		return () => {
-			console.log("🧹 WebRTC 정리");
-			if (wsRef.current?.readyState === WebSocket.OPEN) {
-				sendMessage({ type: "stop", roomId });
-				wsRef.current.close();
-			}
-			pcRef.current?.close();
-			pcRef.current = null;
-			localStreamRef.current?.getTracks().forEach((t) => t.stop());
-			localStreamRef.current = null;
-			pendingCandidatesRef.current = [];
-		};
-	}, [roomId, role]);
+    return () => {
+      disconnect();
+    };
+  }, [roomId, role]);
 
-	return { localVideoRef, remoteVideoRef, sendMessage };
+  return { localVideoRef, remoteVideoRef, sendMessage, disconnect };
 }

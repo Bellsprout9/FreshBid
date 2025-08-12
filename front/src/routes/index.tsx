@@ -15,6 +15,8 @@ import InquiryCreate from "./pages/Seller/InquiryCreate";
 import ProductCreate from "./pages/Product/ProductCreate";
 import AuctionCreate from "./pages/Product/AuctionCreate";
 import LiveRoom from "./pages/Live/LiveRoom";
+import ProtectedRoute from "./components/ProtectedRoute";
+import NotFound from "./pages/Error/NotFound";
 
 const router = createBrowserRouter([
 	{
@@ -50,7 +52,7 @@ const router = createBrowserRouter([
 			},
 			{
 				path: "/mypage",
-				element: <Mypage />,
+				element: <ProtectedRoute><Mypage /></ProtectedRoute>,
 			},
 			{
 				path: "/live/detail/:id",
@@ -83,6 +85,10 @@ const router = createBrowserRouter([
 			{
 				path: "/auction/create",
 				element: <AuctionCreate />,
+			},
+			{
+				path: "*",
+				element: <NotFound />,
 			},
 		],
 	},
