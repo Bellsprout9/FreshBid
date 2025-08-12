@@ -98,7 +98,11 @@ export default function Header() {
 													</li>
 													<li>
 														<button
-															onClick={Logout}
+															onClick={() => {
+																Logout();
+																window.alert("성공적으로 로그아웃 하였습니다.");
+																navigate("/");
+															}}
 															className="w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 cursor-pointer"
 														>
 															로그아웃
