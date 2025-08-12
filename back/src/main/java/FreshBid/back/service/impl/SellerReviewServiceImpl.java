@@ -16,6 +16,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -34,22 +36,39 @@ public class SellerReviewServiceImpl implements SellerReviewService {
         Order order = orderRepository.findById(dto.getOrderId())
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 주문입니다: " + dto.getOrderId()));
 
+        log.info("[주문 정보] 주문ID: {}, 구매자ID: {}, 판매자ID: {}, 상태: {}", 
+                order.getId(), order.getCustomer().getId(), order.getSeller().getId(), order.getStatus());
+
         // 2. 주문 상태 검증 - 완료된 주문만 리뷰 작성 가능
         if (order.getStatus() != Order.OrderStatus.COMPLETED) {
             log.warn("주문 상태가 완료가 아닙니다. 주문ID: {}, 상태: {}", dto.getOrderId(), order.getStatus());
             throw new ForbiddenException("완료된 주문에만 리뷰를 작성할 수 있습니다. 현재 주문 상태: " + order.getStatus());
         }
 
-        // 3. 중복 리뷰 검증 - 같은 주문에 대해 이미 리뷰가 존재하는지 확인
+        // 3. 권한 검증 - 구매자 또는 해당 주문의 판매자만 리뷰 작성 가능
+        boolean isCustomer = order.getCustomer().getId().equals(user.getId());
+        boolean isSeller = order.getSeller().getId().equals(user.getId());
+        
+        log.info("[권한 검증] 요청자ID: {}, 구매자여부: {}, 판매자여부: {}", user.getId(), isCustomer, isSeller);
+        
+        if (!isCustomer && !isSeller) {
+            log.warn("리뷰 작성 권한 없음 - 요청자ID: {}, 주문 구매자ID: {}, 주문 판매자ID: {}", 
+                    user.getId(), order.getCustomer().getId(), order.getSeller().getId());
+            throw new ForbiddenException("해당 주문의 구매자 또는 판매자만 리뷰를 작성할 수 있습니다.");
+        }
+
+        // 4. 중복 리뷰 검증 - 같은 사용자가 같은 주문에 대해 이미 리뷰가 존재하는지 확인
         if (dto.getSuperId() == null) { // 최상위 리뷰인 경우에만 중복 검증
-            boolean existsReview = reviewRepository.existsByOrderIdAndIsDeletedFalse(dto.getOrderId());
+            boolean existsReview = reviewRepository.existsByOrderIdAndUserIdAndIsDeletedFalse(dto.getOrderId(), user.getId());
+            log.info("[중복 검증] 주문ID: {}, 유저ID: {}, 기존 리뷰 존재: {}", dto.getOrderId(), user.getId(), existsReview);
+            
             if (existsReview) {
                 log.warn("이미 해당 주문에 대한 리뷰가 존재합니다. 주문ID: {}, 유저ID: {}", dto.getOrderId(), user.getId());
                 throw new ForbiddenException("이미 해당 주문에 대한 리뷰를 작성했습니다.");
             }
         }
 
-        // 4. 부모 리뷰 검증 (superId가 있는 경우)
+        // 5. 부모 리뷰 검증 (superId가 있는 경우)
         SellerReview superReview = null;
         if (dto.getSuperId() != null) {
             superReview = reviewRepository.findByIdAndIsDeletedFalse(dto.getSuperId())
@@ -73,9 +92,16 @@ public class SellerReviewServiceImpl implements SellerReviewService {
                         superReview.getOrder().getId(), dto.getOrderId());
                 throw new ForbiddenException("부모 리뷰와 같은 주문에 대한 댓글만 작성할 수 있습니다.");
             }
+
+            // 댓글 작성 권한 검증 - 부모 리뷰 작성자와 다른 사람만 댓글 가능
+            if (superReview.getUser().getId().equals(user.getId())) {
+                log.warn("자신의 리뷰에는 댓글을 작성할 수 없습니다. 부모 리뷰 작성자ID: {}, 요청자ID: {}", 
+                        superReview.getUser().getId(), user.getId());
+                throw new ForbiddenException("자신의 리뷰에는 댓글을 작성할 수 없습니다.");
+            }
         }
 
-        // 5. 리뷰 생성 및 저장
+        // 6. 리뷰 생성 및 저장
         SellerReview review = SellerReview.from(dto, user, order, superReview);
         reviewRepository.save(review);
 
@@ -125,11 +151,11 @@ public class SellerReviewServiceImpl implements SellerReviewService {
             throw new ForbiddenException("후기 삭제 권한이 없습니다.");
         }
 
-        // Soft Delete 처리 - 자식 후기들은 그대로 유지
+        // Soft Delete 처리 (댓글은 그대로 유지)
         review.setDeleted(true);
         reviewRepository.save(review);
         
-        log.info("[판매자 후기 삭제 완료] 후기ID: {}, Soft Delete 처리됨 (자식 후기들은 유지)", reviewId);
+        log.info("[판매자 후기 삭제 완료] 후기ID: {}, Soft Delete 처리됨 (댓글들은 유지)", reviewId);
     }
 
     @Override

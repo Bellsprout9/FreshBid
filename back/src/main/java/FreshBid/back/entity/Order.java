@@ -57,7 +57,7 @@ public class Order {
     @NotNull
     @ColumnDefault("1")
     @Column(name = "price", nullable = false)
-    private Integer price;
+    private Long price;
     
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")
