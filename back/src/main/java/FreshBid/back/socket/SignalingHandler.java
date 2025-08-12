@@ -388,6 +388,7 @@ public class SignalingHandler extends TextWebSocketHandler {
         }
 
         if (session.equals(room.getHostSession())) {
+            log.info("FreshCheck Message (HOST) 수신 : {}", jsonMessage.toString());
             // HOST로부터 freshCheck Message 수신 == 체크 결과 메시지
             if (jsonMessage.get("freshNessResult") == null) {     // 신선도 결과가 없음
                 JsonObject response = createResponse("error", false,
@@ -405,6 +406,7 @@ public class SignalingHandler extends TextWebSocketHandler {
             broadcastToParticipants(room, response);
 
         } else {
+            log.info("FreshCheck Message (PARTICIPANT) 수신 : {}", jsonMessage.toString());
             // Participant로부터 freshCheck Message 수신 == 체크 요청 메시지
             JsonObject response = createResponse("freshNessRequest", true, "신선도 체크 요청 수신");
             sendMessage(room.getHostSession(), response);
