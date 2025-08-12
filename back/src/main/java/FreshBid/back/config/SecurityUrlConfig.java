@@ -44,6 +44,7 @@ public class SecurityUrlConfig {
     public static final String[] SELLER_URLS = {
         "/auction/live/**",     // LiveController (Live CRUD API)
         "/auction/product/**",  // ProductController (상품 관리 API)
+        "/auction/**",          // AuctionController (Auction CRUD API)
     };
 
     // GET ONLY
