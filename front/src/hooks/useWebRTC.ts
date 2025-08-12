@@ -65,6 +65,17 @@ interface ErrorMessage {
 	message: string;
 }
 
+interface FreshNessRequestMessage {
+	type: "freshNessRequest";
+	success: boolean;
+	message: string;
+}
+
+interface FreshNessResultMessage {
+	type: "freshNessResult";
+	message: string;
+}
+
 type WebSocketMessage =
 	| OfferMessage
 	| AnswerMessage
@@ -73,12 +84,14 @@ type WebSocketMessage =
 	| BidStatusMessage
 	| AuctionResultMessage
 	| ErrorMessage
+	| FreshNessRequestMessage
+	| FreshNessResultMessage
 	| { type: string; [key: string]: unknown };
 
 export function useWebRTC(
 	roomId: number,
 	role: "host" | "participant",
-	onMessage?: (msg: BidStatusMessage | AuctionResultMessage) => void
+	onMessage?: (msg: BidStatusMessage | AuctionResultMessage | FreshNessRequestMessage | FreshNessResultMessage) => void
 ) {
 	const answeredRef = useRef(false);
 	const wsRef = useRef<WebSocket | null>(null);
@@ -337,6 +350,16 @@ export function useWebRTC(
 						}
 
 						onMessage?.(resultData);
+						break;
+
+					case "freshNessRequest":
+						console.log(`🍃 [${role.toUpperCase()}] 신선도 요청 메시지 수신:`, data);
+						onMessage?.(data as FreshNessRequestMessage);
+						break;
+					
+					case "freshNessResult":
+						console.log(`🍃 [${role.toUpperCase()}] 신선도 결과 메시지 수신:`, data);
+						onMessage?.(data as FreshNessResultMessage);
 						break;
 
 					case "error":
