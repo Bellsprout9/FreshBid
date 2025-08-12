@@ -207,7 +207,7 @@ const AuctionCreate = () => {
       if (res.status === 201) {
         window.alert('라이브 등록 성공!')
         // 등록 성공 후 마이페이지로 리다이렉트
-        // navigate("/mypage");
+        navigate("/mypage");
       } else {
         window.alert('에러 발생')
         console.log(res.headers)
@@ -307,7 +307,7 @@ const AuctionCreate = () => {
                       className={`mb-4 ${auctionProduct.selected ? "ring-2 ring-blue-500" : ""}`}
                     >
                       <div className="relative">
-                        <div className="absolute top-4 left-4 z-10">
+                        <div className="absolute top-4 right-4 z-10">
                           <input
                             type="checkbox"
                             id={`product-${product.id}`}
@@ -322,9 +322,8 @@ const AuctionCreate = () => {
                         </div>
                         
                         <AuctionCard 
-                          imageUrl={product.reprImgSrc || "/default.jpg"}
                           name={product.name}
-                          description={`규격: ${product.weight} | ${product.description || ""}`}
+                          description={`규격: ${product.weight.split('.')[0]} (kg) | ${product.description || ""}`}
                           auctionDate="경매 예정"
                           category={`원산지: ${product.origin}`}
                           badges={[]}
