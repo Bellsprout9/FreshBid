@@ -34,7 +34,7 @@ export default function Header() {
 	const Logout = useUserStore((state) => state.logout);
 
 	return (
-		<header className="bg-white shadow-md border-b sticky top-0 z-50">
+		<header className="bg-white shadow-md border-b sticky top-0 z-50 min-w-[500px]">
 			<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
 				<div className="flex justify-between items-center h-16">
 					{/* 로고 */}

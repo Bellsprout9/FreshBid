@@ -153,7 +153,6 @@ export default function Home() {
 			{/* 히어로 섹션 */}
 			<section className="relative overflow-hidden">
 				<Carousel />
-				<div className="absolute inset-0 bg-black/30" />
 				<div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
 					<div className="animate-fade-in">
 						<h1 className="text-4xl md:text-6xl font-bold mb-6 text-white leading-tight">
