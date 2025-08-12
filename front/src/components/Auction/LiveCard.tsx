@@ -14,6 +14,7 @@ type LiveProps = {
     title: string
     startDate: string
     endDate: string
+    liveStatus?: string  // 백엔드에서 받는 status 필드 추가
     seller: {
       sellerId: number
       nickname: string
@@ -97,11 +98,17 @@ export default function LiveCard({ live }: LiveProps) {
   const start = dayjs(live.startDate)
   const end = dayjs(live.endDate)
 
-  const liveStatus: AuctionStatus = now.isBefore(start)
+  // 기존 날짜 기반 계산
+  const dateBasedStatus: AuctionStatus = now.isBefore(start)
     ? "scheduled"
     : now.isAfter(end)
     ? "closed"
     : "active"
+
+  // 백엔드 status가 ENDED면 무조건 closed, 아니면 기존 로직 사용
+  const liveStatus: AuctionStatus = live.liveStatus === 'ENDED' 
+    ? 'closed' 
+    : dateBasedStatus
 
   const statusLabel = {
     scheduled: "예정",
