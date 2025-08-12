@@ -1,5 +1,6 @@
 package FreshBid.back.service.impl;
 
+import FreshBid.back.dto.user.UserBasicResponseDto;
 import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.DuplicateUserException;
@@ -66,5 +67,20 @@ public class UserServiceImpl implements UserService {
 			user.setIntroduction(dto.getIntroduction());
 
 		userRepository.save(user);
+	}
+
+	@Override
+	public UserBasicResponseDto getUserBasicInfo(Long userId) {
+		User user = userRepository.findById(userId)
+				.orElseThrow(() -> new UserNotFoundException(userId));
+
+		String profileImageUrl = fileStorageService.getUrl(user.getProfileImage());
+
+        return UserBasicResponseDto.builder()
+				.username(user.getUsername())
+				.nickname(user.getNickname())
+				.role(user.getRole())
+				.profileImage(fileStorageService.convertImageUrlToBlob(profileImageUrl))
+				.build();
 	}
 }

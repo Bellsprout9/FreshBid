@@ -10,4 +10,6 @@ public interface FileStorageService {
     public String getUrl(String filePath);
 
     public void deleteImage(String filePath);
+
+    public String convertImageUrlToBlob(String url);
 }

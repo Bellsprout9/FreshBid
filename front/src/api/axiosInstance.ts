@@ -35,7 +35,7 @@ axiosInstance.interceptors.response.use(
       const token = newAccessToken.substring(7);
       console.log("new Token: "+token);
       // 스토어에 새 토큰 저장
-      useUserStore.getState().resetAccessToken(token);
+      useUserStore.getState().login(token);
     }
     return response;
   },

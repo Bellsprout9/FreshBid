@@ -7,11 +7,17 @@ import io.minio.http.Method;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -103,5 +109,24 @@ public class FileStorageServiceImpl implements FileStorageService {
         }
 
         return prefix + "/"+ username + "_" + UUID.randomUUID() + ext;
+    }
+
+    @Override
+    public String convertImageUrlToBlob(String url)  {
+        if(url == null) return null;
+        log.info("current image url: {}", url);
+        RestTemplate restTemplate = new RestTemplate();
+        try{
+            ResponseEntity<byte[]> response = restTemplate.exchange(
+                    new URI(url),
+                    HttpMethod.GET,
+                    null,
+                    byte[].class
+            );
+            return Base64.getEncoder().encodeToString(response.getBody());
+        } catch (URISyntaxException e) {
+            log.warn("URI syntax exception: {}", e.getMessage());
+        }
+        return null;
     }
 }

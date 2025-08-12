@@ -3,6 +3,7 @@ package FreshBid.back.controller.impl;
 import FreshBid.back.controller.UserController;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.dto.common.CommonResponse;
+import FreshBid.back.dto.user.UserBasicResponseDto;
 import FreshBid.back.dto.user.UserInfoDto;
 import FreshBid.back.dto.user.UserInfoUpdateRequestDto;
 import FreshBid.back.entity.User;
@@ -32,11 +33,13 @@ public class UserControllerImpl implements UserController {
 
         User user = userDetails.getUser();
 
+        String imageUrl = fileStorageService.getUrl(user.getProfileImage());
+
         UserInfoDto userInfo = UserInfoDto.builder()
             .username(user.getUsername())
             .nickname(user.getNickname())
             .phoneNumber(user.getPhoneNumber())
-            .profileImage(fileStorageService.getUrl(user.getProfileImage()))
+            .profileImage(fileStorageService.convertImageUrlToBlob(imageUrl))
             .email(user.getEmail())
             .address(user.getAddress())
             .build();
@@ -62,6 +65,21 @@ public class UserControllerImpl implements UserController {
         CommonResponse<UserInfoDto> response = CommonResponse.<UserInfoDto>builder()
                 .success(true)
                 .message("내 정보 수정 성공")
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/header")
+    public ResponseEntity<CommonResponse> getUserBasicInfo(@AuthenticationPrincipal FreshBidUserDetails userDetails) {
+        Long currentUserId = userDetails.getUser().getId();
+
+        UserBasicResponseDto basicInfo = userService.getUserBasicInfo(currentUserId);
+
+        CommonResponse<UserBasicResponseDto> response = CommonResponse.<UserBasicResponseDto>builder()
+                .success(true)
+                .message("내 정보 수정 성공")
+                .data(basicInfo)
                 .build();
 
         return ResponseEntity.ok(response);

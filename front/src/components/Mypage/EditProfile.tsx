@@ -5,14 +5,14 @@ interface UserProfile {
 	username: string;
 	nickname: string;
 	phoneNumber: string;
-	profileImage: string;
+	profileImage: string | null;
 	email: string;
 	address: string;
 }
 
 interface EditProfileProps {
 	userInfo: UserProfile | null;
-	onSuccess?: (previewImage: string | null, nickname: string) => void; // 수정 성공 후 콜백
+	onSuccess?: () => void; // 수정 성공 후 콜백
 	onCancel?: () => void; // 취소 시 콜백
 }
 
@@ -78,7 +78,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 
 			alert("회원정보가 수정되었습니다.");
 			
-			onSuccess?.(previewImage || userInfo?.profileImage || null, form.nickname); // 성공 콜백 실행
+			onSuccess?.(); // 성공 콜백 실행
 		} catch (err) {
 			console.error("회원정보 수정 실패", err);
 			alert("수정에 실패했습니다.");
@@ -110,7 +110,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 					<div className="flex flex-col items-center space-y-2">
 						<div className="relative w-32 h-32">
 							<img
-								src={previewImage || userInfo?.profileImage || "/default-profile.png"}
+								src={previewImage || `data:image/jpeg;base64,${userInfo?.profileImage}` || "/default-profile.png"}
 								alt="프로필"
 								className="w-32 h-32 rounded-full object-cover border border-gray-300"
 							/>

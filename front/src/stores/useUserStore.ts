@@ -1,8 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-interface LoginResponse {
-	accessToken: string;
+interface UserResponse {
 	role: string;
 	username: string;
 	nickname: string;
@@ -21,11 +20,10 @@ type PersistedUserState = {
 
 // Full state includes methods
 interface UserState extends PersistedUserState {
-  login: (response: LoginResponse) => void
+  login: (token: string) => void
   updateUser: (name: string) => void
   logout: () => void
-	resetAccessToken: (token: string) => void;
-	resetProfile: (profileImageUrl: string | null, nickname: string | null) => void;
+	setUserInfo: (response: UserResponse) => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -37,13 +35,13 @@ export const useUserStore = create<UserState>()(
       nickname: null,
       profileImage: null,
       isLoggedIn: false,
-      login: (res) => {
+      login: (token) => {
         set({
-          accessToken: res.accessToken,
-          role: res.role,
-          username: res.username,
-          nickname: res.nickname,
-          profileImage: res.profileImage,
+          accessToken: token,
+        //   role: res.role,
+        //   username: res.username,
+        //   nickname: res.nickname,
+        //   profileImage: res.profileImage,
           isLoggedIn: true,
         })
       },
@@ -62,17 +60,15 @@ export const useUserStore = create<UserState>()(
           isLoggedIn: false,
         })
       },
-		resetAccessToken: (token: string) => {
-			set({
-				accessToken: token,
-			});
-		},
-		resetProfile: (profileImageUrl: string | null, nickname: string | null) => {
-			set({
-				profileImage: profileImageUrl,
-				nickname: nickname
-			});
-		}
+	  	setUserInfo: (response: UserResponse) => {
+        set({
+          username: response.username,
+          nickname: response.nickname,
+          profileImage: response.profileImage,
+          role: response.role
+        })
+      },
+		
     }),
     {
       name: 'user-storage',

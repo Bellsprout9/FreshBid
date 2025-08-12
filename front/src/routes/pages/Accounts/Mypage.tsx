@@ -15,7 +15,7 @@ interface UserProfile {
 	username: string;
 	nickname: string;
 	phoneNumber: string;
-	profileImage: string;
+	profileImage: string | null;
 	email: string;
 	address: string;
 }
@@ -46,7 +46,14 @@ const MyPage = () => {
 			{/* 유저 프로필 */}
 			<div className="flex items-center justify-between mb-6">
 				<div className="flex items-center space-x-4">
-					<img src={userInfo?.profileImage || "/default-profile.png"} alt="사용자 프로필" className="w-16 h-16 rounded-full object-cover" />
+					<img
+						src={userInfo?.profileImage
+							? `data:image/jpeg;base64,${userInfo.profileImage}`
+							: "/default-profile.png"
+						}
+						alt="사용자 프로필"
+						className="w-16 h-16 rounded-full object-cover"
+					/>
 					<div>
 						<h2 className="text-xl font-bold text-gray-800">
 							{userInfo?.nickname || userInfo?.username || "사용자"}님
@@ -83,10 +90,7 @@ const MyPage = () => {
 				{activeTab === "회원정보 수정" && (
 					<EditProfile
 						userInfo={userInfo}
-						onSuccess={(profileImage, nickname) => {
-							useUserStore.getState().resetProfile(profileImage, nickname);
-							location.reload();
-						}}
+						onSuccess={() => setActiveTab("회원정보 수정")}
 						onCancel={() => setActiveTab("장바구니")}
 					/>
 				)}

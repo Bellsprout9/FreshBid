@@ -40,4 +40,12 @@ public interface UserController {
 	ResponseEntity<CommonResponse> updateUserInfo(
 			@AuthenticationPrincipal FreshBidUserDetails userDetails,
 			@Valid @ModelAttribute UserInfoUpdateRequestDto updateRequestDto);
+
+	@Operation(summary = "로그인 사용자 정보 조회", description = "header.tsx 로드 시마다 호출하여 userStore에 기본 정보를 저장합니다.")
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "200", description = "사용자 기본 정보 로드 성공", content = @Content(schema = @Schema(implementation = CommonResponse.class))),
+			@ApiResponse(responseCode = "404", description = "해당 id의 사용자가 없습니다.", content = @Content(schema = @Schema(implementation = CommonResponse.class))),
+	})
+	@GetMapping("/header")
+	ResponseEntity<CommonResponse> getUserBasicInfo(@AuthenticationPrincipal FreshBidUserDetails userDetails);
 }
