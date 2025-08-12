@@ -6,6 +6,7 @@ import FreshBid.back.dto.bid.BidStatusDto;
 import FreshBid.back.dto.live.LiveUpdateRequestDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.Live;
+import FreshBid.back.entity.Live.LiveStatus;
 import FreshBid.back.entity.User;
 import FreshBid.back.entity.User.Role;
 import FreshBid.back.exception.NotFoundException;
@@ -150,7 +151,7 @@ public class SignalingHandler extends TextWebSocketHandler {
         rooms.put(liveId, room);
 
         LiveUpdateRequestDto liveDto = new LiveUpdateRequestDto();
-        liveDto.setStatus(Live.LiveStatus.IN_PROGRESS);
+        liveDto.setStatus(LiveStatus.IN_PROGRESS);
         try {
             liveService.updateLive(user.getId(), liveId, liveDto);
         } catch (RuntimeException e) {
@@ -279,7 +280,7 @@ public class SignalingHandler extends TextWebSocketHandler {
             rooms.remove(liveId);
 
             LiveUpdateRequestDto liveDto = new LiveUpdateRequestDto();
-            liveDto.setStatus(Live.LiveStatus.IN_PROGRESS);
+            liveDto.setStatus(LiveStatus.ENDED);
             try {
                 liveService.updateLive(getUserFromSession(session).getUser().getId(), liveId,
                     liveDto);
