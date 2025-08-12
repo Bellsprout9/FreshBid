@@ -40,9 +40,9 @@ const Login = () => {
 				if (res.status === 200) {
 					setError("");
 					console.log(res.data.data);
-					useUserStore.getState().login(res.data.data);
 					alert("로그인 성공!");
 					navigate("/");
+					location.reload();
 				} else {
 					setError("아이디 혹은 비밀번호가 올바르지 않습니다.");
 				}

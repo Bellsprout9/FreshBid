@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserStore } from "../stores/useUserStore";
 import Logo from "/logo.png";
+import axiosInstance from "../api/axiosInstance";
 
 export default function Header() {
 	const [activeMenu, setActiveMenu] = useState("home");
@@ -16,23 +17,37 @@ export default function Header() {
 	//로그인 사용자 정보 header
 	const profileImageUrl = useUserStore((state) => state.profileImage);
 	const nickname = useUserStore((state) => state.nickname);
+	const accessToken = useUserStore((state) => state.accessToken);
 	// const username = useUserStore((state) => state.username);
 	const [dropDownOpen, setDropDownOpen] = useState<boolean>(false);
 	const toggleDropDown = () => setDropDownOpen((prev) => !prev);
 
 	// ✅ 현재 URL 경로에 따라 activeMenu 설정
 	useEffect(() => {
+		//사용자 기본 정보 로드
+		const fetchUserHeader = async () => {
+			try {
+				const response = await axiosInstance.get(`/my-page/header`);
+				useUserStore.getState().setUserInfo(response.data.data);
+			} catch (error) {
+				console.error(error);
+			}
+		};
+		if (isLoggedIn) fetchUserHeader();
 		const match = menuItems.find((item) => item.href === location.pathname);
 		if (match) {
 			setActiveMenu(match.id);
 		} else {
 			setActiveMenu("");
 		}
-	}, [location.pathname]);
+	}, [accessToken]);
 
 	const isLoggedIn = useUserStore((state) => state.isLoggedIn);
 	const Logout = useUserStore((state) => state.logout);
-
+	const handleLogout = () => {
+		navigate("/");
+		Logout();
+	};
 	return (
 		<header className="bg-white shadow-md border-b sticky top-0 z-50 min-w-[500px]">
 			<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
@@ -73,7 +88,8 @@ export default function Header() {
 											className="flex items-center gap-2 focus:outline-none hover:bg-gray-100 p-2 rounded-md cursor-pointer"
 										>
 											<img
-												src={profileImageUrl || "/default-profile.png"}
+												// eslint-disable-next-line no-constant-binary-expression
+												src={`data:image/jpeg;base64,${profileImageUrl}` || "/default-profile.png"}
 												alt="프로필"
 												className="w-8 h-8 rounded-full object-cover"
 											/>
@@ -98,7 +114,11 @@ export default function Header() {
 													</li>
 													<li>
 														<button
-															onClick={Logout}
+															onClick={() => {
+																Logout();
+																window.alert("성공적으로 로그아웃 하였습니다.");
+																navigate("/");
+															}}
 															className="w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 cursor-pointer"
 														>
 															로그아웃

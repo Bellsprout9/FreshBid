@@ -81,6 +81,7 @@ public class OrderServiceImpl implements OrderService {
         order.setAuction(auction);
         order.setSeller(seller);
         order.setCustomer(customer);
+        order.setPrice(auctionHistory.getPrice());
         order.setStatus(OrderStatus.WAITING);
 
         // 4. Order 저장
