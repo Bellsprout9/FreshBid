@@ -4,6 +4,7 @@ import LiveAuctionCard from "../../../components/Live/LiveAuctionCard";
 import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
 import BidModal from "../../../components/Live/BidModal";
+import ParticipantGuideModal from "../../../components/Live/ParticipantGuideModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import { useGestureModel, type GestureResult } from "../../../hooks/useGestureModel";
@@ -74,6 +75,8 @@ const LiveParticipantView: React.FC = () => {
 	// AI 입찰 확인 모달 상태 추가
 	const [showAIBidModal, setShowAIBidModal] = useState<boolean>(false);
 	const [aiBidAmount, setAiBidAmount] = useState<number>(0);
+	// 안내 모달 상태 추가
+	const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
 
 	// AI 제스처 입찰 성공 여부를 추적하는 ref
 	const aiBidSuccessRef = useRef<boolean>(false);
@@ -168,6 +171,8 @@ const LiveParticipantView: React.FC = () => {
 			.then((response) => {
 				setLiveData(response.data.data);
 				setLoading(false);
+				// 라이브 정보 로드 완료 후 안내 모달 표시
+				setShowGuideModal(true);
 			})
 			.catch((err) => {
 				console.error("❌ 라이브 정보 불러오기 실패:", err);
@@ -551,6 +556,12 @@ const LiveParticipantView: React.FC = () => {
 					aiBidAmount={aiBidAmount}
 				/>
 			)}
+
+			{/* 안내 모달 */}
+			<ParticipantGuideModal
+				isOpen={showGuideModal}
+				onClose={() => setShowGuideModal(false)}
+			/>
 		</div>
 	);
 };
