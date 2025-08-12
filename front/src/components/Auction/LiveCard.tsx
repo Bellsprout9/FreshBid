@@ -187,7 +187,7 @@ export default function LiveCard({ live }: LiveProps) {
             auctionDate={live.startDate}
             status={liveStatus}
             auctionId={live.id}
-            sellerId={live.seller.sellerId} // 👈 전달
+            sellerId={live.seller.sellerId}
           />
         </div>
       </div>
