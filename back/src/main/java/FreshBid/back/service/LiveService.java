@@ -36,4 +36,9 @@ public interface LiveService {
      * @param liveId   삭제할 live ID
      */
     void deleteLive(Long sellerId, Long liveId);
+
+    /**
+     *  Live 소유자 검사 (소유자 아닌 경우 exception)
+     */
+    boolean checkOwner(Long sellerId, Long liveId);
 }

@@ -119,4 +119,23 @@ public class LiveControllerImpl implements LiveController {
             .message("Live 삭제에 성공했습니다.").data(null).build();
         return ResponseEntity.ok(response);
     }
+
+    @Override
+    public ResponseEntity<CommonResponse<Boolean>> checkLiveOwnership(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails, Long liveId) {
+        log.info("Live 소유자 검사 요청 - Live ID: {}", liveId);
+
+        Long currentUserId = userDetails.getUser().getId();
+
+        boolean result = liveService.checkOwner(currentUserId, liveId);
+
+        log.debug("Live 소유자 검사 완료 - Live ID: {}", liveId);
+
+        CommonResponse<Boolean> response = CommonResponse.<Boolean>builder()
+            .success(true)
+            .message("Live 소유자 검사를 성공했습니다.")
+            .data(result)
+            .build();
+        return ResponseEntity.ok(response);
+    }
 }

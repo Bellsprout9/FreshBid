@@ -17,6 +17,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.kurento.client.Composite;
@@ -82,6 +83,9 @@ public class SignalingHandler extends TextWebSocketHandler {
                 break;
             case "submitBid":
                 submitBid(session, liveId, jsonMessage);
+                break;
+            case "freshCheck":
+                freshCheck(session, liveId, jsonMessage);
                 break;
             default:
                 log.warn("Unknown message type: {}", type);
@@ -176,6 +180,11 @@ public class SignalingHandler extends TextWebSocketHandler {
         }
 
         User user = getUserFromSession(session).getUser();
+        if (user == null) {
+            JsonObject response = createResponse("error", false, "로그인한 사용자만 참가할 수 있습니다.");
+            sendMessage(session, response);
+            return;
+        }
         if (user.getRole() == Role.ROLE_SELLER) {
             JsonObject response = createResponse("error", false, "판매자는 라이브에 참가할 수 없습니다.");
             sendMessage(session, response);
@@ -217,6 +226,8 @@ public class SignalingHandler extends TextWebSocketHandler {
         // 참가자 정보를 저장
         room.getParticipants().put(session,
             new UserSession(session, session.getId(), participantEndpoint, participantHubPort));
+        // 참가자 ID와 세션 매핑 정보 저장
+        room.getUserIdMap().put(user.getId(), session);
 
         // 호스트에게 새 참가자 알림
         JsonObject notifyHost = new JsonObject();
@@ -301,7 +312,7 @@ public class SignalingHandler extends TextWebSocketHandler {
 
                 JsonObject notifyHost = new JsonObject();
                 notifyHost.addProperty("type", "leaveParticipant");
-                notifyHost.addProperty("userId", ps.getUserId());
+                notifyHost.addProperty("userId", ps.getSessionId());
                 sendMessage(room.getHostSession(), notifyHost);
 
                 room.getParticipants().remove(session);
@@ -347,10 +358,27 @@ public class SignalingHandler extends TextWebSocketHandler {
         }
 
         User user = getUserFromSession(session).getUser();
-        JsonObject result = bidHandler.stopAuction(user.getId(), jsonMessage);
-        sendMessage(session, result);       // 호스트에게 처리 정보 전달
-        if (result.get("success").getAsBoolean()) {
-            broadcastToParticipants(room, result);      // 전체 참여자에게 정보 전달
+        List<JsonObject> result = bidHandler.stopAuction(user.getId(), jsonMessage);
+        JsonObject stopAuctionResult = result.get(0);
+
+        sendMessage(session, stopAuctionResult);       // 호스트에게 처리 정보 전달
+        if (stopAuctionResult.get("success").getAsBoolean()) {
+            broadcastToParticipants(room, stopAuctionResult);      // 전체 참여자에게 정보 전달
+        }
+
+        // 낙찰자 정보 전달
+        if (result.size() > 1) {
+            JsonObject winningBidResult = result.get(1);
+
+            // 낙찰자에게 전달
+            Long winnerId = winningBidResult.get("userId").getAsLong();
+            WebSocketSession winnerSession = room.getUserIdMap().get(winnerId);
+            if (winnerSession != null && winnerSession.isOpen()) {
+                sendMessage(winnerSession, winningBidResult);
+            }
+
+            // 호스트에게 전달
+            sendMessage(session, winningBidResult);
         }
     }
 
@@ -375,6 +403,41 @@ public class SignalingHandler extends TextWebSocketHandler {
         sendMessage(session, result);   // 입찰자에게 입찰 처리 정보 전달
         if (result.get("success").getAsBoolean()) {
             sendMessage(room.getHostSession(), result); // 호스트에게 입찰 처리 정보 전달
+        }
+    }
+
+    // 신선도 요청/응답을 host/participant에게 전달 (중계기 역할)
+    public void freshCheck(WebSocketSession session, Long liveId, JsonObject jsonMessage) {
+        LiveRoom room = rooms.get(liveId);
+        if (room == null || room.getHostSession() == null) {
+            JsonObject response = createResponse("error", false, "No host available in room.");
+            sendMessage(session, response);
+            return;
+        }
+
+        if (session.equals(room.getHostSession())) {
+            log.info("FreshCheck Message (HOST) 수신 : {}", jsonMessage.toString());
+            // HOST로부터 freshCheck Message 수신 == 체크 결과 메시지
+            if (jsonMessage.get("freshNessResult") == null) {     // 신선도 결과가 없음
+                JsonObject response = createResponse("error", false,
+                    "{freshNess}에 신선도 체크 결과가 없습니다.");
+                sendMessage(session, response);
+                return;
+            }
+
+            int freshNess = jsonMessage.get("freshNessResult").getAsInt();
+            String[] freshNessState = {"하", "중", "상", "파악불가"};
+
+            String freshNessStr = freshNessState[(freshNess + 4) % 4];      // -1인 경우 3으로 매핑
+            JsonObject response = createResponse("freshNessResult", true, freshNessStr);
+
+            broadcastToParticipants(room, response);
+
+        } else {
+            log.info("FreshCheck Message (PARTICIPANT) 수신 : {}", jsonMessage.toString());
+            // Participant로부터 freshCheck Message 수신 == 체크 요청 메시지
+            JsonObject response = createResponse("freshNessRequest", true, "신선도 체크 요청 수신");
+            sendMessage(room.getHostSession(), response);
         }
     }
 

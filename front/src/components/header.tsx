@@ -1,55 +1,69 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useUserStore } from "../stores/useUserStore";
 import Logo from "/logo.png";
+import axiosInstance from "../api/axiosInstance";
 
 export default function Header() {
 	const [activeMenu, setActiveMenu] = useState("home");
 	const navigate = useNavigate();
+	const location = useLocation();
 
 	const menuItems = [
-		{ id: "live-auction", label: "실시간 경매 조회", href: "/live" },
-		{ id: "category-auction", label: "카테고리별 경매 조회", href: "/category" },
+		{ id: "live-auction", label: "실시간 경매", href: "/live" },
+		{ id: "category-auction", label: "카테고리별 경매", href: "/category" },
 		{ id: "price-chart", label: "낙찰가차트", href: "/chart" },
 	];
 
 	//로그인 사용자 정보 header
-	const profileImageUrl = useUserStore((state) => state.profileImage);
-	const nickname = useUserStore((state) => state.nickname);
-	// const username = useUserStore((state) => state.username);
-	const [dropDownOpen, setDropDownOpen] = useState<boolean>(false);
+	const profileImageUrl = useUserStore((s) => s.profileImage);
+	const nickname = useUserStore((s) => s.nickname);
+	const accessToken = useUserStore((s) => s.accessToken);
+	const isLoggedIn = useUserStore((s) => s.isLoggedIn);
+	const Logout = useUserStore((s) => s.logout);
+
+	const [dropDownOpen, setDropDownOpen] = useState(false);
 	const toggleDropDown = () => setDropDownOpen((prev) => !prev);
 
-	// ✅ 현재 URL 경로에 따라 activeMenu 설정
+	// 현재 경로를 기준으로 active 탭 결정
 	useEffect(() => {
-		const match = menuItems.find((item) => item.href === location.pathname);
-		if (match) {
-			setActiveMenu(match.id);
-		} else {
-			setActiveMenu("");
-		}
-	}, [location.pathname]);
+		// 사용자 헤더 갱신
+		const fetchUserHeader = async () => {
+			try {
+				const response = await axiosInstance.get(`/my-page/header`);
+				useUserStore.getState().setUserInfo(response.data.data);
+			} catch (error) {
+				console.error(error);
+			}
+		};
+		if (isLoggedIn) fetchUserHeader();
+	}, [accessToken, isLoggedIn]);
 
+	useEffect(() => {
+		const { pathname } = location;
 
-  const isLoggedIn = useUserStore((state) => state.isLoggedIn);
-  const Logout = useUserStore((state) => state.logout);
-  const handleLogout = () => {
-    navigate("/");
-    Logout();
-  }
-  return (
-    <header className="bg-white shadow-md border-b">
-      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* 로고 */}
-          <div 
-		  className="flex-none"
-		  onClick={() => navigate("/")}>
-			<img src={ Logo } className="w-full h-12 cursor-pointer" alt="Logo"></img>
-          </div>
+		// 부분 경로 매칭 지원: pathname이 href로 시작하면 매칭 성공
+		const match =
+			menuItems.find((item) => pathname === item.href) ||
+			menuItems.find((item) => pathname.startsWith(item.href + "/")) ||
+			menuItems.find((item) => pathname.startsWith(item.href + "?")) ||
+			menuItems.find((item) => pathname.startsWith(item.href + "#"));
+
+		if (match) setActiveMenu(match.id);
+		else setActiveMenu("");
+	}, [location.pathname]); // pathname 바뀔 때마다 재계산
+
+	return (
+		<header className="bg-white shadow-md border-b sticky top-0 z-50 min-w-[500px] h-[64px]">
+			<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+				<div className="flex justify-between items-center h-16">
+					{/* 로고 */}
+					<div className="flex-none" onClick={() => navigate("/")}>
+						<img src={Logo} className="w-full h-12 cursor-pointer" alt="Logo"></img>
+					</div>
 
 					{/* 네비게이션 메뉴 */}
-					<nav className="flex-none md:flex space-x-8">
+					<nav className="flex gap-[2vw] mx-2 w-full">
 						{menuItems.map((item) => (
 							<button
 								key={item.id}
@@ -57,9 +71,9 @@ export default function Header() {
 									setActiveMenu(item.id);
 									navigate(item.href);
 								}}
-								className={`px-4 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+								className={`max-w-33 flex-1 px-3 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
 									activeMenu === item.id
-										? "bg-green-500 text-white"
+										? "bg-green-400 text-white"
 										: "text-gray-700 hover:text-green-600 hover:bg-green-50"
 								}`}
 							>
@@ -79,7 +93,8 @@ export default function Header() {
 											className="flex items-center gap-2 focus:outline-none hover:bg-gray-100 p-2 rounded-md cursor-pointer"
 										>
 											<img
-												src={profileImageUrl || "/default-profile.png"}
+												// eslint-disable-next-line no-constant-binary-expression
+												src={`data:image/jpeg;base64,${profileImageUrl}` || "/default-profile.png"}
 												alt="프로필"
 												className="w-8 h-8 rounded-full object-cover"
 											/>

@@ -2,6 +2,7 @@ package FreshBid.back.socket;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.Data;
 import org.kurento.client.Composite;
 import org.kurento.client.HubPort;
@@ -17,5 +18,6 @@ public class LiveRoom {
     private HubPort hostHubPort;
     private MediaPipeline pipeline;
     private Composite composite;
-    private Map<WebSocketSession, UserSession> participants = new HashMap<>();
+    private Map<WebSocketSession, UserSession> participants = new ConcurrentHashMap<>();
+    private Map<Long, WebSocketSession> userIdMap = new ConcurrentHashMap<>();
 }

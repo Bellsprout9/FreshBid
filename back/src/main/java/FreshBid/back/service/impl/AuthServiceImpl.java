@@ -1,7 +1,6 @@
 package FreshBid.back.service.impl;
 
 import FreshBid.back.dto.user.LoginRequestDto;
-import FreshBid.back.dto.user.LoginResponseDto;
 import FreshBid.back.dto.user.SignupRequestDto;
 import FreshBid.back.entity.User;
 import FreshBid.back.exception.DuplicateUserException;
@@ -9,6 +8,7 @@ import FreshBid.back.repository.AuthTokenRedisRepository;
 import FreshBid.back.repository.UserRepository;
 import FreshBid.back.repository.UserRepositorySupport;
 import FreshBid.back.service.AuthService;
+import FreshBid.back.service.FileStorageService;
 import FreshBid.back.util.JwtTokenProvider;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +34,8 @@ public class AuthServiceImpl implements AuthService {
 
     private final PasswordEncoder passwordEncoder;
 
+    private final FileStorageService fileStorageService;
+
     @Transactional
     @Override
     public void signup(SignupRequestDto signupRequestDto) {
@@ -55,7 +57,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     @Override
-    public LoginResponseDto login(LoginRequestDto loginRequestDto) {
+    public Map<String, String> login(LoginRequestDto loginRequestDto) {
         User user = userRepositorySupport.findByUsername(loginRequestDto.getUsername());
         if (user == null) {
             throw new UsernameNotFoundException("해당 아이디의 유저를 찾을 수 없습니다.");
@@ -68,15 +70,20 @@ public class AuthServiceImpl implements AuthService {
             String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUsername());
             authTokenRedisRepository.saveToken(user.getUsername(), refreshToken);
 
-            LoginResponseDto loginResponse = LoginResponseDto.builder()
-                    .nickname(user.getNickname())
-                    .username(user.getUsername())
-                    .profileImage(user.getProfileImage())
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken)
-                    .role(user.getRole()).build();
+            Map<String, String> tokens = new HashMap<String, String>();
+            tokens.put("accessToken", accessToken);
+            tokens.put("refreshToken", refreshToken);
 
-            return loginResponse;
+            return tokens;
+//            LoginResponseDto loginResponse = LoginResponseDto.builder()
+//                    .nickname(user.getNickname())
+//                    .username(user.getUsername())
+//                    .profileImage(fileStorageService.getUrl(user.getProfileImage()))
+//                    .accessToken(accessToken)
+//                    .refreshToken(refreshToken)
+//                    .role(user.getRole()).build();
+//
+//            return loginResponse;
         } else {
             throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
         }

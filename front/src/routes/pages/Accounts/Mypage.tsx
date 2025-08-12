@@ -17,6 +17,7 @@ interface UserProfile {
 	username: string;
 	nickname: string;
 	phoneNumber: string;
+	profileImage: string | null;
 	email: string;
 	address: string;
 }
@@ -45,7 +46,11 @@ const MyPage = () => {
 			{/* 유저 프로필 */}
 			<div className="flex items-center justify-between mb-6">
 				<div className="flex items-center space-x-4">
-					<img src="/default-profile.png" alt="사용자 프로필" className="w-16 h-16 rounded-full object-cover" />
+					<img
+						src={userInfo?.profileImage ? `data:image/jpeg;base64,${userInfo.profileImage}` : "/default-profile.png"}
+						alt="사용자 프로필"
+						className="w-16 h-16 rounded-full object-cover"
+					/>
 					<div>
 						<h2 className="text-xl font-bold text-gray-800">
 							{userInfo?.nickname || userInfo?.username || "사용자"}님
@@ -59,39 +64,42 @@ const MyPage = () => {
 			{/* 탭 바 */}
 			<div className="border-b mb-6 flex justify-center">
 				<ul className="flex space-x-6 text-gray-600 font-medium">
-					{useUserStore().role === "ROLE_SELLER" && SellerTabs.map((tabItem) => (
-						<li
-							key={tabItem}
-							onClick={() => setActiveTab(tabItem)}
-							className={`pb-2 cursor-pointer ${
-								activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
-							}`}
-						>
-							{tabItem}
-						</li>
-					))}
-					{useUserStore().role === "ROLE_CUSTOMER" && CustomerTabs.map((tabItem) => (
-						<li
-							key={tabItem}
-							onClick={() => setActiveTab(tabItem)}
-							className={`pb-2 cursor-pointer ${
-								activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
-							}`}
-						>
-							{tabItem}
-						</li>
-					))}
-					{useUserStore().role === "ROLE_ADMIN" && Tabs.map((tabItem) => (
-						<li
-							key={tabItem}
-							onClick={() => setActiveTab(tabItem)}
-							className={`pb-2 cursor-pointer ${
-								activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
-							}`}
-						>
-							{tabItem}
-						</li>
-					))}
+					{useUserStore().role === "ROLE_SELLER" &&
+						SellerTabs.map((tabItem) => (
+							<li
+								key={tabItem}
+								onClick={() => setActiveTab(tabItem)}
+								className={`pb-2 cursor-pointer ${
+									activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+								}`}
+							>
+								{tabItem}
+							</li>
+						))}
+					{useUserStore().role === "ROLE_CUSTOMER" &&
+						CustomerTabs.map((tabItem) => (
+							<li
+								key={tabItem}
+								onClick={() => setActiveTab(tabItem)}
+								className={`pb-2 cursor-pointer ${
+									activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+								}`}
+							>
+								{tabItem}
+							</li>
+						))}
+					{useUserStore().role === "ROLE_ADMIN" &&
+						Tabs.map((tabItem) => (
+							<li
+								key={tabItem}
+								onClick={() => setActiveTab(tabItem)}
+								className={`pb-2 cursor-pointer ${
+									activeTab === tabItem ? "border-b-2 border-green-500 text-green-500" : "hover:text-green-500"
+								}`}
+							>
+								{tabItem}
+							</li>
+						))}
 				</ul>
 			</div>
 
