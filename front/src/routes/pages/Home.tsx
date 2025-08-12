@@ -33,6 +33,7 @@ type LiveListItem = {
 	title: string;
 	startDate: string;
 	endDate: string;
+	liveStatus?: string;  // 백엔드에서 받는 status 필드 추가
 	seller: {
 		sellerId: number;
 		nickname: string;
@@ -120,6 +121,11 @@ export default function Home() {
 			return { ...live, auctions: auctionsWithStatus };
 		})
 		.filter((live) => {
+			// ENDED 상태인 라이브는 제외
+			if (live.liveStatus === 'ENDED') {
+				return false;
+			}
+
 			const isLiveActive = dayjs().isAfter(dayjs(live.startDate)) && dayjs().isBefore(dayjs(live.endDate));
 			return isLiveActive;
 		});
