@@ -14,7 +14,6 @@ import {
 import { HAND_CONNECTIONS, Hands, type Results } from "@mediapipe/hands";
 import { drawConnectors, drawLandmarks } from "@mediapipe/drawing_utils";
 import { Camera } from "@mediapipe/camera_utils";
-import FreshCheckLoadingModal from "../../../components/Live/FreshCheckLoadingModal";
 
 interface Product {
   id: number;
@@ -82,7 +81,7 @@ const LiveParticipantView: React.FC = () => {
   // 안내 모달 상태 추가
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   // 신선도 상태 추가
-  const [freshNess, setFreshNess] = useState<number | null>(null);
+  const [freshNess, setFreshNess] = useState<string | null>(null);
 
   // AI 제스처 입찰 성공 여부를 추적하는 ref
   const aiBidSuccessRef = useRef<boolean>(false);
@@ -172,6 +171,9 @@ const LiveParticipantView: React.FC = () => {
           console.log("❌ [PARTICIPANT] 경매 종료 실패:", msg.message);
           alert("경매 종료에 실패했습니다: " + msg.message);
         }
+      } else if (msg.type === "winningBidResult") {
+        console.log("🎉 [PARTICIPANT] 낙찰 결과 수신:", msg);
+        alert(`🎉낙찰되었습니다 (${msg.bidPrice || 0}원)🎉`);
       } else if (msg.type === "freshNessResult") {
         console.log("🍃 [PARTICIPANT] 신선도 결과 수신:", msg);
         setFreshNess(msg.message);

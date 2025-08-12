@@ -74,7 +74,9 @@ const LiveHostView: React.FC = () => {
   // 안내 모달 상태 추가
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   // 신선도 체크 요청 메시지 상태 추가
-  const [freshNessRequestMessage, setFreshNessRequestMessage] = useState<string | null>(null);
+  const [freshNessRequestMessage, setFreshNessRequestMessage] = useState<
+    string | null
+  >(null);
 
   const currentAuction =
     liveData?.auctions.find((a) => a.status === "IN_PROGRESS") ||
@@ -139,7 +141,7 @@ const LiveHostView: React.FC = () => {
         console.log("🎯 [HOST] 경매 종료 결과 수신:", msg);
         if (msg.success) {
           console.log("✅ [HOST] 경매 종료 성공 - 알림 표시");
-          alert("경매가 종료되었습니다!");
+          alert(msg.message || "경매가 종료되었습니다!");
           // 라이브 데이터 새로고침
           refreshLiveData();
         } else {
