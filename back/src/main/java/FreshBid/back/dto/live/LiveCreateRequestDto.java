@@ -2,6 +2,7 @@ package FreshBid.back.dto.live;
 
 import FreshBid.back.dto.auction.AuctionRequestDto;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.Column;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,7 +18,10 @@ public class LiveCreateRequestDto {
 
     @Schema(description = "Live 제목", example = "신선한 농산물 라이브 경매")
     private String title;
-
+    
+    @Schema(description = "Live 메인 사진", example = "https://~~")
+    private String reprImgSrc;
+    
     @Schema(description = "Live 시작 일시", example = "2024-12-01T10:00:00")
     private LocalDateTime startDate;
 

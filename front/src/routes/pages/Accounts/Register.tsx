@@ -9,7 +9,6 @@ interface RegisterForm {
 	role: string;
 	id: string;
 	password: string;
-	confirmPassword: string;
 	nickname: string;
 	email: string;
 	phone: string;
@@ -21,7 +20,6 @@ const Register = () => {
 		role: "",
 		id: "",
 		password: "",
-		confirmPassword: "",
 		nickname: "",
 		email: "",
 		phone: "",
@@ -39,13 +37,9 @@ const Register = () => {
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 
-		const { role, id, password, confirmPassword, nickname, email, phone, address } = form;
-		if (!role || !id || !password || !confirmPassword || !nickname || !email || !phone) {
+		const { role, id, password, nickname, email, phone, address } = form;
+		if (!role || !id || !password || !nickname || !email || !phone) {
 			setError("필수 항목을 입력해주세요.");
-			return;
-		}
-		if (password !== confirmPassword) {
-			setError("비밀번호가 일치하지 않습니다.");
 			return;
 		}
 
@@ -100,7 +94,6 @@ const Register = () => {
 							setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
 						});
 				} else {
-					// 비밀번호, 이메일 정규식은 프론트 단에서 처리하니 필수 컬럼 unique 통과 실패시 이 에러가 뜰 것이다.
 					setError("res.statusText");
 				}
 			})
@@ -111,10 +104,15 @@ const Register = () => {
 	};
 
 	return (
-		<div className="flex items-center justify-center bg-gray-100 h-screen">
+		<div className="flex min-h-screen items-center justify-center bg-gray-100">
 			<div className="w-full my-5 max-w-md bg-white p-8 rounded-2xl shadow-md">
 				<h2 className="text-2xl font-bold text-center">회원가입</h2>
 				<p className="text-sm text-center text-red-400 mb-6">*표는 필수 항목입니다.</p>
+				
+				<div className="relative mb-4">
+						<div className="w-full border-t border-gray-300" />
+				</div>
+				
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<AuthRadioInput
 						label="회원 유형"
@@ -125,7 +123,8 @@ const Register = () => {
 						required
 					/>
 					<AuthInput label="아이디" name="id" value={form.id} onChange={handleChange} required />
-					<AuthInput
+					<div>
+						<AuthInput
 						label="비밀번호"
 						name="password"
 						type="password"
@@ -133,14 +132,9 @@ const Register = () => {
 						onChange={handleChange}
 						required
 					/>
-					<AuthInput
-						label="비밀번호 확인"
-						name="confirmPassword"
-						type="password"
-						value={form.confirmPassword}
-						onChange={handleChange}
-						required
-					/>
+					<span className="p-0 m-0 text-xs text-gray-500">비밀번호는 8자 이상 20자 이하의 영문, 숫자만 가능합니다.</span>
+					</div>
+					
 					<AuthInput label="닉네임" name="nickname" value={form.nickname} onChange={handleChange} required />
 					<AuthInput label="이메일" name="email" value={form.email} onChange={handleChange} required />
 					<AuthInput label="전화번호" name="phone" value={form.phone} onChange={handleChange} required />

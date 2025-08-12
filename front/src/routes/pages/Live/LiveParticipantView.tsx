@@ -71,6 +71,9 @@ const LiveParticipantView: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [bids, setBids] = useState<BidListItem[]>([]);
 	const [showModal, setShowModal] = useState<boolean>(false);
+	// AI 입찰 확인 모달 상태 추가
+	const [showAIBidModal, setShowAIBidModal] = useState<boolean>(false);
+	const [aiBidAmount, setAiBidAmount] = useState<number>(0);
 
 	// AI 제스처 입찰 성공 여부를 추적하는 ref
 	const aiBidSuccessRef = useRef<boolean>(false);
@@ -79,8 +82,11 @@ const LiveParticipantView: React.FC = () => {
 	const { localVideoRef, remoteVideoRef, sendMessage } = useWebRTC(roomId, "participant", (msg) => {
 		console.log("💰 WebSocket 메시지 수신:", msg);
 		if (msg.type === "bidStatusUpdate") {
+			console.log("📊 bidStatusUpdate 수신 - 전체 메시지:", msg);
 			if (Array.isArray(msg.bidList)) {
 				console.log("✅ bidList 직접 사용:", msg.bidList);
+				console.log("📈 currentHighestPrice:", msg.currentHighestPrice);
+				console.log("🏷️ auctionId:", msg.auctionId);
 				
 				// 중복 입찰 필터링 (같은 사용자의 같은 금액 입찰은 하나만 유지)
 				const uniqueBids = msg.bidList.filter((bid, index, self) => 
@@ -91,6 +97,7 @@ const LiveParticipantView: React.FC = () => {
 				);
 				
 				console.log("🔍 중복 필터링 후 입찰 수:", uniqueBids.length, "원본:", msg.bidList.length);
+				console.log("🔍 필터링된 입찰 목록:", uniqueBids);
 				setBids(uniqueBids);
 			} else {
 				console.warn("⚠️ bidList가 없습니다:", msg);
@@ -99,6 +106,7 @@ const LiveParticipantView: React.FC = () => {
 			console.log("🎯 [PARTICIPANT] 입찰 결과 수신:", msg);
 			if (msg.success) {
 				console.log("✅ [PARTICIPANT] 입찰 성공");
+				console.log("🎉 입찰 성공 후 현재 시간:", new Date().toLocaleTimeString());
 				// AI 제스처 입찰 성공 시 알림
 				if (aiBidSuccessRef.current && aiBidAmountRef.current > 0) {
 					alert(`수신호 입찰 성공! 🎯\n입찰가: ${aiBidAmountRef.current.toLocaleString()}원`);
@@ -107,6 +115,7 @@ const LiveParticipantView: React.FC = () => {
 				}
 			} else {
 				console.log("❌ [PARTICIPANT] 입찰 실패:", msg.message);
+				console.log("💥 입찰 실패 후 현재 시간:", new Date().toLocaleTimeString());
 				alert("입찰에 실패했습니다: " + msg.message);
 				aiBidSuccessRef.current = false; // 실패 시 리셋
 				aiBidAmountRef.current = 0; // 실패 시 리셋
@@ -173,6 +182,10 @@ const LiveParticipantView: React.FC = () => {
 
 	const handleSubmitBid = (amount: number) => {
 		console.log("💰 입찰 전송: ", amount);
+		console.log("🔍 현재 경매 정보:", currentAuction);
+		console.log("🔍 현재 bids 상태:", bids);
+		console.log("🔍 현재 latestBidPrice:", latestBidPrice);
+		
 		if (!currentAuction) {
 			alert("경매 정보를 찾을 수 없습니다.");
 			return;
@@ -190,10 +203,14 @@ const LiveParticipantView: React.FC = () => {
 	};
 
 	const currentAuction = liveData?.auctions.find((a) => a.status === "IN_PROGRESS") || liveData?.auctions[0];
+	
 
 	const latestBidPrice = bids.length > 0 ? Math.max(...bids.map((b) => b.bidPrice)) : currentAuction?.startPrice ?? 0;
 
 	console.log("🟡 최신 입찰가 latestBidPrice:", latestBidPrice);
+	console.log("📋 bids 배열 길이:", bids.length);
+	console.log("📋 bids 배열 내용:", bids);
+	console.log("🏷️ currentAuction?.startPrice:", currentAuction?.startPrice);
 
 	// AI Gesture hooks
 	const { ready, infer } = useGestureModel("/models/best.onnx");
@@ -311,11 +328,12 @@ const LiveParticipantView: React.FC = () => {
 						console.log("🔍 currentAuction.id 확인:", currentAuction.id);
 						aiBidSuccessRef.current = true; // AI 제스처 입찰 플래그 설정
 						aiBidAmountRef.current = bidAmount; // AI 입찰 금액 저장
-						handleSubmitBid(bidAmount); // handleSubmitBid 함수 사용
-						setLastBidTime(now);
+						setAiBidAmount(bidAmount); // 모달에 표시할 금액 상태 업데이트
+						setShowAIBidModal(true); // 모달 표시
+						setLastBidTime(now); // 쿨다운 시간 업데이트
 						gestureStartTimeRef.current = 0; // 시작 시간 리셋
 						setGestureStartTime(0);
-						console.log(`✅ AI 제스처 입찰 전송 완료: ${bidAmount}원`);
+						console.log(`✅ AI 제스처 입찰 모달 표시: ${bidAmount}원`);
 					}
 				}
 			} else {
@@ -433,16 +451,24 @@ const LiveParticipantView: React.FC = () => {
 				<div>
 					<button
 						onClick={() => setShowModal(true)}
+						disabled={!currentAuction || currentAuction.status !== "IN_PROGRESS"}
 						style={{
-							backgroundColor: "#6B7280",
+							backgroundColor: !currentAuction || currentAuction.status !== "IN_PROGRESS" ? "#9CA3AF" : "#6B7280",
 							color: "white",
 							width: "100%",
 							padding: "12px",
 							borderRadius: "8px",
 							fontSize: "16px",
+							cursor: !currentAuction || currentAuction.status !== "IN_PROGRESS" ? "not-allowed" : "pointer",
 						}}
 					>
-						수동 입찰
+						{!currentAuction 
+							? "경매가 곧 시작됩니다!" 
+							: currentAuction.status === "IN_PROGRESS" 
+								? "수동 입찰" 
+								: currentAuction.status === "SCHEDULED" 
+									? "경매가 곧 시작됩니다!" 
+									: "모든 경매가 종료되었습니다"}
 					</button>
 					<button
 						onClick={leaveRoom}
@@ -494,9 +520,35 @@ const LiveParticipantView: React.FC = () => {
 					key={`modal-${latestBidPrice}`} // 중요!
 					currentPrice={latestBidPrice}
 					productName={currentAuction.product.name}
-					weight={Number(currentAuction.product.weight) * currentAuction.amount}
+					weight={Number(currentAuction.product.weight)}
+					product_amount={currentAuction.amount}
 					onClose={() => setShowModal(false)}
 					onSubmit={handleSubmitBid}
+				/>
+			)}
+
+			{showAIBidModal && aiBidAmount > 0 && currentAuction && (
+				<BidModal
+					key={`ai-bid-modal-${aiBidAmount}`}
+					currentPrice={latestBidPrice}
+					productName={currentAuction.product.name}
+					weight={Number(currentAuction.product.weight) * (currentAuction.amount || 1)}
+					product_amount={currentAuction.amount}
+					onClose={() => {
+						setShowAIBidModal(false);
+						setAiBidAmount(0);
+						aiBidSuccessRef.current = false; // 모달 닫을 때 리셋
+						aiBidAmountRef.current = 0; // 모달 닫을 때 리셋
+					}}
+					onSubmit={(amount) => {
+						handleSubmitBid(amount);
+						setShowAIBidModal(false);
+						setAiBidAmount(0);
+						aiBidSuccessRef.current = false; // 모달 닫을 때 리셋
+						aiBidAmountRef.current = 0; // 모달 닫을 때 리셋
+					}}
+					isAIBid={true}
+					aiBidAmount={aiBidAmount}
 				/>
 			)}
 		</div>
