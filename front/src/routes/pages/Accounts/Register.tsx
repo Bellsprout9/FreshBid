@@ -43,19 +43,20 @@ const Register = () => {
 		const { name, value } = e.target;
 		setForm((prev) => {
 			const newForm = { ...prev, [name]: value };
-			
+
 			// 이메일 처리
-			if (name === 'emailId' || name === 'emailDomain') {
-				newForm.email = newForm.emailId && newForm.emailDomain ? 
-					`${newForm.emailId}@${newForm.emailDomain}` : '';
+			if (name === "emailId" || name === "emailDomain") {
+				newForm.email = newForm.emailId && newForm.emailDomain ? `${newForm.emailId}@${newForm.emailDomain}` : "";
 			}
-			
+
 			// 전화번호 처리
-			if (name === 'phoneFirst' || name === 'phoneMiddle' || name === 'phoneLast') {
-				newForm.phone = newForm.phoneFirst && newForm.phoneMiddle && newForm.phoneLast ? 
-					`${newForm.phoneFirst}${newForm.phoneMiddle}${newForm.phoneLast}` : '';
+			if (name === "phoneFirst" || name === "phoneMiddle" || name === "phoneLast") {
+				newForm.phone =
+					newForm.phoneFirst && newForm.phoneMiddle && newForm.phoneLast
+						? `${newForm.phoneFirst}${newForm.phoneMiddle}${newForm.phoneLast}`
+						: "";
 			}
-			
+
 			return newForm;
 		});
 	};
@@ -67,8 +68,10 @@ const Register = () => {
 		const updatedForm = {
 			...form,
 			email: form.emailId && form.emailDomain ? `${form.emailId}@${form.emailDomain}` : form.email,
-			phone: form.phoneFirst && form.phoneMiddle && form.phoneLast ? 
-				`${form.phoneFirst}${form.phoneMiddle}${form.phoneLast}` : form.phone
+			phone:
+				form.phoneFirst && form.phoneMiddle && form.phoneLast
+					? `${form.phoneFirst}${form.phoneMiddle}${form.phoneLast}`
+					: form.phone,
 		};
 
 		const { role, id, password, nickname, email, phone, address } = updatedForm;
@@ -199,7 +202,7 @@ const Register = () => {
 								value={form.emailId}
 								onChange={handleChange}
 								required
-								placeholder="이메일 아이디"
+								placeholder="이메일"
 								className="p-2 w-full px-3 rounded-l-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
 							/>
 							<span className="p-2 text-gray-500">@</span>
@@ -230,8 +233,7 @@ const Register = () => {
 								maxLength={3}
 								placeholder="010"
 								className="p-2 w-1/4 px-3 rounded-l-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-							>
-							</input>
+							></input>
 							<span className="p-2 text-gray-500">-</span>
 							<input
 								id="phoneMiddle"
