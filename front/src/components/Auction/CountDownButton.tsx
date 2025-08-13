@@ -62,7 +62,7 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
 
   const isBeforeStart = remaining > 0
   const isWaitingToStart = status === 'scheduled' && remaining <= 0
-  const isLive = !isBeforeStart && status === 'active'
+  const isLive = (!isBeforeStart && status) || (isWaitingToStart && isHost) === 'active'
   const isEnded = status === 'closed'
 
   const buttonStyle = isLive
@@ -75,7 +75,7 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
     ? '완료'
     : isBeforeStart
     ? `경매 시작 ${formatTime(remaining)}`
-    : isWaitingToStart
+    : !isHost && isWaitingToStart
     ? '시작 대기 중'
     : '라이브 입장'
 
