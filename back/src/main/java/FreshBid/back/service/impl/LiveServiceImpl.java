@@ -154,8 +154,9 @@ public class LiveServiceImpl implements LiveService {
         log.info("Live 삭제 시작 - Live ID: {}", liveId);
 
         Live live = getLive(sellerId, liveId);
+        live.setIsDeleted(Boolean.TRUE);
 
-        liveRepository.delete(live);
+        liveRepository.save(live);
 
         log.info("Live 삭제 완료 - Live ID: {}", live.getId());
     }
@@ -177,6 +178,9 @@ public class LiveServiceImpl implements LiveService {
                 log.warn("존재하지 않는 Live - Live ID: {}", liveId);
                 return new NotFoundException("존재하지 않는 Live입니다");
             });
+        if (Boolean.TRUE.equals(live.getIsDeleted())) {
+            throw new NotFoundException("삭제된 Live입니다.");
+        }
 
         // 2. 판매자 일치 검증
         log.debug("Live 검증 시작 - Live ID: {}, 판매자 ID: {}", live.getId(), live.getSeller().getId());
