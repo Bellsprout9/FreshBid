@@ -9,7 +9,7 @@ export function usePagination(
   const {
     initialPage = 1,
     pageSize = 10,
-    maxVisiblePages = 5,
+    blockSize = 10,
     enableUrlSync = false
   } = options
 
@@ -65,33 +65,33 @@ export function usePagination(
     updatePage(totalPages)
   }, [totalPages, updatePage])
 
-  // 블록 단위 이동 (기본 10페이지, 설정 가능)
-  const currentBlock = Math.floor((currentPage - 1) / maxVisiblePages)
+  // 블록 단위 이동 (기본 10페이지)
+  const currentBlock = Math.floor((currentPage - 1) / blockSize)
   
   const goToPrevBlock = useCallback(() => {
-    const prevBlockLastPage = currentBlock * maxVisiblePages
+    const prevBlockLastPage = currentBlock * blockSize
     if (prevBlockLastPage > 0) {
       updatePage(prevBlockLastPage)
     }
-  }, [currentBlock, maxVisiblePages, updatePage])
+  }, [currentBlock, blockSize, updatePage])
 
   const goToNextBlock = useCallback(() => {
-    const nextBlockFirstPage = (currentBlock + 1) * maxVisiblePages + 1
+    const nextBlockFirstPage = (currentBlock + 1) * blockSize + 1
     if (nextBlockFirstPage <= totalPages) {
       updatePage(nextBlockFirstPage)
     }
-  }, [currentBlock, maxVisiblePages, totalPages, updatePage])
+  }, [currentBlock, blockSize, totalPages, updatePage])
 
   const hasPrevBlock = currentBlock > 0
-  const hasNextBlock = (currentBlock + 1) * maxVisiblePages + 1 <= totalPages
+  const hasNextBlock = (currentBlock + 1) * blockSize + 1 <= totalPages
 
-  const getVisiblePages = useCallback((blockSize: number = maxVisiblePages): number[] => {
-    const block = Math.floor((currentPage - 1) / blockSize)
-    const blockStart = block * blockSize + 1
-    const blockEnd = Math.min(blockStart + blockSize - 1, totalPages)
+  const getVisiblePages = useCallback((visibleBlockSize: number = blockSize): number[] => {
+    const block = Math.floor((currentPage - 1) / visibleBlockSize)
+    const blockStart = block * visibleBlockSize + 1
+    const blockEnd = Math.min(blockStart + visibleBlockSize - 1, totalPages)
 
     return Array.from({ length: blockEnd - blockStart + 1 }, (_, i) => blockStart + i)
-  }, [currentPage, totalPages, maxVisiblePages])
+  }, [currentPage, totalPages, blockSize])
 
   useEffect(() => {
     if (currentPage > totalPages && totalPages > 0) {

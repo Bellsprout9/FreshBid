@@ -2,7 +2,7 @@ export interface PaginationProps {
   currentPage: number
   totalPages: number
   onPageChange: (page: number) => void
-  maxVisiblePages?: number
+  blockSize?: number
   showFirstLast?: boolean
   showPrevNext?: boolean
   className?: string
@@ -21,7 +21,7 @@ export interface PaginationState {
 export interface PaginationOptions {
   initialPage?: number
   pageSize?: number
-  maxVisiblePages?: number
+  blockSize?: number
   enableUrlSync?: boolean
 }
 
@@ -59,5 +59,5 @@ export interface PaginationHookReturn {
   goToNextBlock: () => void
   hasPrevBlock: boolean
   hasNextBlock: boolean
-  getVisiblePages: (maxVisible?: number) => number[]
+  getVisiblePages: (blockSize?: number) => number[]
 }

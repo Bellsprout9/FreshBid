@@ -119,7 +119,7 @@ export default function CategoryLiveView() {
   const pagination = usePagination(totalElements, {
     initialPage: 1,
     pageSize: 9,
-    maxVisiblePages: 10,
+    blockSize: 10,
     enableUrlSync: viewMode === "pagination",
   });
 
@@ -394,7 +394,12 @@ export default function CategoryLiveView() {
             currentPage={pagination.currentPage}
             totalPages={pagination.totalPages}
             onPageChange={pagination.goToPage}
-            maxVisiblePages={10}
+            blockSize={10}
+            goToPrevBlock={pagination.goToPrevBlock}
+            goToNextBlock={pagination.goToNextBlock}
+            hasPrevBlock={pagination.hasPrevBlock}
+            hasNextBlock={pagination.hasNextBlock}
+            getVisiblePages={pagination.getVisiblePages}
             disabled={loading}
             className="mt-4"
           />

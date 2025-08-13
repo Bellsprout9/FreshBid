@@ -1,36 +1,52 @@
 import React from "react"
 import type { PaginationProps } from "../types/pagination"
 
+export interface PaginationPropsWithHooks extends PaginationProps {
+  goToPrevBlock?: () => void
+  goToNextBlock?: () => void
+  hasPrevBlock?: boolean
+  hasNextBlock?: boolean
+  getVisiblePages?: (blockSize?: number) => number[]
+}
+
 export default function Pagination({
   currentPage,
   totalPages,
   onPageChange,
-  maxVisiblePages = 5,
+  blockSize = 10,
   showFirstLast = true,
   showPrevNext = true,
   className = "",
-  disabled = false
-}: PaginationProps) {
+  disabled = false,
+  goToPrevBlock,
+  goToNextBlock,
+  hasPrevBlock,
+  hasNextBlock,
+  getVisiblePages
+}: PaginationPropsWithHooks) {
   if (totalPages <= 1) {
     return null
   }
 
-  const getVisiblePages = (): number[] => {
-    const currentBlock = Math.floor((currentPage - 1) / maxVisiblePages)
-    const blockStart = currentBlock * maxVisiblePages + 1
-    const blockEnd = Math.min(blockStart + maxVisiblePages - 1, totalPages)
+  // 훅에서 제공된 함수가 있으면 사용, 없으면 fallback 로직
+  const getVisiblePagesFallback = (): number[] => {
+    const currentBlock = Math.floor((currentPage - 1) / blockSize)
+    const blockStart = currentBlock * blockSize + 1
+    const blockEnd = Math.min(blockStart + blockSize - 1, totalPages)
 
     return Array.from({ length: blockEnd - blockStart + 1 }, (_, i) => blockStart + i)
   }
 
-  // 블록 이동 로직
-  const currentBlock = Math.floor((currentPage - 1) / maxVisiblePages)
-  const prevBlockLastPage = currentBlock * maxVisiblePages
-  const nextBlockFirstPage = (currentBlock + 1) * maxVisiblePages + 1
-  const hasPrevBlock = currentBlock > 0
-  const hasNextBlock = nextBlockFirstPage <= totalPages
+  // 블록 이동 fallback 로직
+  const currentBlock = Math.floor((currentPage - 1) / blockSize)
+  const prevBlockLastPage = currentBlock * blockSize
+  const nextBlockFirstPage = (currentBlock + 1) * blockSize + 1
+  const fallbackHasPrevBlock = currentBlock > 0
+  const fallbackHasNextBlock = nextBlockFirstPage <= totalPages
 
-  const visiblePages = getVisiblePages()
+  const visiblePages = getVisiblePages ? getVisiblePages(blockSize) : getVisiblePagesFallback()
+  const actualHasPrevBlock = hasPrevBlock !== undefined ? hasPrevBlock : fallbackHasPrevBlock
+  const actualHasNextBlock = hasNextBlock !== undefined ? hasNextBlock : fallbackHasNextBlock
 
   const baseButtonClass = `
     px-3 py-2 text-sm font-medium rounded-md transition-colors duration-200
@@ -54,9 +70,19 @@ export default function Pagination({
     }
   }
 
-  const handleBlockClick = (page: number) => {
-    if (!disabled && page >= 1 && page <= totalPages) {
-      onPageChange(page)
+  const handlePrevBlockClick = () => {
+    if (goToPrevBlock) {
+      goToPrevBlock()
+    } else if (!disabled && prevBlockLastPage > 0) {
+      onPageChange(prevBlockLastPage)
+    }
+  }
+
+  const handleNextBlockClick = () => {
+    if (goToNextBlock) {
+      goToNextBlock()
+    } else if (!disabled && nextBlockFirstPage <= totalPages) {
+      onPageChange(nextBlockFirstPage)
     }
   }
 
@@ -65,9 +91,9 @@ export default function Pagination({
       className={`flex items-center justify-center space-x-1 ${className}`}
       aria-label="페이지네이션"
     >
-      {showFirstLast && hasPrevBlock && (
+      {showFirstLast && actualHasPrevBlock && (
         <button
-          onClick={() => handleBlockClick(prevBlockLastPage)}
+          onClick={handlePrevBlockClick}
           disabled={disabled}
           className={`
             ${baseButtonClass} 
@@ -123,9 +149,9 @@ export default function Pagination({
         </button>
       )}
 
-      {showFirstLast && hasNextBlock && (
+      {showFirstLast && actualHasNextBlock && (
         <button
-          onClick={() => handleBlockClick(nextBlockFirstPage)}
+          onClick={handleNextBlockClick}
           disabled={disabled}
           className={`
             ${baseButtonClass} 
