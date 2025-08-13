@@ -58,7 +58,6 @@ type ApiResponse<T> = {
   };
 };
 
-type ViewMode = "loadMore" | "pagination";
 
 // function getDateISOString(date: Date) {
 //   return date.toISOString().split(".")[0];
@@ -108,23 +107,21 @@ const majorCategories = [
 export default function CategoryLiveView() {
   const [lives, setLives] = useState<LiveListItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [visibleCount, setVisibleCount] = useState(9);
   const [searchParams, setSearchParams] = useSearchParams();
 
   // 페이지네이션 관련 state
-  const [viewMode, setViewMode] = useState<ViewMode>("loadMore");
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(false);
 
   // 종료된 경매 포함 여부
   const [includeEnded, setIncludeEnded] = useState(false);
 
-  // 페이지네이션 훅 (viewMode가 pagination일 때만 사용)
+  // 페이지네이션 훅
   const pagination = usePagination(totalElements, {
     initialPage: 1,
     pageSize: 9,
     blockSize: 10,
-    enableUrlSync: viewMode === "pagination",
+    enableUrlSync: true,
   });
 
   // 페이지 이동 시 스크롤을 맨 위로 이동
@@ -132,23 +129,11 @@ export default function CategoryLiveView() {
     window.scrollTo(0, 0);
   }, []);
 
-  // 페이지네이션 모드에서 페이지 변경 시 스크롤을 맨 위로 이동
+  // 페이지 변경 시 스크롤을 맨 위로 이동
   useEffect(() => {
-    if (viewMode === "pagination") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [viewMode, pagination.currentPage]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [pagination.currentPage]);
 
-  // 뷰 모드 변경 시 페이지를 1로 초기화
-  useEffect(() => {
-    if (viewMode === "pagination" && pagination.currentPage !== 1) {
-      pagination.goToPage(1);
-    }
-    // 더보기 모드로 변경 시 visibleCount 초기화
-    if (viewMode === "loadMore") {
-      setVisibleCount(9);
-    }
-  }, [viewMode]);
 
   // URL에서 현재 선택된 카테고리 읽기
   const selectedCategory = useMemo(() => {
@@ -162,14 +147,14 @@ export default function CategoryLiveView() {
     return null;
   }, [searchParams]);
 
-  // 카테고리, 뷰모드, 페이지 변경 시 API 호출
+  // 카테고리, 페이지 변경 시 API 호출
   useEffect(() => {
     const fetchLives = async () => {
       setLoading(true);
       try {
         const params: Record<string, string | number | string[]> = {
-          page: viewMode === "pagination" ? pagination.currentPage - 1 : 0, // Spring Boot는 0부터 시작
-          size: viewMode === "pagination" ? pagination.pageSize : 30,
+          page: pagination.currentPage - 1, // Spring Boot는 0부터 시작
+          size: pagination.pageSize,
           sortBy: "endDate",
           sortDirection: "ASC",
           endDateFrom: new Date().toISOString().replace('Z', '').split('.')[0], // 현재 시간 이후 종료되는 live만 조회
@@ -221,15 +206,9 @@ export default function CategoryLiveView() {
           }),
         }));
 
-        if (viewMode === "loadMore") {
-          // 더보기 모드에서는 한번에 많은 데이터를 가져와서 클라이언트에서 필터링
-          setLives(normalized);
-          setTotalElements(normalized.length);
-        } else {
-          // 페이지네이션 모드에서는 서버 페이징 사용
-          setLives(normalized);
-          setTotalElements(response.data.data.totalElements);
-        }
+        // 서버 페이징 사용
+        setLives(normalized);
+        setTotalElements(response.data.data.totalElements);
       } catch (err) {
         console.error("❌ 라이브 불러오기 실패:", err);
         setLives([]);
@@ -242,7 +221,6 @@ export default function CategoryLiveView() {
     fetchLives();
   }, [
     selectedCategory,
-    viewMode,
     pagination.currentPage,
     pagination.pageSize,
     includeEnded,
@@ -280,20 +258,8 @@ export default function CategoryLiveView() {
 
   // 표시할 라이브 데이터
   const visibleLives = useMemo(() => {
-    if (viewMode === "loadMore") {
-      return filteredLives.slice(0, visibleCount);
-    } else {
-      // 페이지네이션 모드에서는 서버에서 페이징된 데이터를 그대로 사용
-      return filteredLives;
-    }
-  }, [filteredLives, visibleCount, viewMode]);
-
-  const hasMore =
-    viewMode === "loadMore" && visibleCount < filteredLives.length;
-
-  useEffect(() => {
-    setVisibleCount(9);
-  }, [selectedCategory, searchQuery]);
+    return filteredLives;
+  }, [filteredLives]);
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
@@ -307,33 +273,9 @@ export default function CategoryLiveView() {
         <SearchBar onSearch={setSearchQuery} />
       </div>
 
-      {/* 보기 방식 토글 및 필터 옵션 */}
-      <div className="mt-4 flex justify-between items-center">
-        <div></div> {/* 좌측 공간 */}
-        {/* 가운데: 보기 방식 토글 */}
-        <div className="bg-gray-100 rounded-lg p-1 flex">
-          <button
-            onClick={() => setViewMode("loadMore")}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              viewMode === "loadMore"
-                ? "bg-white text-blue-600 shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            더보기 방식
-          </button>
-          <button
-            onClick={() => setViewMode("pagination")}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              viewMode === "pagination"
-                ? "bg-white text-blue-600 shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            페이지 방식
-          </button>
-        </div>
-        {/* 우측: 종료된 경매 포함 체크박스 */}
+      {/* 필터 옵션 */}
+      <div className="mt-4 flex justify-end items-center">
+        {/* 종료된 경매 포함 체크박스 */}
         <div className="flex items-center space-x-2">
           <input
             type="checkbox"
@@ -396,21 +338,8 @@ export default function CategoryLiveView() {
         )}
       </div>
 
-      {/* 더보기 버튼 (더보기 모드일 때만 표시) */}
-      {viewMode === "loadMore" && hasMore && (
-        <div className="flex justify-center mt-8">
-          <button
-            onClick={() => setVisibleCount((prev) => prev + 9)}
-            disabled={loading}
-            className="px-6 py-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? "로딩 중..." : "더보기"}
-          </button>
-        </div>
-      )}
-
-      {/* 페이지네이션 (페이지네이션 모드일 때만 표시) */}
-      {viewMode === "pagination" && pagination.totalPages > 1 && (
+      {/* 페이지네이션 */}
+      {pagination.totalPages > 1 && (
         <div className="flex justify-center mt-8">
           <Pagination
             currentPage={pagination.currentPage}
