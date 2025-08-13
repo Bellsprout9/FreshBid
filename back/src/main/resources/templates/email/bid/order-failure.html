@@ -6,7 +6,7 @@
         
         <div class="auction-info">
             <h3>경매 정보</h3>
-            <p><strong>상품명:</strong> <span th:text="${auction.product.title}">상품명</span></p>
+            <p><strong>상품명:</strong> <span th:text="${auction.product.name}">상품명</span></p>
             <p><strong>경매 ID:</strong> <span th:text="${auction.id}">경매 ID</span></p>
             <p><strong>시작가:</strong> <span th:text="${#numbers.formatInteger(auction.startPrice, 0, 'COMMA')}">시작가</span>원</p>
             <p><strong>경매 종료일:</strong> <span th:text="${#temporals.format(auction.endDate, 'yyyy-MM-dd HH:mm')}">경매 종료일</span></p>
