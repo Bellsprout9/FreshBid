@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../../../api/axiosInstance";
 
@@ -92,23 +92,6 @@ const ProductCreate = () => {
       window.alert("소분류를 선택해주세요.")
       return
     }
-    
-    // TODO: API 호출로 상품 등록
-    console.log("제출된 상품 정보:", formData);
-    axiosInstance.post("/auction/product", formData)
-    .then((res) => {
-      if (res.status === 201) {
-        window.alert('상품 등록 성공!')
-        // 등록 성공 후 마이페이지로 리다이렉트
-        navigate("/mypage");
-      } else {
-        console.log(res)
-      }
-    })
-    .catch((error) => {
-      console.log(error)
-    })
-    
 
 		// TODO: API 호출로 상품 등록
 		console.log("제출된 상품 정보:", formData);

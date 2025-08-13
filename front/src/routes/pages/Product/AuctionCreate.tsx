@@ -131,72 +131,9 @@ const AuctionCreate = () => {
 		);
 	};
 
-  // 폼 제출
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // 선택된 상품만 필터링
-    const selectedProducts = auctionProducts.filter(product => product.selected);
-    
-    if (selectedProducts.length === 0) {
-      alert("경매에 포함할 상품을 최소 1개 이상 선택해주세요.");
-      return;
-    }
-    
-    if (!startDate || !endDate) {
-      alert("경매 시작 시간과 종료 시간을 모두 입력해주세요.");
-      return;
-    }
-    
-    // 시작 시간이 현재 시간보다 이후인지 확인
-    const now = new Date();
-    const startDateTime = new Date(startDate);
-    const endDateTime = new Date(endDate);
-    
-    if (startDateTime < now) {
-      console.log(now)
-      console.log(startDateTime)
-      alert("경매 시작 시간은 현재 시간 이후로 설정해야 합니다.");
-      return;
-    }
-    
-    if (endDateTime <= startDateTime) {
-      alert("경매 종료 시간은 시작 시간 이후로 설정해야 합니다.");
-      return;
-    }
-    
-    // 경매 생성 데이터
-    const auctionData = {
-      title,
-      startDate,
-      endDate,
-      auctions: selectedProducts.map(product => ({
-        productId: product.productId,
-        amount: product.amount,
-        startPrice: product.startPrice
-      }))
-    };
-    
-    console.log("경매 생성 데이터:", auctionData);
-    
-    // TODO: 경매 생성 API 호출
-    axiosInstance.post("/auction/live", auctionData)
-    .then((res) => {
-      if (res.status === 201) {
-        window.alert('라이브 등록 성공!')
-        // 등록 성공 후 마이페이지로 리다이렉트
-        navigate("/mypage");
-      } else {
-        window.alert('에러 발생')
-        console.log(res.headers)
-      }
-    })
-    .catch((error) => {
-      window.alert('에러 발생')
-      console.log(error)
-    })
-  };
 
+	// 상품 시작가 변경
+	const handleStartPriceChange = (productId: number, price: number) => {
 		setAuctionProducts((prevProducts) =>
 			prevProducts.map((product) => (product.productId === productId ? { ...product, startPrice: price } : product))
 		);
@@ -209,109 +146,6 @@ const AuctionCreate = () => {
 		// 선택된 상품만 필터링
 		const selectedProducts = auctionProducts.filter((product) => product.selected);
 
-          {/* 상품 선택 */}
-          <div className="bg-gray-50 p-6 rounded-lg">
-            <h2 className="text-xl font-medium mb-4">판매할 상품 선택</h2>
-            
-            {products.length === 0 ? (
-              <div className="text-center py-8 bg-white rounded-lg border border-gray-200">
-                <p className="text-gray-500">등록된 상품이 없습니다.</p>
-                <button
-                  type="button"
-                  onClick={() => navigate("/product/create")}
-                  className="mt-3 px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition"
-                >
-                  상품 등록하기
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {products.map((product) => {
-                  const auctionProduct = auctionProducts.find(
-                    (ap) => ap.productId === product.id
-                  );
-                  
-                  if (!auctionProduct) return null;
-                  
-                  return (
-                    <div 
-                      key={product.id} 
-                      className={`mb-4 ${auctionProduct.selected ? "ring-2 ring-blue-500" : ""}`}
-                    >
-                      <div className="relative">
-                        <div className="absolute top-4 right-4 z-10">
-                          <input
-                            type="checkbox"
-                            id={`product-${product.id}`}
-                            checked={auctionProduct.selected}
-                            // onClick={() => handleProductSelection(product.id)}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              handleProductSelection(product.id);
-                            }}
-                            className="h-5 w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                          />
-                        </div>
-                        
-                        <AuctionCard 
-                          name={product.name}
-                          description={`규격: ${product.weight.split('.')[0]} (kg) | ${product.description || ""}`}
-                          auctionDate="경매 예정"
-                          category={`원산지: ${product.origin}`}
-                          badges={[]}
-                        />
-                      </div>
-                      
-                      {auctionProduct.selected && (
-                        <div className="mt-4 p-4 bg-gray-50 rounded-lg grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div>
-                            <label 
-                              htmlFor={`quantity-${product.id}`}
-                              className="block text-sm font-medium text-gray-700 mb-1"
-                            >
-                              수량 <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                              type="number"
-                              id={`quantity-${product.id}`}
-                              value={auctionProduct.amount}
-                              onChange={(e) => handleQuantityChange(
-                                product.id, 
-                                parseInt(e.target.value, 10)
-                              )}
-                              min="1"
-                              required
-                              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                          </div>
-                          <div>
-                            <label 
-                              htmlFor={`price-${product.id}`}
-                              className="block text-sm font-medium text-gray-700 mb-1"
-                            >
-                              입찰 시작가 (원) <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                              type="number"
-                              id={`price-${product.id}`}
-                              value={auctionProduct.startPrice}
-                              onChange={(e) => handleStartPriceChange(
-                                product.id, 
-                                parseInt(e.target.value, 10)
-                              )}
-                              min="0"
-                              required
-                              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
 
 		if (!startDate || !endDate) {
 			alert("경매 시작 시간과 종료 시간을 모두 입력해주세요.");
@@ -332,6 +166,11 @@ const AuctionCreate = () => {
 
 		if (endDateTime <= startDateTime) {
 			alert("경매 종료 시간은 시작 시간 이후로 설정해야 합니다.");
+			return;
+		}
+
+		if (selectedProducts.length === 0) {
+			alert("최소 1개 이상의 상품을 등록해 주세요.")
 			return;
 		}
 
@@ -356,7 +195,7 @@ const AuctionCreate = () => {
 				if (res.status === 201) {
 					window.alert("라이브 등록 성공!");
 					// 등록 성공 후 마이페이지로 리다이렉트
-					// navigate("/mypage");
+					navigate("/mypage");
 				} else {
 					window.alert("에러 발생");
 					console.log(res.headers);
@@ -451,7 +290,7 @@ const AuctionCreate = () => {
 									return (
 										<div key={product.id} className={`mb-4 ${auctionProduct.selected ? "ring-2 ring-blue-500" : ""}`}>
 											<div className="relative">
-												<div className="absolute top-4 left-4 z-10">
+												<div className="absolute top-4 right-4 z-10">
 													<input
 														type="checkbox"
 														id={`product-${product.id}`}
@@ -532,7 +371,6 @@ const AuctionCreate = () => {
 						<button
 							type="submit"
 							className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
-							disabled={products.length === 0}
 						>
 							라이브 생성하기
 						</button>
