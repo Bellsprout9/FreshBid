@@ -31,7 +31,7 @@ type LiveProps = {
 
 export default function LiveCard({ live }: LiveProps) {
   const navigate = useNavigate()
-  const { isLoggedIn } = useUserStore()
+  const { isLoggedIn, role } = useUserStore()
   const [isBookmarked, setIsBookmarked] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   
@@ -124,7 +124,7 @@ export default function LiveCard({ live }: LiveProps) {
       onClick={handleCardClick}
     >
       {/* 찜 버튼 - 우측 상단 */}
-      <div className="absolute top-2 right-2 z-10">
+      {role != "ROLE_SELLER" && <div className="absolute top-2 right-2 z-10">
         <button
           onClick={handleBookmarkClick}
           disabled={isLoading}
@@ -154,7 +154,7 @@ export default function LiveCard({ live }: LiveProps) {
             </svg>
           )}
         </button>
-      </div>
+      </div>}
 
       <div className="w-full h-40 bg-gray-100">
         <img
