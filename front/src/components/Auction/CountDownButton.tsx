@@ -1,18 +1,18 @@
-// components/Auction/CountDownButton.tsx
 import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
 import { useUserStore } from '../../stores/useUserStore'
+import axiosInstance from '../../api/axiosInstance'
 
 type CounterProps = {
   auctionDate: string
   status: 'scheduled' | 'active' | 'closed'
   auctionId: number
-  sellerId: number
 }
 
-export default function CountDownButton({ auctionDate, status, auctionId, sellerId }: CounterProps) {
+export default function CountDownButton({ auctionDate, status, auctionId }: CounterProps) {
   const [remaining, setRemaining] = useState<number>(dayjs(auctionDate).diff(dayjs(), 'second'))
   const { isLoggedIn } = useUserStore()
+  const [isHost, setIsHost] = useState<boolean | null>(null)
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -21,6 +21,28 @@ export default function CountDownButton({ auctionDate, status, auctionId, seller
 
     return () => clearInterval(interval)
   }, [auctionDate])
+
+  // 현재 로그인한 유저 정보 가져오기
+  useEffect(() => {
+    const checkOwnership = async () => {
+      if (!isLoggedIn) {
+        return
+      }
+
+      try {
+        // ownership API 호출하여 host 여부 확인
+        const response = await axiosInstance.get(`/auction/live/${auctionId}/ownership`)
+        const isOwner = response.data.data
+        setIsHost(isOwner)
+      } catch (error: unknown) {
+        console.error('❌ CountDownButton - 소유권 확인 실패:', error)
+        // 에러 시 기본값으로 participant 처리
+        setIsHost(false)
+      }
+    }
+
+    checkOwnership()
+  }, [isLoggedIn, auctionId])
 
   const formatTime = (sec: number) => {
     if (sec <= 0) return '00:00:00'
@@ -56,10 +78,9 @@ export default function CountDownButton({ auctionDate, status, auctionId, seller
     ? '시작 대기 중'
     : '라이브 입장'
 
-  // 🔐 하드코딩된 사용자 ID
-  const userId = 301
-
-  const targetUrl = `/webrtc/${auctionId}?type=${userId === sellerId ? 'host' : 'participant'}`
+  // host 여부가 아직 로딩 중이면 기본값 사용
+  const finalIsHost = isHost ?? false
+  const targetUrl = `/webrtc/${auctionId}?type=${finalIsHost ? 'host' : 'participant'}`
 
   const handleClick = (e: React.MouseEvent) => {
     if (!isLive) {

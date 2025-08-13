@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AuthInput from "../../../components/AuthInput";
 import axiosInstance from "../../../api/axiosInstance";
 
@@ -49,17 +49,12 @@ const Login = () => {
 	};
 
 	return (
-		<div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-gray-100 px-4">
-			<div className="w-full max-w-md bg-white/90 backdrop-blur rounded-2xl shadow-lg border border-gray-100 p-8">
-				{/* 헤더 */}
-				<div className="text-center mb-6">
-					<h1 className="text-2xl font-bold text-gray-900 my-5">로그인</h1>
-					<p className="text-gray-500 text-sm mt-1">FreshBid에 오신 것을 환영합니다</p>
-				</div>
+		<div className="flex min-h-screen items-center justify-center bg-gray-100">
+			<div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-md">
+				<h2 className="text-2xl font-bold text-center mb-6">로그인</h2>
 
-				{/* 구분선 */}
-				<div className="relative mb-6">
-					<div className="w-full h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
+				<div className="relative mb-4">
+					<div className="w-full border-t border-gray-300" />
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-5">

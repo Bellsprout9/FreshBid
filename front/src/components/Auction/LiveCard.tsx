@@ -116,6 +116,18 @@ export default function LiveCard({ live }: LiveProps) {
     ? "closed"
     : "active";
 
+  const statusLabel = {
+    scheduled: "예정",
+    active: "진행중",
+    closed: "완료",
+  }[liveStatus];
+
+  const statusColor = {
+    scheduled: "bg-gray-400",
+    active: "bg-red-500",
+    closed: "bg-green-500",
+  }[liveStatus];
+
   return (
     <div
       className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden w-full max-w-xs mx-auto cursor-pointer relative"
@@ -210,7 +222,7 @@ export default function LiveCard({ live }: LiveProps) {
             auctionDate={live.startDate}
             status={liveStatus}
             auctionId={live.id}
-            sellerId={live.seller.sellerId} // 👈 전달
+            sellerId={live.seller.sellerId}
           />
         </div>
       </div>

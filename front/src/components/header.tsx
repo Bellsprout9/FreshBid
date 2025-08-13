@@ -21,6 +21,7 @@ export default function Header() {
 	const accessToken = useUserStore((s) => s.accessToken);
 	const isLoggedIn = useUserStore((s) => s.isLoggedIn);
 	const Logout = useUserStore((s) => s.logout);
+	const hasProfile = typeof profileImageUrl === "string" && profileImageUrl.trim().length > 0;
 
 	const [dropDownOpen, setDropDownOpen] = useState(false);
 	const toggleDropDown = () => setDropDownOpen((prev) => !prev);
@@ -93,8 +94,7 @@ export default function Header() {
 											className="flex items-center gap-2 focus:outline-none hover:bg-gray-100 p-2 rounded-md cursor-pointer"
 										>
 											<img
-												// eslint-disable-next-line no-constant-binary-expression
-												src={`data:image/jpeg;base64,${profileImageUrl}` || "/default-profile.png"}
+												src={hasProfile ? `data:image/jpeg;base64,${profileImageUrl}` : "/default-profile.png"}
 												alt="프로필"
 												className="w-8 h-8 rounded-full object-cover"
 											/>
