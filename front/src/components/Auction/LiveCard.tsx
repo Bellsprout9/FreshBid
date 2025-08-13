@@ -16,6 +16,7 @@ type LiveProps = {
     startDate: string;
     endDate: string;
     liveStatus?: string;
+    reprImgSrc: string | null
     seller: {
       sellerId: number;
       nickname: string;
@@ -29,12 +30,12 @@ type LiveProps = {
 };
 
 export default function LiveCard({ live }: LiveProps) {
-  const navigate = useNavigate();
-  const { isLoggedIn } = useUserStore();
-  const [isBookmarked, setIsBookmarked] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const thumb = live.auctions?.[0]?.product.imageUrl ?? "/default.jpg";
+  const navigate = useNavigate()
+  const { isLoggedIn } = useUserStore()
+  const [isBookmarked, setIsBookmarked] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  
+  const thumb = live.reprImgSrc ?? "/default.jpg"
 
   // 컴포넌트 마운트 시 찜 상태 확인
   useEffect(() => {
@@ -169,12 +170,13 @@ export default function LiveCard({ live }: LiveProps) {
       <div className="p-4 space-y-2">
         <div className="flex justify-between items-center">
           <div className="flex items-center space-x-2">
-            <span
+            {live.seller && (
+              <span
               onClick={handleSellerClick}
               className="px-2 py-0.5 text-xs font-medium bg-green-100 text-gray-800 rounded-full hover:bg-green-500 hover:text-white cursor-pointer transition"
             >
-              {live.seller.nickname}
-            </span>
+              {live.seller?.nickname}
+            </span>)}
             <LiveStatusBadge
               liveStatus={live.liveStatus}
               startDate={live.startDate}
@@ -211,7 +213,7 @@ export default function LiveCard({ live }: LiveProps) {
             auctionDate={live.startDate}
             status={liveStatus}
             auctionId={live.id}
-            sellerId={live.seller.sellerId}
+            sellerId={live.seller?.sellerId} // 👈 전달
           />
         </div>
       </div>

@@ -105,12 +105,12 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
         );
     }
 
-    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Pageable pageable) {
+    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Integer category, Pageable pageable) {
         List<Product> products = queryFactory
                 .selectFrom(product)
                 .join(product.category, productCategory).fetchJoin()
                 .join(product.user, user).fetchJoin()
-                .where(product.user.id.eq(sellerId))
+                .where(filterCategory(sellerId, category))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
@@ -121,9 +121,20 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
         Long count = queryFactory
                 .select(product.countDistinct())
                 .from(product)
-                .where(product.user.id.eq(sellerId))
+                .where(filterCategory(sellerId, category))
                 .fetchOne();
 
         return new PageImpl<>(productsDto, pageable, count);
+    }
+
+    private BooleanBuilder filterCategory(Long sellerId, Integer category) {
+        BooleanBuilder builder = new BooleanBuilder();
+        builder.and(product.deleted.eq(false));
+        builder.and(product.user.id.eq(sellerId));
+        if(category != null) {
+            builder.and(product.category.id.eq(category)
+                    .or(product.category.superCategory.id.eq(category)));
+        }
+        return builder;
     }
 }
