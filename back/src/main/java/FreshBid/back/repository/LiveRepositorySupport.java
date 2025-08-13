@@ -3,6 +3,7 @@ package FreshBid.back.repository;
 import static FreshBid.back.entity.QAuction.auction;
 import static FreshBid.back.entity.QLive.live;
 import static FreshBid.back.entity.QProduct.product;
+import static FreshBid.back.entity.QProductCategory.productCategory;
 import static FreshBid.back.entity.QUser.user;
 
 import FreshBid.back.dto.live.*;
@@ -13,7 +14,6 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -58,9 +58,10 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         JPAQuery<Live> query = queryFactory
                 .selectFrom(live)
                 .distinct()
-                .leftJoin(live.auctions, auction)
-                .leftJoin(auction.product, product)
-                .leftJoin(product.user, user)
+                .leftJoin(live.auctions, auction).fetchJoin()
+                .leftJoin(auction.product, product).fetchJoin()
+                .leftJoin(product.user, user).fetchJoin()
+                .leftJoin(product.category, productCategory).fetchJoin()
                 .where(whereClause)
                 .orderBy(orderSpecifier);
 
@@ -95,14 +96,16 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                         live.id,live.title,live.startDate,live.endDate, live.status
                         ))
                 .from(live)
-                .where(filterLiveStatus(filterRequest.getStatus())
+                .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
                 .fetch();
 
         Long count = queryFactory
                 .select(live.countDistinct())
                 .from(live)
-                .where(filterLiveStatus(filterRequest.getStatus())
+                .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
                 .fetchOne();
 
@@ -110,18 +113,14 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         return new PageImpl<>(lives, pageable, count);
     }
 
-    private BooleanBuilder filterLiveStatus(Live.LiveStatus status) {
+    private BooleanBuilder filterLive(SellerLiveFilterRequestDto filterRequest) {
         BooleanBuilder builder = new BooleanBuilder();
-        if(status == null) return builder;
-        LocalDateTime now = LocalDateTime.now();
-
-        if(status == Live.LiveStatus.SCHEDULED) {
-            builder.and(live.startDate.after(now));
-        } else if(status == Live.LiveStatus.ENDED) {
-            builder.and(live.endDate.before(now));
-        } else {
-            builder.and(live.startDate.before(now))
-                    .and(live.endDate.after(now));
+        if(filterRequest.getStatus() != null) {
+            builder.and(live.status.eq(filterRequest.getStatus()));
+        }
+        //제목 필터 추가
+        if(filterRequest.getTitle() != null) {
+            builder.and(live.title.contains(filterRequest.getTitle()));
         }
         return builder;
     }
@@ -171,9 +170,23 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             builder.and(live.endDate.loe(searchRequest.getEndDateTo()));
         }
 
-        // 라이브 상태 필터
-        if (searchRequest.getStatus() != null) {
-            builder.and(live.status.eq(searchRequest.getStatus()));
+        // 라이브 상태 필터 (여러개 가능)
+        if (searchRequest.getStatuses() != null && !searchRequest.getStatuses().isEmpty()) {
+            builder.and(live.status.in(searchRequest.getStatuses()));
+        }
+
+        // 라이브 제목 검색 (개별)
+        if (StringUtils.hasText(searchRequest.getTitle())) {
+            builder.and(live.title.containsIgnoreCase(searchRequest.getTitle()));
+        }
+
+        // 통합 OR 검색 (제목, 상품명, 판매자명)
+        if (StringUtils.hasText(searchRequest.getSearchQuery())) {
+            BooleanBuilder orBuilder = new BooleanBuilder();
+            orBuilder.or(live.title.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(auction.product.name.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(live.seller.nickname.containsIgnoreCase(searchRequest.getSearchQuery()));
+            builder.and(orBuilder);
         }
 
         return builder;

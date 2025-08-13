@@ -9,6 +9,9 @@ import lombok.Getter;
 @Schema(description = "마이페이지 응답 DTO")
 public class UserInfoDto {
 
+    @Schema(description = "사용자 아이디(pk)", example = "1")
+    private Long id;
+
     @Schema(description = "아이디", example = "ssafy")
     private String username;
 

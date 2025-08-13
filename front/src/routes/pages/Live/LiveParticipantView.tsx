@@ -181,6 +181,11 @@ const LiveParticipantView: React.FC = () => {
       } else if (msg.type === "freshNessResult") {
         console.log("🍃 [PARTICIPANT] 신선도 결과 수신:", msg);
         setFreshNess(msg.message);
+      } else if (msg.type === "leaveParticipant") {
+        console.log("🚪 [PARTICIPANT] 라이브 종료 알림 수신");
+        alert("라이브가 종료되었습니다!");
+        navigate("/");
+        window.scrollTo(0, 0);
       } else {
         console.log("📝 [PARTICIPANT] 기타 메시지:", msg.type);
       }
@@ -764,9 +769,7 @@ const LiveParticipantView: React.FC = () => {
               backgroundColor:
                 !currentAuction || currentAuction.status !== "IN_PROGRESS"
                   ? "#9CA3AF"
-                  : currentAuction.status === "IN_PROGRESS"
-                  ? "#22C55E"
-                  : "#6B7280",
+                  : "#22C55E",
               color: "white",
               width: "100%",
               padding: "16px",
@@ -783,16 +786,14 @@ const LiveParticipantView: React.FC = () => {
                 currentAuction && currentAuction.status === "IN_PROGRESS"
                   ? "0 4px 12px rgba(34, 197, 94, 0.3)"
                   : "0 4px 12px rgba(0, 0, 0, 0.15)",
+              opacity:
+                !currentAuction || currentAuction.status !== "IN_PROGRESS"
+                  ? 0.6
+                  : 1,
             }}
-          >
-            {!currentAuction
-              ? "경매가 곧 시작됩니다!"
-              : currentAuction.status === "IN_PROGRESS"
-              ? "수동 입찰"
-              : currentAuction.status === "SCHEDULED"
-              ? "경매가 곧 시작됩니다!"
-              : "모든 경매가 종료되었습니다"}
-          </button>
+                     >
+             수동 입찰
+           </button>
           <button
             onClick={leaveRoom}
             style={{
@@ -860,6 +861,8 @@ const LiveParticipantView: React.FC = () => {
                 borderRadius: "12px",
                 backgroundColor: "#000",
                 boxShadow: "0 4px 12px rgba(59, 130, 246, 0.2)",
+                objectFit: "cover",
+                objectPosition: "center",
               }}
               onLoadedMetadata={() =>
                 console.log("✅ 로컬 비디오 메타데이터 로드됨")

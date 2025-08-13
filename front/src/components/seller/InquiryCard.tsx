@@ -1,72 +1,98 @@
-import { FaLock } from "react-icons/fa"
-import { Link } from "react-router-dom"
+import { FaReply } from "react-icons/fa";
+import { useState } from "react";
+import { useUserStore } from "../../stores/useUserStore";
+import dayjs from "dayjs";
+type InquiryData = {
+	id: number;
+	writer: WriterInfo;
+	content?: string;
+	parentId: number;
+	createdAt: Date;
+	replies: InquiryData[];
+};
 
-type InquiryCardProps = {
-  no: number
-  title: string
-  content: string
-  writer_id: number
-  writer_nickname: string
-  date: string
-  isPrivate?: boolean
-  hasReply?: boolean
-  replyContent?: string
-  replyAuthor?: string
-  replyDate?: string
+type WriterInfo = {
+	id: number
+	username: string
+	nickname: string
 }
 
-export default function InquiryCard({
-  no,
-  title,
-  content,
-  writer_id,
-  writer_nickname,
-  date,
-  isPrivate = false,
-  hasReply = false,
-  replyContent,
-  replyAuthor,
-  replyDate,
-}: InquiryCardProps) {
+type InquiryCardProps = {
+  isOwner: boolean;
+  inquiry: InquiryData;
+  onReplySubmit: (parentId: number, content: string) => void;
+}
+
+export default function InquiryCard({isOwner, inquiry, onReplySubmit}: InquiryCardProps) {
+  const [showReplyForm, setShowReplyForm] = useState<boolean>(false);
+  const [replyContent, setReplyContent] = useState<string>("");
+
+  const handleReplySubmit = () => {
+    if (!replyContent.trim()) return;
+    if (onReplySubmit) {
+      onReplySubmit(inquiry.id, replyContent);
+    }
+    setReplyContent("");
+    setShowReplyForm(false);
+  };
   return (
     <div className="space-y-2">
-      {/* 질문 행 */}
-      <div className="grid grid-cols-4 items-center text-sm py-2 border-b">
-        <div className="text-center">{no}</div>
-        <div className="col-span-2 flex items-center space-x-1">
-          <Link
-            to={`/inquiry/detail/${no}`}
-            state={{
-              title,
-              writer_nickname,
-              writer_id,
-              date,
-              isPrivate,
-              hasReply,
-              replyContent,
-              replyAuthor,
-              replyDate,
-              content,
-            }}
-            className="text-gray-800 hover:underline"
-          >
-            {title}
-          </Link>
-          {isPrivate && <FaLock className="text-gray-400 text-xs" />}
-        </div>
-        <div className="text-center text-gray-700">{writer_nickname}</div>
-        <div className="text-center text-gray-500">{date}</div>
+      <div className="bg-gray-50 border-l-4 border-gray-300 p-4 rounded text-sm text-gray-800 relative">
+        <p className="font-semibold mb-1 flex items-center justify-between">
+          <span>
+            {inquiry.writer.nickname}
+            <span className="ml-2 text-xs text-gray-500">
+              {dayjs(inquiry.createdAt).format("YYYY.MM.DD HH:mm")}
+            </span>
+          </span>
+          {/* 답글 버튼 : 판매자 본인만 작성 가능*/}
+          {isOwner && (
+            <button
+              onClick={() => setShowReplyForm((prev) => !prev)}
+              className="flex items-center gap-1 text-gray-500 hover:text-gray-700 text-xs"
+            >
+              <FaReply className="text-sm" />
+              답글
+            </button>)}
+        </p>
+        <p>{inquiry.content}</p>
       </div>
-
-      {/* 답변이 있을 경우 */}
-      {hasReply && (
-        <div className="ml-16 bg-orange-50 border-l-4 border-orange-300 p-3 rounded text-sm text-gray-700">
-          <p className="font-semibold text-orange-800 mb-1">
-            {replyAuthor}{" "}
-            <span className="text-xs text-gray-500">({replyDate})</span>
-          </p>
-          <p>{replyContent}</p>
+      {/* 답글 입력 폼 */}
+      {showReplyForm && (
+        <div className="ml-8 border border-gray-200 rounded p-3 bg-white">
+          <textarea
+            value={replyContent}
+            onChange={(e) => setReplyContent(e.target.value)}
+            rows={3}
+            className="w-full border border-gray-300 rounded p-2 text-sm focus:outline-none focus:border-orange-400"
+            placeholder="답변 내용을 입력하세요..."
+          />
+          <div className="mt-2 flex justify-end gap-2">
+            <button
+              onClick={() => setShowReplyForm(false)}
+              className="px-3 py-1 text-xs rounded bg-gray-200 hover:bg-gray-300"
+            >
+              취소
+            </button>
+            <button onClick={handleReplySubmit}
+              className="px-3 py-1 text-xs rounded bg-orange-500 text-white hover:bg-orange-600"
+            >
+              등록
+            </button>
+          </div>
         </div>
+      )}
+      {/* 답변이 있을 경우 */}
+      {inquiry.replies.length > 0 && (
+        inquiry.replies.map((reply) => (
+          <div className="ml-8 bg-orange-50 border-l-4 border-orange-300 p-4 rounded text-sm text-gray-700">
+            <p className="font-semibold text-orange-800 mb-1">
+              {reply.writer.nickname}{" "}
+              <span className="ml-2 text-xs text-gray-500">{dayjs(reply.createdAt).format("YYYY.MM.DD HH:mm")}</span>
+            </p>
+            <p>{reply.content}</p>
+          </div>
+        ))
       )}
     </div>
   )

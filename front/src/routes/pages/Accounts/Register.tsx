@@ -12,7 +12,12 @@ interface RegisterForm {
 	password: string;
 	nickname: string;
 	email: string;
+	emailId: string;
+	emailDomain: string;
 	phone: string;
+	phoneFirst: string;
+	phoneMiddle: string;
+	phoneLast: string;
 	address: string;
 }
 
@@ -23,22 +28,54 @@ const Register = () => {
 		password: "",
 		nickname: "",
 		email: "",
+		emailId: "",
+		emailDomain: "",
 		phone: "",
+		phoneFirst: "",
+		phoneMiddle: "",
+		phoneLast: "",
 		address: "",
 	});
 
 	const [error, setError] = useState("");
 	const navigate = useNavigate();
 
-	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+	const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
 		const { name, value } = e.target;
-		setForm((prev) => ({ ...prev, [name]: value }));
+		setForm((prev) => {
+			const newForm = { ...prev, [name]: value };
+
+			// 이메일 처리
+			if (name === "emailId" || name === "emailDomain") {
+				newForm.email = newForm.emailId && newForm.emailDomain ? `${newForm.emailId}@${newForm.emailDomain}` : "";
+			}
+
+			// 전화번호 처리
+			if (name === "phoneFirst" || name === "phoneMiddle" || name === "phoneLast") {
+				newForm.phone =
+					newForm.phoneFirst && newForm.phoneMiddle && newForm.phoneLast
+						? `${newForm.phoneFirst}${newForm.phoneMiddle}${newForm.phoneLast}`
+						: "";
+			}
+
+			return newForm;
+		});
 	};
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 
-		const { role, id, password, nickname, email, phone, address } = form;
+		// 이메일과 전화번호 데이터 통합
+		const updatedForm = {
+			...form,
+			email: form.emailId && form.emailDomain ? `${form.emailId}@${form.emailDomain}` : form.email,
+			phone:
+				form.phoneFirst && form.phoneMiddle && form.phoneLast
+					? `${form.phoneFirst}${form.phoneMiddle}${form.phoneLast}`
+					: form.phone,
+		};
+
+		const { role, id, password, nickname, email, phone, address } = updatedForm;
 		if (!role || !id || !password || !nickname || !email || !phone) {
 			setError("필수 항목을 입력해주세요.");
 			return;
@@ -50,9 +87,9 @@ const Register = () => {
 			return;
 		}
 
-		const emailRegEx = /^[A-Za-z0-9]([-_.]?[A-Za-z0-9])*@[A-Za-z0-9]([-_.]?[A-Za-z0-9])*\.[A-Za-z]{2,3}$/;
-		if (email.match(emailRegEx) === null) {
-			setError("형식에 맞는 이메일 주소로 작성해 주세요.");
+		const phoneRegEx = /^[0-9]+$/;
+		if (phone.match(phoneRegEx) === null) {
+			setError("전화번호는 숫자만 입력 가능합니다.");
 			return;
 		}
 
@@ -161,26 +198,80 @@ const Register = () => {
 						label="닉네임"
 						name="nickname"
 						value={form.nickname}
-						placeholder="비밀번호를 입력해주세요"
+						placeholder="닉네임을 입력해주세요"
 						onChange={handleChange}
 						required
 					/>
-					<AuthInput
-						label="이메일"
-						name="email"
-						value={form.email}
-						placeholder="이메일을 입력해주세요"
-						onChange={handleChange}
-						required
-					/>
-					<AuthInput
-						label="전화번호"
-						name="phone"
-						value={form.phone}
-						placeholder="전화번호를 입력해주세요"
-						onChange={handleChange}
-						required
-					/>
+					<div>
+						<label htmlFor="email" className="block text-sm font-medium text-gray-700">
+							이메일<span className="text-red-500"> *</span>
+						</label>
+						<div className="mt-1 flex items-center">
+							<input
+								id="emailId"
+								name="emailId"
+								type="text"
+								value={form.emailId}
+								onChange={handleChange}
+								required
+								placeholder="이메일"
+								className="p-2 w-full px-3 rounded-l-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+							/>
+							<span className="p-2 text-gray-500">@</span>
+							<input
+								id="emailDomain"
+								name="emailDomain"
+								type="text"
+								value={form.emailDomain}
+								onChange={handleChange}
+								required
+								placeholder="example.com"
+								className="p-2 w-full px-3 rounded-r-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+							/>
+						</div>
+					</div>
+					<div>
+						<label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+							전화번호<span className="text-red-500"> *</span>
+						</label>
+						<div className="mt-1 flex items-center">
+							<input
+								id="phoneFirst"
+								name="phoneFirst"
+								type="text"
+								value={form.phoneFirst}
+								onChange={handleChange}
+								required
+								maxLength={3}
+								placeholder="010"
+								className="p-2 w-1/4 px-3 rounded-l-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+							></input>
+							<span className="p-2 text-gray-500">-</span>
+							<input
+								id="phoneMiddle"
+								name="phoneMiddle"
+								type="text"
+								value={form.phoneMiddle}
+								onChange={handleChange}
+								required
+								maxLength={4}
+								placeholder="1234"
+								className="p-2 w-1/3 px-3 border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+							/>
+							<span className="p-2 text-gray-500">-</span>
+							<input
+								id="phoneLast"
+								name="phoneLast"
+								type="text"
+								value={form.phoneLast}
+								onChange={handleChange}
+								required
+								maxLength={4}
+								placeholder="5678"
+								className="p-2 w-1/3 px-3 rounded-r-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+							/>
+						</div>
+					</div>
 					<AuthInput
 						label="주소"
 						name="address"

@@ -82,8 +82,7 @@ public class SellerQnaRepositorySupport {
                         Projections.fields(QnaResponseDto.WriterInfoDto.class,
                                 sellerQna.writer.id,
                                 sellerQna.writer.username,
-                                sellerQna.writer.nickname,
-                                sellerQna.writer.profileImage
+                                sellerQna.writer.nickname
                         ).as("writer"),
                         sellerQna.content,
                         sellerQna.createdAt
@@ -115,8 +114,7 @@ public class SellerQnaRepositorySupport {
                         Projections.fields(QnaResponseDto.WriterInfoDto.class,
                                 sellerQna.writer.id,
                                 sellerQna.writer.username,
-                                sellerQna.writer.nickname,
-                                sellerQna.writer.profileImage
+                                sellerQna.writer.nickname
                         ).as("writer"),
                         sellerQna.content,
                         sellerQna.superQna.id.as("parentId"),

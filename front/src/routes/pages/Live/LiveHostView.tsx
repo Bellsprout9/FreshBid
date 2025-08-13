@@ -777,6 +777,8 @@ const LiveHostView: React.FC = () => {
                 border: "2px solid #3b82f6",
                 borderRadius: "12px",
                 boxShadow: "0 4px 12px rgba(59, 130, 246, 0.2)",
+                objectFit: "cover",
+                objectPosition: "center",
               }}
               onLoadedMetadata={() =>
                 console.log("✅ 호스트 원격 비디오 메타데이터 로드됨")
