@@ -36,6 +36,7 @@ public class UserControllerImpl implements UserController {
         String imageUrl = fileStorageService.getUrl(user.getProfileImage());
 
         UserInfoDto userInfo = UserInfoDto.builder()
+            .id(user.getId())
             .username(user.getUsername())
             .nickname(user.getNickname())
             .phoneNumber(user.getPhoneNumber())

@@ -27,13 +27,15 @@ type AuctionInLive = {
     name: string
   }
 }
+type LiveStatus = "SCHEDULED" | "IN_PROGRESS" | "ENDED";
 
 type LiveListItem = {
   id: number
   title: string
   startDate: string
   endDate: string
-  liveStatus?: string  // 백엔드에서 받는 status 필드 추가
+  reprImgSrc: string | null
+  liveStatus: LiveStatus
   seller: {
     sellerId: number
     nickname: string

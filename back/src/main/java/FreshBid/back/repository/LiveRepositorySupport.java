@@ -14,7 +14,6 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -97,14 +96,16 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                         live.id,live.title,live.startDate,live.endDate, live.status
                         ))
                 .from(live)
-                .where(filterLiveStatus(filterRequest.getStatus())
+                .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
                 .fetch();
 
         Long count = queryFactory
                 .select(live.countDistinct())
                 .from(live)
-                .where(filterLiveStatus(filterRequest.getStatus())
+                .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
                 .fetchOne();
 
@@ -112,18 +113,14 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         return new PageImpl<>(lives, pageable, count);
     }
 
-    private BooleanBuilder filterLiveStatus(Live.LiveStatus status) {
+    private BooleanBuilder filterLive(SellerLiveFilterRequestDto filterRequest) {
         BooleanBuilder builder = new BooleanBuilder();
-        if(status == null) return builder;
-        LocalDateTime now = LocalDateTime.now();
-
-        if(status == Live.LiveStatus.SCHEDULED) {
-            builder.and(live.startDate.after(now));
-        } else if(status == Live.LiveStatus.ENDED) {
-            builder.and(live.endDate.before(now));
-        } else {
-            builder.and(live.startDate.before(now))
-                    .and(live.endDate.after(now));
+        if(filterRequest.getStatus() != null) {
+            builder.and(live.status.eq(filterRequest.getStatus()));
+        }
+        //제목 필터 추가
+        if(filterRequest.getTitle() != null) {
+            builder.and(live.title.contains(filterRequest.getTitle()));
         }
         return builder;
     }
