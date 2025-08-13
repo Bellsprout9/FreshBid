@@ -3,6 +3,7 @@ package FreshBid.back.repository;
 import static FreshBid.back.entity.QAuction.auction;
 import static FreshBid.back.entity.QLive.live;
 import static FreshBid.back.entity.QProduct.product;
+import static FreshBid.back.entity.QProductCategory.productCategory;
 import static FreshBid.back.entity.QUser.user;
 
 import FreshBid.back.dto.live.*;
@@ -61,6 +62,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                 .leftJoin(live.auctions, auction).fetchJoin()
                 .leftJoin(auction.product, product).fetchJoin()
                 .leftJoin(product.user, user).fetchJoin()
+                .leftJoin(product.category, productCategory).fetchJoin()
                 .where(whereClause)
                 .orderBy(orderSpecifier);
 
