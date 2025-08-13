@@ -18,7 +18,7 @@ public interface SellerInfoService {
 
     public Page<LiveBasicResponseDto> getLives(SellerLiveFilterRequestDto sellerLiveFilterRequestDto);
 
-    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Integer page);
+    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Integer category, Integer page);
 
     public Page<SellerReviewResponseDto> getSellerReviewsBySellerId(Long sellerId, Integer page);
 

@@ -11,6 +11,7 @@ import FreshBid.back.entity.Live.LiveStatus;
 import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
 import FreshBid.back.dto.product.ProductResponseDto;
 import FreshBid.back.dto.user.SellerBasicInfoDto;
+import FreshBid.back.service.FileStorageService;
 import FreshBid.back.service.SellerInfoService;
 import FreshBid.back.service.SellerReviewService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ import java.util.List;
 public class SellerInfoControllerImpl implements SellerInfoController {
 
     private final SellerInfoService sellerInfoService;
+    private final FileStorageService fileStorageService;
     @Override
     public ResponseEntity<?> getBasicInfo(Long sellerId) {
         SellerBasicInfoDto basicInfo = sellerInfoService.getBasicInfo(sellerId);
@@ -38,8 +40,15 @@ public class SellerInfoControllerImpl implements SellerInfoController {
 
     //TODO: 판매자 등록 상품들 조회 (Product CRUD 완료 후)
     @Override
-    public ResponseEntity<?> getProducts(Long sellerId, Integer pageNo) {
-        Page<ProductResponseDto> products = sellerInfoService.getProductsBySellerId(sellerId, pageNo);
+    public ResponseEntity<?> getProducts(Long sellerId, Integer category, Integer pageNo) {
+        Page<ProductResponseDto> products = sellerInfoService.getProductsBySellerId(sellerId, category, pageNo);
+
+        for(ProductResponseDto dto: products.getContent()) {
+            String imagePath = dto.getReprImgSrc();
+            if(imagePath == null) continue;
+            String base64Img = fileStorageService.convertImageUrlToBlob(fileStorageService.getUrl(imagePath));
+            dto.setReprImgSrc(base64Img);
+        }
 
         CommonResponse<Page<ProductResponseDto>> response
                 = CommonResponse.<Page<ProductResponseDto>>builder()

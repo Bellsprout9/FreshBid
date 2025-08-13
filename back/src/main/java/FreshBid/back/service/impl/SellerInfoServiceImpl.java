@@ -52,13 +52,13 @@ public class SellerInfoServiceImpl implements SellerInfoService {
     }
 
     @Override
-    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Integer page) {
+    public Page<ProductResponseDto> getProductsBySellerId(Long sellerId, Integer category, Integer page) {
         if(userRepositorySupport.getSellerById(sellerId).isEmpty()) {
             throw new NotFoundException("해당 판매자가 존재하지 않습니다.");
         }
         Pageable pageable = PageRequest.of(page, 8);
 
-        return productRepositorySupport.getProductsBySellerId(sellerId, pageable);
+        return productRepositorySupport.getProductsBySellerId(sellerId, category, pageable);
     }
 
     @Override

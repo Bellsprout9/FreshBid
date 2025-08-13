@@ -26,7 +26,6 @@ type InquiryCardProps = {
 export default function InquiryCard({isOwner, inquiry, onReplySubmit}: InquiryCardProps) {
   const [showReplyForm, setShowReplyForm] = useState<boolean>(false);
   const [replyContent, setReplyContent] = useState<string>("");
-  const currentUsername = useUserStore((state) => state.username);
 
   const handleReplySubmit = () => {
     if (!replyContent.trim()) return;

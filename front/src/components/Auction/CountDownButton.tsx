@@ -38,8 +38,8 @@ export default function CountDownButton({ auctionDate, status, auctionId, seller
   }
 
   const isBeforeStart = remaining > 0
-  const isLive = !isBeforeStart && status === 'active'
-  const isEnded = status === 'closed'
+  const isLive = !isBeforeStart && status === 'IN_PROGRESS'
+  const isEnded = status === 'ENDED'
 
   const buttonStyle = isLive
     ? 'bg-red-500 hover:bg-red-600 text-white'

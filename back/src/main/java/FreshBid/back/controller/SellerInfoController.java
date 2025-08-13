@@ -36,6 +36,7 @@ public interface SellerInfoController {
     })
     @GetMapping("/{id}/products")
     public ResponseEntity<?> getProducts(@PathVariable("id") Long sellerId,
+                                         @RequestParam(value = "category", required = false) Integer category,
                                          @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo);
 
     @Operation(summary = "판매자의 경매 라이브 조회", description = "판매자가 등록한 경매 라이브 정보를 불러옵니다.")
