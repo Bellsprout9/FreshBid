@@ -5,24 +5,35 @@ interface UserProfile {
 	username: string;
 	nickname: string;
 	phoneNumber: string;
-	profileImage: string | null;
+	profileImage: string | null; // Base64 문자열(헤더 없이)
 	email: string;
 	address: string;
 }
 
 interface EditProfileProps {
 	userInfo: UserProfile | null;
-	onSuccess?: () => void; // 수정 성공 후 콜백
-	onCancel?: () => void; // 취소 시 콜백
+	onSuccess?: () => void;
+	onCancel?: () => void;
 }
 
 const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 	const [form, setForm] = useState<UserProfile | null>(userInfo);
 	const [loading, setLoading] = useState(false);
-	
-	const [profileImage, setProfileImage] = useState<File | null>(null);	//업로드할 이미지 파일
-	const [previewImage, setPreviewImage] = useState<string | null>(null);	//미리보기 이미지 URL
+
+	// 업로드할 이미지 파일, 미리보기
+	const [profileImage, setProfileImage] = useState<File | null>(null);
+	const [previewImage, setPreviewImage] = useState<string | null>(null);
 	const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+	// 유저의 저장된 Base64 이미지가 유효한지 체크
+	const hasProfileImage = typeof userInfo?.profileImage === "string" && userInfo.profileImage.trim().length > 0;
+
+	// 표시용 src 계산: 미리보기 > 유저저장이미지 > 기본이미지
+	const resolvedProfileSrc = previewImage
+		? previewImage
+		: hasProfileImage
+		? `data:image/jpeg;base64,${userInfo!.profileImage}`
+		: "/default-profile.png";
 
 	useEffect(() => {
 		setForm(userInfo);
@@ -36,16 +47,17 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 
 	const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
-		if(file) {
-			if(file.size > MAX_FILE_SIZE) {
+		if (file) {
+			if (file.size > MAX_FILE_SIZE) {
 				alert("파일 크기는 10MB를 초과할 수 없습니다.");
 				e.target.value = "";
 				return;
 			}
 			setProfileImage(file);
-			setPreviewImage(URL.createObjectURL(file));
+			setPreviewImage(URL.createObjectURL(file)); // 미리보기 URL
 		}
-	}
+	};
+
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (!form) return;
@@ -53,32 +65,22 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 		try {
 			setLoading(true);
 
-			// FormData 객체 생성
 			const formData = new FormData();
 			formData.append("nickname", form.nickname);
 			formData.append("phoneNumber", form.phoneNumber);
 			formData.append("email", form.email);
 			formData.append("address", form.address);
 
-			//프로필 이미지 변경
-			if(profileImage) {
+			if (profileImage) {
 				formData.append("profileImageFile", profileImage);
 			}
 
-			console.log("FormData entries:");
-			for (const [key, value] of formData.entries()) {
-				console.log(key, value);
-			}
-
 			await axiosInstance.put("my-page", formData, {
-				headers: {
-					"Content-Type": "multipart/form-data",
-				},
+				headers: { "Content-Type": "multipart/form-data" },
 			});
 
 			alert("회원정보가 수정되었습니다.");
-			
-			onSuccess?.(); // 성공 콜백 실행
+			onSuccess?.();
 		} catch (err) {
 			console.error("회원정보 수정 실패", err);
 			alert("수정에 실패했습니다.");
@@ -88,7 +90,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 	};
 
 	const handleCancel = () => {
-		onCancel?.(); // 취소 콜백 실행
+		onCancel?.();
 	};
 
 	if (!form) {
@@ -101,18 +103,21 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 
 	return (
 		<div>
-			{/* <h2 className="text-xl font-semibold mb-4">회원정보 수정</h2> */}
-
-			{/* 큰 사각형 컨테이너로 form 감싸기 */}
 			<div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
 				<form onSubmit={handleSubmit} className="space-y-6">
 					{/* 프로필 이미지 영역 */}
 					<div className="flex flex-col items-center space-y-2">
 						<div className="relative w-32 h-32">
 							<img
-								src={previewImage || `data:image/jpeg;base64,${userInfo?.profileImage}` || "/default-profile.png"}
+								src={resolvedProfileSrc}
 								alt="프로필"
 								className="w-32 h-32 rounded-full object-cover border border-gray-300"
+								onError={(e) => {
+									const target = e.currentTarget as HTMLImageElement;
+									if (!target.src.endsWith("/default-profile.png")) {
+										target.src = "/default-profile.png";
+									}
+								}}
 							/>
 							<label
 								htmlFor="profileImage"
@@ -133,16 +138,12 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 									/>
 								</svg>
 							</label>
-							<input
-								type="file"
-								id="profileImage"
-								accept="image/*"
-								className="hidden"
-								onChange={handleImageChange}
-							/>
+							<input type="file" id="profileImage" accept="image/*" className="hidden" onChange={handleImageChange} />
 						</div>
 						<p className="text-sm text-gray-500">클릭하여 프로필 사진 변경</p>
 					</div>
+
+					{/* 아이디 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">아이디 (username)</label>
 						<input
@@ -155,6 +156,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 						<p className="text-sm text-gray-500">아이디는 변경할 수 없습니다</p>
 					</div>
 
+					{/* 닉네임 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">닉네임</label>
 						<input
@@ -166,6 +168,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 						/>
 					</div>
 
+					{/* 이메일 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">이메일</label>
 						<input
@@ -177,6 +180,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 						/>
 					</div>
 
+					{/* 휴대폰 번호 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">휴대폰 번호</label>
 						<input
@@ -188,6 +192,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 						/>
 					</div>
 
+					{/* 주소 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">주소</label>
 						<input
@@ -199,6 +204,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 						/>
 					</div>
 
+					{/* 액션 버튼 */}
 					<div className="flex justify-end space-x-3 pt-6">
 						<button
 							type="button"

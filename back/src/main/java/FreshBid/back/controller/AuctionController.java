@@ -1,5 +1,6 @@
 package FreshBid.back.controller;
 
+import FreshBid.back.dto.auction.AuctionRequestDto;
 import FreshBid.back.dto.auction.AuctionResponseDto;
 import FreshBid.back.dto.auction.AuctionSearchRequestDto;
 import FreshBid.back.dto.auction.AuctionUpdateRequestDto;
@@ -36,7 +37,7 @@ public interface AuctionController {
     })
     @GetMapping("")
     ResponseEntity<CommonResponse<Page<AuctionResponseDto>>> getAllAuctions(
-            AuctionSearchRequestDto searchRequest);
+        AuctionSearchRequestDto searchRequest);
 
     @Operation(summary = "경매 정보 조회", description = "개별 경매 정보를 조회합니다.")
     @ApiResponses(value = {
@@ -46,7 +47,22 @@ public interface AuctionController {
     })
     @GetMapping("/{auctionId}")
     ResponseEntity<CommonResponse<AuctionResponseDto>> getAuction(
-            @PathVariable("auctionId") Long auctionId);
+        @PathVariable("auctionId") Long auctionId);
+
+    @Operation(summary = "경매 단독 등록", description = "개별 경매를 등록합니다.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "경매 등록 성공"),
+        @ApiResponse(responseCode = "400", description = "잘못된 요청 데이터 (유효성 검증 실패 등)"),
+        @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        @ApiResponse(responseCode = "403", description = "권한 없음 (본인 Live가 아닌 경우)"),
+        @ApiResponse(responseCode = "404", description = "존재하지 않는 Live"),
+        @ApiResponse(responseCode = "500", description = "서버 내부 오류")
+    })
+    @PostMapping("")
+    ResponseEntity<CommonResponse<AuctionResponseDto>> createAuction(
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @RequestBody Long liveId,
+        @RequestBody @Valid AuctionRequestDto auctionRequestDto);
 
     @Operation(summary = "경매 정보 수정", description = "이미 생성된 경매 정보를 수정합니다.")
     @ApiResponses(value = {
@@ -59,9 +75,9 @@ public interface AuctionController {
     })
     @PutMapping("/{auctionId}")
     ResponseEntity<CommonResponse<Void>> updateAuction(
-            @AuthenticationPrincipal FreshBidUserDetails userDetails,
-            @PathVariable("auctionId") Long auctionId,
-            @RequestBody AuctionUpdateRequestDto auctionUpdateRequestDto);
+        @AuthenticationPrincipal FreshBidUserDetails userDetails,
+        @PathVariable("auctionId") Long auctionId,
+        @RequestBody AuctionUpdateRequestDto auctionUpdateRequestDto);
 
     @Operation(summary = "경매 삭제", description = "경매를 삭제합니다.")
     @ApiResponses(value = {

@@ -5,17 +5,25 @@ import axiosInstance from "../../../api/axiosInstance"
 import AuctionCard from "../../../components/Auction/AuctionCard"
 import Review from "../../../components/seller/Review"
 import Inquiry from "../../../components/seller/Inquiry"
+import LiveList from "../../../components/seller/LiveList"
+import { useUserStore } from "../../../stores/useUserStore"
+import ProductList from "../../../components/seller/ProductList"
+
 
 // 탭 타입 정의
-type TabType = "경매" | "농장 리뷰" | "문의"
+type TabType = "경매" | "농장 리뷰" | "문의" | "라이브" | "상품";
 
 // 판매자 정보 타입
 interface SellerInfo {
   id: number
+  username: string
   nickname: string
   averageRating: number
-  totalReviews: number
+  totalReviews: number,
+  profileImage: string | null,
   introduction?: string
+  phoneNumber: string
+  address: string
 }
 
 const SellerDetail = () => {
@@ -23,7 +31,8 @@ const SellerDetail = () => {
   const { id } = useParams()
   const { farmName, tab, newInquiry } = location.state || {}
 
-  const [activeTab, setActiveTab] = useState<TabType>(tab || "경매")
+  const currentUsername = useUserStore((state) => state.username);
+  const [activeTab, setActiveTab] = useState<TabType>(tab || "라이브")
   const [visibleCount, setVisibleCount] = useState(4)
   const [reviewCount, setReviewCount] = useState(0)
   const [sellerInfo, setSellerInfo] = useState<SellerInfo | null>(null)
@@ -59,10 +68,14 @@ const SellerDetail = () => {
       
       setSellerInfo({
         id: parseInt(id),
+        username: sellerData?.username,
         nickname: sellerData?.nickname || farmName || "이름 없는 농장",
         averageRating: parseFloat(avgRating.toString()),
         totalReviews: mainReviews.length, // 댓글 제외, 삭제된 리뷰 제외한 리뷰 개수
-        introduction: sellerData?.introduction
+        profileImage: sellerData?.profileImage,
+        introduction: sellerData?.introduction,
+        phoneNumber: sellerData?.phoneNumber,
+        address: sellerData?.address
       })
       
       setAverageRating(parseFloat(avgRating.toString()))
@@ -71,10 +84,14 @@ const SellerDetail = () => {
       // 에러 시에도 기본값 설정
       setSellerInfo({
         id: parseInt(id || "1"),
+        username: "",
         nickname: farmName || "이름 없는 농장",
         averageRating: 0,
         totalReviews: 0,
-        introduction: "집에 가고 싶어요"
+        introduction: "집에 가고 싶어요",
+        phoneNumber: "전화번호 없음",
+        address: "주소 없음",
+        profileImage: null,
       })
     }
   }
@@ -93,42 +110,10 @@ const SellerDetail = () => {
 
   // 탭 배열을 동적으로 생성
   const TABS: { key: TabType; label: string }[] = [
-    { key: "경매", label: "경매" },
+    { key: "라이브", label: "라이브"},
+    { key: "상품", label: "상품"},
     { key: "농장 리뷰", label: `농장 리뷰 (${reviewCount})` },
     { key: "문의", label: "문의" }
-  ]
-
-  const auctionData = [
-    {
-      auctionId: 101,
-      title: "유기농 사과 5kg",
-      startingPrice: 20000,
-      currentPrice: 24500,
-      likeCount: 13,
-      endTime: "2025-07-30T15:00:00",
-      auctionDate: "2025-07-28T13:00:00",
-      deliveryDate: "2025-07-31",
-      category: "과일",
-      imageUrl: "/apple.jpg",
-      farmName: farmName || "알 수 없는 농장",
-      farmId: parseInt(id || "1"),
-      status: "active" as const,
-    },
-    {
-      auctionId: 102,
-      title: "햇감자 10kg",
-      startingPrice: 15000,
-      currentPrice: 19800,
-      likeCount: 8,
-      endTime: "2025-07-29T20:00:00",
-      auctionDate: "2025-07-28T12:00:00",
-      deliveryDate: "2025-07-30",
-      category: "채소",
-      imageUrl: "/potato.jpg",
-      farmName: farmName || "알 수 없는 농장",
-      farmId: parseInt(id || "1"),
-      status: "active" as const,
-    },
   ]
 
   return (
@@ -141,7 +126,8 @@ const SellerDetail = () => {
       {/* 농장 프로필 */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <img src="/farmer-profile.png" alt="농장주" className="w-16 h-16 rounded-full object-cover" />
+          <img src={sellerInfo?.profileImage ? `data:image/jpeg;base64,${sellerInfo?.profileImage}` : "/farmer-profile.png"} 
+              alt="농장주" className="w-16 h-16 rounded-full object-cover" />
           <div>
             <h2 className="text-xl font-bold text-gray-800">
               {sellerInfo?.nickname || farmName || "이름 없는 농장"}
@@ -149,6 +135,11 @@ const SellerDetail = () => {
             <p className="text-sm text-gray-500">
               {sellerInfo?.introduction || "집에 가고 싶어요"}
             </p>
+            {/* 추가 정보 */}
+            {/* <div className="mt-2 text-sm text-gray-600 space-y-1">
+              <p>📞 {sellerInfo?.phoneNumber || "전화번호 없음"}</p>
+              <p>📍 {sellerInfo?.address || "주소 정보 없음"}</p>
+            </div> */}
           </div>
         </div>
 
@@ -179,42 +170,22 @@ const SellerDetail = () => {
 
       {/* 탭 컨텐츠 */}
       <div className="min-h-32 text-gray-800 text-sm">
-        {activeTab === "경매" && (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-              {auctionData.slice(0, visibleCount).map((auction) => (
-                <AuctionCard
-                  key={auction.auctionId}
-                  imageUrl={auction.imageUrl}
-                  name={auction.title}
-                  description={`${auction.startingPrice.toLocaleString()}원부터 시작`}
-                  auctionDate={auction.auctionDate}
-                  category={auction.category}
-                  badges={["무료 배송"]}
-                />
-              ))}
-            </div>
-
-            {visibleCount < auctionData.length && (
-              <div className="flex justify-center mt-6">
-                <button
-                  onClick={() => setVisibleCount((prev) => prev + 4)}
-                  className="px-6 py-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition"
-                >
-                  더보기
-                </button>
-              </div>
-            )}
-          </>
+        
+        {activeTab === "라이브" && (
+          <div className="text-center">
+            <LiveList id={id ?? ''} />
+          </div>
         )}
-
+        {activeTab === "상품" && (
+          <ProductList id={id ? Number(id) : 0} isOwner={currentUsername === sellerInfo?.username}/>
+        )}
         {activeTab === "농장 리뷰" && (
-          <div className="text-center text-gray-400 mt-10">
+          <div className="text-center text-gray-400">
             <Review onReviewCountChange={setReviewCount} />
           </div>
         )}
 
-        {activeTab === "문의" && <Inquiry newInquiry={newInquiry} />}
+        {activeTab === "문의" && <Inquiry isOwner={currentUsername === sellerInfo?.username}/>}
       </div>
     </div>
   )

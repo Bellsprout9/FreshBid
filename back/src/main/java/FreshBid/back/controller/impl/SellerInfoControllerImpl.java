@@ -6,10 +6,12 @@ import FreshBid.back.dto.SellerReview.SellerReviewResponseDto;
 import FreshBid.back.dto.SellerReview.SellerReviewSearchRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveBasicResponseDto;
+import FreshBid.back.dto.user.UserSearchResponseDto;
 import FreshBid.back.entity.Live.LiveStatus;
 import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
 import FreshBid.back.dto.product.ProductResponseDto;
 import FreshBid.back.dto.user.SellerBasicInfoDto;
+import FreshBid.back.service.FileStorageService;
 import FreshBid.back.service.SellerInfoService;
 import FreshBid.back.service.SellerReviewService;
 import lombok.RequiredArgsConstructor;
@@ -17,11 +19,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 public class SellerInfoControllerImpl implements SellerInfoController {
 
     private final SellerInfoService sellerInfoService;
+    private final FileStorageService fileStorageService;
     @Override
     public ResponseEntity<?> getBasicInfo(Long sellerId) {
         SellerBasicInfoDto basicInfo = sellerInfoService.getBasicInfo(sellerId);
@@ -35,8 +40,15 @@ public class SellerInfoControllerImpl implements SellerInfoController {
 
     //TODO: 판매자 등록 상품들 조회 (Product CRUD 완료 후)
     @Override
-    public ResponseEntity<?> getProducts(Long sellerId, Integer pageNo) {
-        Page<ProductResponseDto> products = sellerInfoService.getProductsBySellerId(sellerId, pageNo);
+    public ResponseEntity<?> getProducts(Long sellerId, Integer category, Integer pageNo) {
+        Page<ProductResponseDto> products = sellerInfoService.getProductsBySellerId(sellerId, category, pageNo);
+
+        for(ProductResponseDto dto: products.getContent()) {
+            String imagePath = dto.getReprImgSrc();
+            if(imagePath == null) continue;
+            String base64Img = fileStorageService.convertImageUrlToBlob(fileStorageService.getUrl(imagePath));
+            dto.setReprImgSrc(base64Img);
+        }
 
         CommonResponse<Page<ProductResponseDto>> response
                 = CommonResponse.<Page<ProductResponseDto>>builder()
@@ -47,8 +59,8 @@ public class SellerInfoControllerImpl implements SellerInfoController {
     }
 
     @Override
-    public ResponseEntity<?> getLives(Long sellerId, Integer pageNo, LiveStatus status) {
-        SellerLiveFilterRequestDto dto = new SellerLiveFilterRequestDto(sellerId, pageNo, 8, status);
+    public ResponseEntity<?> getLives(Long sellerId, Integer pageNo, String title, LiveStatus status) {
+        SellerLiveFilterRequestDto dto = new SellerLiveFilterRequestDto(sellerId, pageNo, 8, status, title);
 
         Page<LiveBasicResponseDto> livePages = sellerInfoService.getLives(dto);
         CommonResponse<Page<LiveBasicResponseDto>> response
@@ -79,6 +91,19 @@ public class SellerInfoControllerImpl implements SellerInfoController {
                 = CommonResponse.<Page<SellerReviewResponseDto>>builder()
                 .success(true).message("판매자 후기 글 조회 완료.")
                 .data(sellerReviews).build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    public ResponseEntity<?> searchSeller(String searchQuery) {
+        List<UserSearchResponseDto> sellersSearched = sellerInfoService.searchSellerByQuery(searchQuery);
+
+        CommonResponse<List<UserSearchResponseDto>> response
+                = CommonResponse.<List<UserSearchResponseDto>>builder()
+                .success(true)
+                .message("검색어 쿼리 포함 판매자 조회 완료")
+                .data(sellersSearched).build();
 
         return ResponseEntity.ok(response);
     }

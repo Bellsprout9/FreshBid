@@ -5,6 +5,7 @@ import BidList from "../../../components/Live/BidList";
 import AuctionList from "../../../components/Live/AuctionList";
 import BidModal from "../../../components/Live/BidModal";
 import ParticipantGuideModal from "../../../components/Live/ParticipantGuideModal";
+import GestureGuideModal from "../../../components/Live/GestureGuideModal";
 import axiosInstance from "../../../api/axiosInstance";
 import { useWebRTC } from "../../../hooks/useWebRTC";
 import {
@@ -75,17 +76,20 @@ const LiveParticipantView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [bids, setBids] = useState<BidListItem[]>([]);
   const [showModal, setShowModal] = useState<boolean>(false);
-  // AI 입찰 확인 모달 상태 추가
+  // AI 입찰 확인 모달 상태
   const [showAIBidModal, setShowAIBidModal] = useState<boolean>(false);
   const [aiBidAmount, setAiBidAmount] = useState<number>(0);
-  // 안내 모달 상태 추가
+  // 안내 모달 상태
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
-  // 신선도 상태 추가
+  // 제스처 가이드 모달 상태
+  const [showGestureGuideModal, setShowGestureGuideModal] =
+    useState<boolean>(false);
+  // 신선도 상태
   const [freshNess, setFreshNess] = useState<string | null>(null);
 
-  // AI 제스처 입찰 성공 여부를 추적하는 ref
+  // AI 제스처 입찰 성공 여부 추적
   const aiBidSuccessRef = useRef<boolean>(false);
-  const aiBidAmountRef = useRef<number>(0); // AI 입찰 금액을 저장
+  const aiBidAmountRef = useRef<number>(0); // AI 입찰 금액 저장
 
   const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(
     roomId,
@@ -177,6 +181,11 @@ const LiveParticipantView: React.FC = () => {
       } else if (msg.type === "freshNessResult") {
         console.log("🍃 [PARTICIPANT] 신선도 결과 수신:", msg);
         setFreshNess(msg.message);
+      } else if (msg.type === "leaveParticipant") {
+        console.log("🚪 [PARTICIPANT] 라이브 종료 알림 수신");
+        alert("라이브가 종료되었습니다!");
+        navigate("/");
+        window.scrollTo(0, 0);
       } else {
         console.log("📝 [PARTICIPANT] 기타 메시지:", msg.type);
       }
@@ -373,17 +382,17 @@ const LiveParticipantView: React.FC = () => {
             `💰 AI 제스처 입찰: ${gesture.className} (유지시간: ${holdTime}ms) → ${gestureAmount}원 추가 → ${latestBidPrice} + ${gestureAmount} = ${bidAmount}원`
           );
 
-          // 수동 입찰과 정확히 동일한 방식으로 전송 (handleSubmitBid 함수 사용)
+          // 수동 입찰과 동일한 방식으로 전송 (모달 확인 절차)
           if (currentAuction && currentAuction.status === "IN_PROGRESS") {
             console.log("💰 AI 제스처 입찰 전송 시작:", bidAmount);
             console.log("🔍 currentAuction 확인:", currentAuction);
             console.log("🔍 roomId 확인:", roomId);
             console.log("🔍 currentAuction.id 확인:", currentAuction.id);
-            aiBidSuccessRef.current = true; // AI 제스처 입찰 플래그 설정
+            aiBidSuccessRef.current = true; // AI 제스처 입찰 플래그
             aiBidAmountRef.current = bidAmount; // AI 입찰 금액 저장
-            setAiBidAmount(bidAmount); // 모달에 표시할 금액 상태 업데이트
+            setAiBidAmount(bidAmount); // 모달 표시용
             setShowAIBidModal(true); // 모달 표시
-            setLastBidTime(now); // 쿨다운 시간 업데이트
+            setLastBidTime(now); // 쿨다운 갱신
             gestureStartTimeRef.current = 0; // 시작 시간 리셋
             setGestureStartTime(0);
             console.log(`✅ AI 제스처 입찰 모달 표시: ${bidAmount}원`);
@@ -448,7 +457,7 @@ const LiveParticipantView: React.FC = () => {
       hands.close();
       camera.stop();
     };
-  }, [ready, infer, latestBidPrice]);
+  }, [ready, infer, latestBidPrice, localVideoRef]);
 
   const freshCheck = () => {
     if (!liveData) return;
@@ -675,7 +684,7 @@ const LiveParticipantView: React.FC = () => {
                 const nextAuction = liveData.auctions.find(
                   (a) => a.status === "SCHEDULED"
                 );
-                return nextAuction ? (
+                return (
                   <div
                     style={{
                       backgroundColor: "#f9fafb",
@@ -696,37 +705,42 @@ const LiveParticipantView: React.FC = () => {
                     >
                       다음 경매
                     </h3>
-                    <LiveAuctionCard
-                      productName={nextAuction.product.name}
-                      weight={Number(nextAuction.product.weight)}
-                      amount={nextAuction.amount}
-                      grade={nextAuction.product.grade}
-                      origin={nextAuction.product.origin}
-                      startPrice={nextAuction.startPrice}
-                    />
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      marginTop: "24px",
-                      padding: "16px",
-                      backgroundColor: "#f3f4f6",
-                      borderRadius: "12px",
-                      border: "1px solid #e5e7eb",
-                      textAlign: "center",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)",
-                    }}
-                  >
-                    <p
-                      style={{
-                        fontSize: "16px",
-                        color: "#6b7280",
-                        margin: "0",
-                        fontWeight: "500",
-                      }}
-                    >
-                      마지막 경매입니다
-                    </p>
+                    {nextAuction ? (
+                      <LiveAuctionCard
+                        productName={nextAuction.product.name}
+                        weight={Number(nextAuction.product.weight)}
+                        amount={nextAuction.amount}
+                        grade={nextAuction.product.grade}
+                        origin={nextAuction.product.origin}
+                        startPrice={nextAuction.startPrice}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          padding: "40px 20px",
+                          backgroundColor: "#ffffff",
+                          borderRadius: "12px",
+                          border: "1px solid #e5e7eb",
+                          textAlign: "center",
+                          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.06)",
+                          minHeight: "120px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <p
+                          style={{
+                            fontSize: "16px",
+                            color: "#6b7280",
+                            margin: "0",
+                            fontWeight: "500",
+                          }}
+                        >
+                          마지막 경매입니다
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
@@ -755,9 +769,7 @@ const LiveParticipantView: React.FC = () => {
               backgroundColor:
                 !currentAuction || currentAuction.status !== "IN_PROGRESS"
                   ? "#9CA3AF"
-                  : currentAuction.status === "IN_PROGRESS"
-                  ? "#22C55E"
-                  : "#6B7280",
+                  : "#22C55E",
               color: "white",
               width: "100%",
               padding: "16px",
@@ -774,16 +786,14 @@ const LiveParticipantView: React.FC = () => {
                 currentAuction && currentAuction.status === "IN_PROGRESS"
                   ? "0 4px 12px rgba(34, 197, 94, 0.3)"
                   : "0 4px 12px rgba(0, 0, 0, 0.15)",
+              opacity:
+                !currentAuction || currentAuction.status !== "IN_PROGRESS"
+                  ? 0.6
+                  : 1,
             }}
-          >
-            {!currentAuction
-              ? "경매가 곧 시작됩니다!"
-              : currentAuction.status === "IN_PROGRESS"
-              ? "수동 입찰"
-              : currentAuction.status === "SCHEDULED"
-              ? "경매가 곧 시작됩니다!"
-              : "모든 경매가 종료되었습니다"}
-          </button>
+                     >
+             수동 입찰
+           </button>
           <button
             onClick={leaveRoom}
             style={{
@@ -851,6 +861,8 @@ const LiveParticipantView: React.FC = () => {
                 borderRadius: "12px",
                 backgroundColor: "#000",
                 boxShadow: "0 4px 12px rgba(59, 130, 246, 0.2)",
+                objectFit: "cover",
+                objectPosition: "center",
               }}
               onLoadedMetadata={() =>
                 console.log("✅ 로컬 비디오 메타데이터 로드됨")
@@ -884,7 +896,7 @@ const LiveParticipantView: React.FC = () => {
           }}
         >
           <button
-            onClick={() => console.log("수신호 제스처 가이드 열기")}
+            onClick={() => setShowGestureGuideModal(true)}
             style={{
               backgroundColor: "#22c55e",
               color: "white",
@@ -997,6 +1009,12 @@ const LiveParticipantView: React.FC = () => {
       <ParticipantGuideModal
         isOpen={showGuideModal}
         onClose={() => setShowGuideModal(false)}
+      />
+
+      {/* 제스처 가이드 모달 */}
+      <GestureGuideModal
+        isOpen={showGestureGuideModal}
+        onClose={() => setShowGestureGuideModal(false)}
       />
     </div>
   );

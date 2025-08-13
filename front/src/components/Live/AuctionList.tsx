@@ -23,12 +23,9 @@ interface AuctionListProps {
 const AuctionList: React.FC<AuctionListProps> = ({ auctions }) => {
   return (
     <div style={{ 
-      maxHeight: "200px", 
-      overflowY: "auto",
-      border: "1px solid #e5e7eb",
-      borderRadius: "8px",
-      backgroundColor: "white",
-      padding: "12px"
+      minHeight: '300px',
+      maxHeight: "300px", 
+      overflowY: "auto"
     }}>
       <div className="flex flex-col gap-4">
         {auctions.map((auction) => (
