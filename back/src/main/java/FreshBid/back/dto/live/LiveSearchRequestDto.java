@@ -34,6 +34,12 @@ public class LiveSearchRequestDto {
     @Schema(description = "상품명 검색 (부분 일치)", example = "사과")
     private String productName;
     
+    @Schema(description = "라이브 제목 검색 (부분 일치)", example = "사과 경매")
+    private String title;
+    
+    @Schema(description = "통합 검색 쿼리 (제목, 상품명, 판매자명 OR 검색)", example = "사과")
+    private String searchQuery;
+    
     @Schema(description = "Live 메인 사진", example = "https://~~")
     private String reprImgSrc;
     

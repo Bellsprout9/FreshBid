@@ -115,10 +115,8 @@ export default function LiveAuctionView() {
               break
             case 'all':
             default:
-              // 전체 검색은 모든 필드에 대해 검색
-              params.title = searchQuery.trim()
-              params.productName = searchQuery.trim()
-              params.sellerNickname = searchQuery.trim()
+              // OR 조건 통합 검색
+              params.searchQuery = searchQuery.trim()
               break
           }
         }

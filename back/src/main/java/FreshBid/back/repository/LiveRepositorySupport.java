@@ -58,9 +58,9 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         JPAQuery<Live> query = queryFactory
                 .selectFrom(live)
                 .distinct()
-                .leftJoin(live.auctions, auction)
-                .leftJoin(auction.product, product)
-                .leftJoin(product.user, user)
+                .leftJoin(live.auctions, auction).fetchJoin()
+                .leftJoin(auction.product, product).fetchJoin()
+                .leftJoin(product.user, user).fetchJoin()
                 .where(whereClause)
                 .orderBy(orderSpecifier);
 
@@ -174,6 +174,20 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         // 라이브 상태 필터 (여러개 가능)
         if (searchRequest.getStatuses() != null && !searchRequest.getStatuses().isEmpty()) {
             builder.and(live.status.in(searchRequest.getStatuses()));
+        }
+
+        // 라이브 제목 검색 (개별)
+        if (StringUtils.hasText(searchRequest.getTitle())) {
+            builder.and(live.title.containsIgnoreCase(searchRequest.getTitle()));
+        }
+
+        // 통합 OR 검색 (제목, 상품명, 판매자명)
+        if (StringUtils.hasText(searchRequest.getSearchQuery())) {
+            BooleanBuilder orBuilder = new BooleanBuilder();
+            orBuilder.or(live.title.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(auction.product.name.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(live.seller.nickname.containsIgnoreCase(searchRequest.getSearchQuery()));
+            builder.and(orBuilder);
         }
 
         return builder;
