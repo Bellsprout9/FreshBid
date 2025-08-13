@@ -211,7 +211,7 @@ export default function LiveCard({ live }: LiveProps) {
         >
           <CountDownButton
             auctionDate={live.startDate}
-            status={live.liveStatus}
+            status={liveStatus}
             auctionId={live.id}
             sellerId={live.seller?.sellerId} // 👈 전달
           />

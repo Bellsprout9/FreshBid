@@ -31,10 +31,7 @@ export default function Header() {
 	//판매자 검색창 open
 	const [showSellerSearch, setShowSellerSearch] = useState(false);
 
-	//판매자 검색창 open
-	const [showSellerSearch, setShowSellerSearch] = useState(false);
-
-	// 현재 경로를 기준으로 active 탭 결정
+	// ✅ 현재 URL 경로에 따라 activeMenu 설정
 	useEffect(() => {
 		// 사용자 헤더 갱신
 		const fetchUserHeader = async () => {

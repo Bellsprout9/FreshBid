@@ -6,7 +6,7 @@ import axios from 'axios'
 
 type CounterProps = {
   auctionDate: string
-  status: 'SCHEDULED' | 'IN_PROGRESS' | 'ENDED'
+  status: 'scheduled' | 'active' | 'closed'
   auctionId: number
   sellerId?: number
 }
