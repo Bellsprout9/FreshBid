@@ -8,6 +8,7 @@ type CounterProps = {
   auctionDate: string
   status: 'scheduled' | 'active' | 'closed'
   auctionId: number
+  sellerId?: number
 }
 
 export default function CountDownButton({ auctionDate, status, auctionId }: CounterProps) {
@@ -34,6 +35,7 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
   }
 
   const isBeforeStart = remaining > 0
+  const isWaitingToStart = status === 'scheduled' && remaining <= 0
   const isLive = !isBeforeStart && status === 'active'
   const isEnded = status === 'closed'
 
@@ -44,9 +46,11 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
     : 'bg-gray-300 text-white'
 
   const buttonText = isEnded
-    ? '종료'
+    ? '완료'
     : isBeforeStart
     ? `경매 시작 ${formatTime(remaining)}`
+    : isWaitingToStart
+    ? '시작 대기 중'
     : isChecking
     ? '확인 중...'
     : '라이브 입장'
