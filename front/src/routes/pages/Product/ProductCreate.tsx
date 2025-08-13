@@ -110,7 +110,7 @@ const ProductCreate = () => {
 				if (res.status === 201) {
 					window.alert("상품 등록 성공!");
 					// 등록 성공 후 마이페이지로 리다이렉트
-					navigate("/mypage");
+					navigate(-1);
 				} else {
 					console.log(res);
 				}

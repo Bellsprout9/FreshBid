@@ -195,7 +195,7 @@ const AuctionCreate = () => {
 				if (res.status === 201) {
 					window.alert("라이브 등록 성공!");
 					// 등록 성공 후 마이페이지로 리다이렉트
-					navigate("/mypage");
+					navigate(-1);
 				} else {
 					window.alert("에러 발생");
 					console.log(res.headers);

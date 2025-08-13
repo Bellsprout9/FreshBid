@@ -29,4 +29,7 @@ public class UserInfoDto {
 
     @Schema(description = "주소", example = "서울 강남구 테헤란로 212")
     private String address;
+
+    @Schema(description = "소개글", example = "항상 맛있는 과일을 파는 싸피농장")
+    private String introduction;
 }

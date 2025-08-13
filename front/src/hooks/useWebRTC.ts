@@ -187,7 +187,7 @@ export function useWebRTC(
           // 간단한 카메라 요청
           const localStream = await navigator.mediaDevices.getUserMedia({
             video: true,
-            audio: false,
+            audio: (role === "host"), //호스트는 오디오가 들려야함
           });
           localStreamRef.current = localStream;
 

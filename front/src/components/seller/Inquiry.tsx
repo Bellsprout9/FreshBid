@@ -2,6 +2,9 @@ import { Link, useParams } from "react-router-dom";
 import InquiryCard from "./InquiryCard";
 import { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
+import Pagination from "../pagination";
+import { usePagination } from "../../hooks/usePagination";
+
 type InquiryData = {
 	id: number;
 	writer: WriterInfo;
@@ -29,15 +32,22 @@ type InquiryProps = {
 
 const Inquiry = ({isOwner}: InquiryProps) => {
 	const { id } = useParams();
-
+	
 	const [inquiries, setInquiries] = useState<InquiryData[]>([]);
-	const [pageNo, setPageNo] = useState<number>(0);
 	const [inquiryContent, setInquiryContent] = useState<string>("");
+	const [totalCount, setTotalCount] = useState<number>(0);
+	const pagination = usePagination(totalCount, {
+		initialPage: 1,
+		pageSize: 8,
+		blockSize: 10,
+		enableUrlSync: true,
+	});
 	const fetchInquiries = async() => {
 		try {
-			const response = await axiosInstance.get(`/seller-info/${id}/qnas?pageNo=${pageNo}`);
+			const response = await axiosInstance.get(`/seller-info/${id}/qnas?pageNo=${pagination.currentPage - 1}`);
 
 			setInquiries([...response.data.data.content]);
+			setTotalCount(response.data.data.totalElements);
 		} catch (error) {
 			console.error(error);
 		}
@@ -66,7 +76,7 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 	}
 	useEffect(() => {
 		fetchInquiries();
-	}, [pageNo, id]);
+	}, [id, pagination.currentPage]);
 	
 	return (
 		<div className="mt-10 space-y-2">
@@ -91,7 +101,7 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 			<div className="flex items-center justify-between">
 
 				<p className="text-sm text-gray-500 mr-1">
-					총 <span className="font-semibold text-gray-700">{inquiries.length}</span>
+					총 <span className="font-semibold text-gray-700">{totalCount}</span>
 					개의 문의 글이 등록되어 있습니다.
 				</p>
 			</div>
@@ -107,6 +117,24 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 						onReplySubmit={(parentId, content) => submitInquiry(parentId, content)}
 					/>
 				))
+			)}
+
+			{pagination.totalPages > 1 && (
+				<div className="flex justify-center mt-8">
+					<Pagination
+					currentPage={pagination.currentPage}
+					totalPages={pagination.totalPages}
+					onPageChange={pagination.goToPage}
+					blockSize={10}
+					goToPrevBlock={pagination.goToPrevBlock}
+					goToNextBlock={pagination.goToNextBlock}
+					hasPrevBlock={pagination.hasPrevBlock}
+					hasNextBlock={pagination.hasNextBlock}
+					getVisiblePages={pagination.getVisiblePages}
+					disabled={false}
+					className="mt-4"
+					/>
+				</div>
 			)}
 		</div>
 	);

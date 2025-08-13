@@ -43,6 +43,7 @@ public class UserControllerImpl implements UserController {
             .profileImage(fileStorageService.convertImageUrlToBlob(imageUrl))
             .email(user.getEmail())
             .address(user.getAddress())
+            .introduction(user.getIntroduction())
             .build();
 
         CommonResponse<UserInfoDto> response = CommonResponse.<UserInfoDto>builder()

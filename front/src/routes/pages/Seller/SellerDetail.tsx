@@ -88,7 +88,7 @@ const SellerDetail = () => {
         nickname: farmName || "이름 없는 농장",
         averageRating: 0,
         totalReviews: 0,
-        introduction: "집에 가고 싶어요",
+        introduction: "등록된 소개글이 없습니다.",
         phoneNumber: "전화번호 없음",
         address: "주소 없음",
         profileImage: null,
@@ -112,7 +112,7 @@ const SellerDetail = () => {
   const TABS: { key: TabType; label: string }[] = [
     { key: "라이브", label: "라이브"},
     { key: "상품", label: "상품"},
-    { key: "농장 리뷰", label: `농장 리뷰 (${reviewCount})` },
+    { key: "농장 리뷰", label: `농장 리뷰` },
     { key: "문의", label: "문의" }
   ]
 
@@ -133,7 +133,7 @@ const SellerDetail = () => {
               {sellerInfo?.nickname || farmName || "이름 없는 농장"}
             </h2>
             <p className="text-sm text-gray-500">
-              {sellerInfo?.introduction || "집에 가고 싶어요"}
+              {sellerInfo?.introduction || "등록된 소개글이 없습니다."}
             </p>
             {/* 추가 정보 */}
             {/* <div className="mt-2 text-sm text-gray-600 space-y-1">
@@ -147,7 +147,7 @@ const SellerDetail = () => {
           <div className="text-yellow-500 text-lg font-semibold">
             ★ {averageRating > 0 ? averageRating.toFixed(1) : "0.0"}
           </div>
-          <div className="text-red-500 text-lg">♥ {reviewCount}</div>
+          {/* <div className="text-red-500 text-lg">♥ {reviewCount}</div> */}
         </div>
       </div>
 
@@ -173,7 +173,7 @@ const SellerDetail = () => {
         
         {activeTab === "라이브" && (
           <div className="text-center">
-            <LiveList id={id ?? ''} />
+            <LiveList id={id ?? ''} isOwner={currentUsername === sellerInfo?.username}/>
           </div>
         )}
         {activeTab === "상품" && (

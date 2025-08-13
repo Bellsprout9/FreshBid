@@ -8,10 +8,7 @@ interface UserSearchResponse {
     nickname: string
 }
 
-interface SellerSearchProps {
-    onClose: () => void;
-}
-export default function SellerSearch({onClose}: SellerSearchProps) {
+export default function SellerSearch() {
     const [sellerQuery, setSellerQuery] = useState("");
     const [sellerList, setSellerList] = useState<UserSearchResponse[]>([]);
     const navigate = useNavigate();
@@ -71,7 +68,6 @@ export default function SellerSearch({onClose}: SellerSearchProps) {
                         key={seller.id}
                         className="border border-gray-300 rounded-lg p-4 bg-white shadow hover:border-green-500 transition cursor-pointer"
                         onClick={() => {
-                            onClose?.()
                             navigate(`/seller/detail/${seller.id}`)
                         }}
                     >
