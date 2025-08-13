@@ -7,6 +7,7 @@ import FreshBid.back.entity.AuctionHistory;
 import FreshBid.back.entity.Order;
 import FreshBid.back.entity.User;
 import java.util.List;
+import java.util.Optional;
 
 public interface OrderService {
 
@@ -20,7 +21,5 @@ public interface OrderService {
 
     List<OrderResponseDto> getOrdersByAuctionId(User currentUser, Long auctionId);
 
-    AuctionHistory processNextBidder(Long auctionId);
-
-    boolean sendEmail(User user, Order order);
+    Optional<AuctionHistory> processNextBidder(Long auctionId);
 }
