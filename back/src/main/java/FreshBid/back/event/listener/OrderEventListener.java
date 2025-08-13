@@ -5,7 +5,9 @@ import FreshBid.back.entity.Order;
 import FreshBid.back.entity.Order.OrderStatus;
 import FreshBid.back.event.OrderStatusChangedEvent;
 import FreshBid.back.repository.AuctionHistoryRepository;
+import FreshBid.back.service.EmailService;
 import FreshBid.back.service.OrderService;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -19,6 +21,7 @@ public class OrderEventListener {
 
     private final OrderService orderService;
     private final AuctionHistoryRepository auctionHistoryRepository;
+    private final EmailService emailService;
 
     @Async
     @EventListener
@@ -29,10 +32,10 @@ public class OrderEventListener {
 
         try {
             // 이메일 발송 (구매자)
-            orderService.sendEmail(order.getCustomer(), order);
+            emailService.sendOrderEmail(order.getCustomer(), order);
 
             // 이메일 발송 (판매자)
-            orderService.sendEmail(order.getSeller(), order);
+            emailService.sendOrderEmail(order.getSeller(), order);
 
             // 취소/환불 시 차순위 입찰자 처리
             if (event.getNewStatus() == OrderStatus.CANCELLED
@@ -46,13 +49,19 @@ public class OrderEventListener {
                 log.debug("AuctionHistory 상태 변경 완료 - Order ID: {}, Action: 포기", order.getId());
 
                 // 2. 차순위 입찰자 처리 시작
-                AuctionHistory nextBidder = orderService.processNextBidder(
+                Optional<AuctionHistory> nextBidderOpt = orderService.processNextBidder(
                     order.getAuction().getId());
 
-                // 3. 새 주문 생성
-                orderService.createOrder(nextBidder);
-                log.info("차순위 입찰자 주문 생성 성공 - Auction ID: {}, User ID: {}",
-                    order.getAuction().getId(), nextBidder.getUserId());
+                // 3. 새 주문 생성 (차순위 입찰자가 있는 경우에만)
+                if (nextBidderOpt.isPresent()) {
+                    AuctionHistory nextBidder = nextBidderOpt.get();
+                    orderService.createOrder(nextBidder);
+                    log.info("차순위 입찰자 주문 생성 성공 - Auction ID: {}, User ID: {}",
+                        order.getAuction().getId(), nextBidder.getUserId());
+                } else {
+                    log.info("차순위 입찰자 없음 - 유찰 처리 완료 - Auction ID: {}",
+                        order.getAuction().getId());
+                }
             }
 
         } catch (Exception e) {

@@ -3,6 +3,7 @@ package FreshBid.back.repository;
 import static FreshBid.back.entity.QAuction.auction;
 import static FreshBid.back.entity.QLive.live;
 import static FreshBid.back.entity.QProduct.product;
+import static FreshBid.back.entity.QProductCategory.productCategory;
 import static FreshBid.back.entity.QUser.user;
 
 import FreshBid.back.dto.live.*;
@@ -57,9 +58,10 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         JPAQuery<Live> query = queryFactory
                 .selectFrom(live)
                 .distinct()
-                .leftJoin(live.auctions, auction)
-                .leftJoin(auction.product, product)
-                .leftJoin(product.user, user)
+                .leftJoin(live.auctions, auction).fetchJoin()
+                .leftJoin(auction.product, product).fetchJoin()
+                .leftJoin(product.user, user).fetchJoin()
+                .leftJoin(product.category, productCategory).fetchJoin()
                 .where(whereClause)
                 .orderBy(orderSpecifier);
 
@@ -168,9 +170,23 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             builder.and(live.endDate.loe(searchRequest.getEndDateTo()));
         }
 
-        // 라이브 상태 필터
-        if (searchRequest.getStatus() != null) {
-            builder.and(live.status.eq(searchRequest.getStatus()));
+        // 라이브 상태 필터 (여러개 가능)
+        if (searchRequest.getStatuses() != null && !searchRequest.getStatuses().isEmpty()) {
+            builder.and(live.status.in(searchRequest.getStatuses()));
+        }
+
+        // 라이브 제목 검색 (개별)
+        if (StringUtils.hasText(searchRequest.getTitle())) {
+            builder.and(live.title.containsIgnoreCase(searchRequest.getTitle()));
+        }
+
+        // 통합 OR 검색 (제목, 상품명, 판매자명)
+        if (StringUtils.hasText(searchRequest.getSearchQuery())) {
+            BooleanBuilder orBuilder = new BooleanBuilder();
+            orBuilder.or(live.title.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(auction.product.name.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(live.seller.nickname.containsIgnoreCase(searchRequest.getSearchQuery()));
+            builder.and(orBuilder);
         }
 
         return builder;

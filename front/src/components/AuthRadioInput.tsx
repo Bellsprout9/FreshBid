@@ -21,7 +21,7 @@ const AuthInput: React.FC<AuthInputProps> = ({
 		<div>
 			<label htmlFor={name} className="block text-sm font-medium text-gray-700">
 				{label}
-				<span className="text-red-500">{required === true ? "*" : null}</span>
+				<span className="text-red-500">{required === true ? " *" : null}</span>
 			</label>
 			<div className="mt-1 w-full rounded-md flex justify-around border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
 				<div className="py-3">
