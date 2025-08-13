@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
 import { useUserStore } from '../../stores/useUserStore'
 import axiosInstance from '../../api/axiosInstance'
+import axios from 'axios'
 
 type CounterProps = {
   auctionDate: string
@@ -12,51 +13,24 @@ type CounterProps = {
 export default function CountDownButton({ auctionDate, status, auctionId }: CounterProps) {
   const [remaining, setRemaining] = useState<number>(dayjs(auctionDate).diff(dayjs(), 'second'))
   const { isLoggedIn } = useUserStore()
-  const [isHost, setIsHost] = useState<boolean | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
 
   useEffect(() => {
     const interval = setInterval(() => {
       setRemaining(dayjs(auctionDate).diff(dayjs(), 'second'))
     }, 1000)
-
     return () => clearInterval(interval)
   }, [auctionDate])
 
-  // 현재 로그인한 유저 정보 가져오기
-  useEffect(() => {
-    const checkOwnership = async () => {
-      if (!isLoggedIn) {
-        return
-      }
-
-      try {
-        // ownership API 호출하여 host 여부 확인
-        const response = await axiosInstance.get(`/auction/live/${auctionId}/ownership`)
-        const isOwner = response.data.data
-        setIsHost(isOwner)
-      } catch (error: unknown) {
-        console.error('❌ CountDownButton - 소유권 확인 실패:', error)
-        // 에러 시 기본값으로 participant 처리
-        setIsHost(false)
-      }
-    }
-
-    checkOwnership()
-  }, [isLoggedIn, auctionId])
-
   const formatTime = (sec: number) => {
     if (sec <= 0) return '00:00:00'
-
-    const days = Math.floor(sec / (60 * 60 * 24))
-    const hours = Math.floor((sec % (60 * 60 * 24)) / 3600)
-    const minutes = Math.floor((sec % 3600) / 60)
-    const seconds = sec % 60
-
-    const hh = String(hours).padStart(2, '0')
-    const mm = String(minutes).padStart(2, '0')
-    const ss = String(seconds).padStart(2, '0')
-
-    return days > 0 ? `${days}일 ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`
+    const d = Math.floor(sec / 86400)
+    const h = Math.floor((sec % 86400) / 3600)
+    const m = Math.floor((sec % 3600) / 60)
+    const s = sec % 60
+    return d > 0
+      ? `${d}일 ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+      : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
   }
 
   const isBeforeStart = remaining > 0
@@ -73,32 +47,67 @@ export default function CountDownButton({ auctionDate, status, auctionId }: Coun
     ? '종료'
     : isBeforeStart
     ? `경매 시작 ${formatTime(remaining)}`
+    : isChecking
+    ? '확인 중...'
     : '라이브 입장'
 
-  // host 여부가 아직 로딩 중이면 기본값 사용
-  const finalIsHost = isHost ?? false
-  const targetUrl = `/webrtc/${auctionId}?type=${finalIsHost ? 'host' : 'participant'}`
+  const go = (isOwner: boolean) => {
+    const targetUrl = `/webrtc/${auctionId}?type=${isOwner ? 'host' : 'participant'}`
+    window.location.assign(targetUrl)
+  }
 
-  const handleClick = (e: React.MouseEvent) => {
-    if (!isLive) {
-      e.preventDefault()
-      e.stopPropagation()
-      return false
-    }
-    
+  // host 확인
+  const checkOwnership = async () => {
     if (!isLoggedIn) {
-      e.preventDefault()
-      e.stopPropagation()
       alert('로그인하고 경매에 참여해보세요!')
-      return false
+      return
     }
+    if (!isLive) {
+      return
+    }
+
+    try {
+      setIsChecking(true)
+
+      const res = await axiosInstance.get(`/auction/live/${auctionId}/ownership`)
+      const isOwner = Boolean(res?.data?.data)
+      go(isOwner)
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        const sc = err.response?.status
+
+        // 401/403/404 등 권한/접근 불가 계열은 "host 아님"으로 간주하고 참가자로 보냄
+        if (sc === 401 || sc === 403 || sc === 404) {
+          console.log('➡️ 권한/접근 불가 → 참가자로 폴백 이동')
+          go(false)
+          return
+        }
+      } else {
+        console.error('❌ 예기치 못한 오류', err)
+      }
+      alert('입장에 실패했어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setIsChecking(false)
+    }
+  }
+
+  // 클릭 시에 권한 판별
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (isChecking) return
+    checkOwnership()
   }
 
   return (
     <a
-      href={isLive ? targetUrl : undefined}
-      className={`block text-center px-4 py-2 rounded-full text-base font-semibold transition-colors mt-3 ${buttonStyle}`}
+    // 링크 이동을 undefined로 막고 handleclick에서 제어
+      href={undefined}
+      className={`block text-center px-4 py-2 rounded-full text-base font-semibold transition-colors mt-3 ${buttonStyle} ${
+        isChecking ? 'opacity-80 cursor-wait' : ''
+      }`}
       onClick={handleClick}
+      aria-disabled={!isLive || isChecking}
     >
       {buttonText}
     </a>
