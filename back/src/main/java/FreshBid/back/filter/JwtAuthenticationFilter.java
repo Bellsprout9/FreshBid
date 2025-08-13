@@ -37,7 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String[] NO_AUTH_PATTERNS = {
         "/api/auth/**", "/swagger-ui/**", "/v3/api-docs/**",
-        "/index.html", "/call/**", "/ws/**"
+        "/index.html", "/call/**", "/ws/**", "/api/price/**"
     };
 
 
@@ -99,6 +99,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 sendErrorResponse(response);
                 return;
             }
+        } else {
+            // 토큰이 없으면 그냥 다음 필터로 넘김 (인증이 필요한 경로는 Spring Security에서 처리)
+            log.debug("Authorization 헤더가 없거나 Bearer 토큰이 아님: {}", request.getRequestURI());
         }
 
         filterChain.doFilter(request, response); //다음 필터로 넘김

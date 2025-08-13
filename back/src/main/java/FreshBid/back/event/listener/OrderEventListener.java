@@ -6,6 +6,7 @@ import FreshBid.back.entity.Order.OrderStatus;
 import FreshBid.back.event.OrderStatusChangedEvent;
 import FreshBid.back.repository.AuctionHistoryRepository;
 import FreshBid.back.service.OrderService;
+import FreshBid.back.service.PriceDataService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -19,6 +20,7 @@ public class OrderEventListener {
 
     private final OrderService orderService;
     private final AuctionHistoryRepository auctionHistoryRepository;
+    private final PriceDataService priceDataService;
 
     @Async
     @EventListener
@@ -49,11 +51,21 @@ public class OrderEventListener {
                 AuctionHistory nextBidder = orderService.processNextBidder(
                     order.getAuction().getId());
 
-                // 3. 새 주문 생성
-                orderService.createOrder(nextBidder);
-                log.info("차순위 입찰자 주문 생성 성공 - Auction ID: {}, User ID: {}",
-                    order.getAuction().getId(), nextBidder.getUserId());
+                            // 3. 새 주문 생성
+            orderService.createOrder(nextBidder);
+            log.info("차순위 입찰자 주문 생성 성공 - Auction ID: {}, User ID: {}",
+                order.getAuction().getId(), nextBidder.getUserId());
+        }
+
+        // 주문 완료 시 가격 데이터 추가
+        if (event.getNewStatus() == OrderStatus.COMPLETED) {
+            try {
+                priceDataService.addPriceDataFromOrder(order);
+                log.info("주문 완료로 가격 데이터 추가 완료 - 주문 ID: {}", order.getId());
+            } catch (Exception e) {
+                log.error("가격 데이터 추가 중 오류 발생 - 주문 ID: {}", order.getId(), e);
             }
+        }
 
         } catch (Exception e) {
             log.error("주문 상태 변경 이벤트 처리 중 오류 발생 - 주문 ID: {}", event.getOrder().getId(), e);

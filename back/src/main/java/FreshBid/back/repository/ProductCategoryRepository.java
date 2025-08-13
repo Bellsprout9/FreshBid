@@ -13,4 +13,10 @@ public interface ProductCategoryRepository extends JpaRepository<ProductCategory
 
     // 📂 상위 카테고리 ID로 하위 카테고리 리스트 조회
     List<ProductCategory> findBySuperCategoryId(Integer superId);
+    
+    // 🏠 상위 카테고리 조회 (superCategory가 null인 것들)
+    List<ProductCategory> findBySuperCategoryIsNull();
+    
+    // 📂 특정 상위 카테고리의 하위 카테고리 조회
+    List<ProductCategory> findBySuperCategory(ProductCategory superCategory);
 }
