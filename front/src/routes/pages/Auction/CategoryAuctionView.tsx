@@ -114,6 +114,9 @@ export default function CategoryLiveView() {
   const [viewMode, setViewMode] = useState<ViewMode>("loadMore");
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(false);
+  
+  // 종료된 경매 포함 여부
+  const [includeEnded, setIncludeEnded] = useState(false);
 
   // 페이지네이션 훅 (viewMode가 pagination일 때만 사용)
   const pagination = usePagination(totalElements, {
@@ -163,18 +166,36 @@ export default function CategoryLiveView() {
     const fetchLives = async () => {
       setLoading(true);
       try {
-        const params: Record<string, string | number> = {
+        const params: Record<string, string | number | string[]> = {
           page: viewMode === "pagination" ? pagination.currentPage - 1 : 0, // Spring Boot는 0부터 시작
           size: viewMode === "pagination" ? pagination.pageSize : 30,
+          sortBy: "endDate",
+          sortDirection: "DESC", // endDate 내림차순
         };
 
         if (selectedCategory !== null) {
           params.categoryId = selectedCategory;
         }
 
+        // 종료된 경매 포함 여부에 따른 상태 필터링
+        if (!includeEnded) {
+          params.statuses = ["SCHEDULED", "IN_PROGRESS"];
+        }
+
         const response = await axiosInstance.get<ApiResponse<LiveListItem>>(
           "/auction/live",
-          { params }
+          { 
+            params,
+            paramsSerializer: function(params) {
+              return Object.keys(params).map(key => {
+                const value = params[key];
+                if (Array.isArray(value)) {
+                  return value.map(v => `${key}=${encodeURIComponent(v)}`).join('&');
+                }
+                return `${key}=${encodeURIComponent(value)}`;
+              }).join('&');
+            }
+          }
         );
         console.log(response);
 
@@ -213,7 +234,7 @@ export default function CategoryLiveView() {
     };
 
     fetchLives();
-  }, [selectedCategory, viewMode, pagination.currentPage, pagination.pageSize]);
+  }, [selectedCategory, viewMode, pagination.currentPage, pagination.pageSize, includeEnded]);
 
   // 카테고리 선택 핸들러 - URL과 state 동시 업데이트
   const handleCategorySelect = (categoryId: number | null) => {
@@ -231,44 +252,18 @@ export default function CategoryLiveView() {
   };
 
   const filteredLives = useMemo(() => {
-    const statusPriority = {
-      active: 0,
-      scheduled: 1,
-      closed: 2,
-      failed: 3,
-    };
-
-    return lives
-      .filter((live) => {
-        const matchesSearch =
-          live.title.includes(searchQuery) ||
-          live.seller.nickname.includes(searchQuery) ||
-          live.auctions.some(
-            (a) =>
-              a.product?.title?.includes(searchQuery) ||
-              a.product?.category?.includes(searchQuery)
-          );
-
-        return matchesSearch;
-      })
-      .sort((a, b) => {
-        // 라이브 자체의 상태를 기준으로 정렬 (LiveCard와 동일한 로직)
-        const now = new Date();
-        const startA = new Date(a.startDate);
-        const endA = new Date(a.endDate);
-        const startB = new Date(b.startDate);
-        const endB = new Date(b.endDate);
-
-        const statusA =
-          now < startA ? "scheduled" : now > endA ? "closed" : "active";
-        const statusB =
-          now < startB ? "scheduled" : now > endB ? "closed" : "active";
-
-        return (
-          statusPriority[statusA as AuctionStatus] -
-          statusPriority[statusB as AuctionStatus]
+    return lives.filter((live) => {
+      const matchesSearch =
+        live.title.includes(searchQuery) ||
+        live.seller.nickname.includes(searchQuery) ||
+        live.auctions.some(
+          (a) =>
+            a.product?.title?.includes(searchQuery) ||
+            a.product?.category?.includes(searchQuery)
         );
-      });
+
+      return matchesSearch;
+    });
   }, [lives, searchQuery]);
 
   // 표시할 라이브 데이터
@@ -300,8 +295,11 @@ export default function CategoryLiveView() {
         <SearchBar onSearch={setSearchQuery} />
       </div>
 
-      {/* 보기 방식 토글 */}
-      <div className="mt-4 flex justify-center">
+      {/* 보기 방식 토글 및 필터 옵션 */}
+      <div className="mt-4 flex justify-between items-center">
+        <div></div> {/* 좌측 공간 */}
+        
+        {/* 가운데: 보기 방식 토글 */}
         <div className="bg-gray-100 rounded-lg p-1 flex">
           <button
             onClick={() => setViewMode("loadMore")}
@@ -323,6 +321,20 @@ export default function CategoryLiveView() {
           >
             페이지 방식
           </button>
+        </div>
+        
+        {/* 우측: 종료된 경매 포함 체크박스 */}
+        <div className="flex items-center space-x-2">
+          <input
+            type="checkbox"
+            id="includeEnded"
+            checked={includeEnded}
+            onChange={(e) => setIncludeEnded(e.target.checked)}
+            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+          />
+          <label htmlFor="includeEnded" className="text-sm text-gray-700">
+            종료된 경매 포함
+          </label>
         </div>
       </div>
 
