@@ -171,7 +171,7 @@ export default function CategoryLiveView() {
           page: viewMode === "pagination" ? pagination.currentPage - 1 : 0, // Spring Boot는 0부터 시작
           size: viewMode === "pagination" ? pagination.pageSize : 30,
           sortBy: "endDate",
-          sortDirection: "DESC", // endDate 내림차순
+          sortDirection: "ASC",
         };
 
         if (selectedCategory !== null) {

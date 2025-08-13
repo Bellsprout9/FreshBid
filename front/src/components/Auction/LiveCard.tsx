@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import dayjs from "dayjs";
 import CountDownButton from "./CountDownButton";
+import LiveStatusBadge from "./LiveStatusBadge";
 import { bookmarkApi } from "../../api/axiosInstance";
 import { useUserStore } from "../../stores/useUserStore";
 
@@ -115,18 +116,6 @@ export default function LiveCard({ live }: LiveProps) {
     ? "closed"
     : "active";
 
-  const statusLabel = {
-    scheduled: "예정",
-    active: "진행중",
-    closed: "완료",
-  }[liveStatus];
-
-  const statusColor = {
-    scheduled: "bg-gray-400",
-    active: "bg-red-500",
-    closed: "bg-green-500",
-  }[liveStatus];
-
   return (
     <div
       className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden w-full max-w-xs mx-auto cursor-pointer relative"
@@ -185,11 +174,11 @@ export default function LiveCard({ live }: LiveProps) {
             >
               {live.seller.nickname}
             </span>
-            <span
-              className={`px-2 py-0.5 text-xs font-medium text-white rounded-full ${statusColor}`}
-            >
-              {statusLabel}
-            </span>
+            <LiveStatusBadge
+              liveStatus={live.liveStatus}
+              startDate={live.startDate}
+              endDate={live.endDate}
+            />
           </div>
         </div>
 

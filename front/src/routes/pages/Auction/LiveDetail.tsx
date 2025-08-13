@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance, { bookmarkApi } from '../../../api/axiosInstance'
 import AuctionCard from '../../../components/Auction/AuctionCard'
 import CountDownButton from '../../../components/Auction/CountDownButton'
+import LiveStatusBadge from '../../../components/Auction/LiveStatusBadge'
 import { useUserStore } from '../../../stores/useUserStore'
 import dayjs from 'dayjs'
 
@@ -35,6 +36,7 @@ interface LiveDetailData {
   title: string
   startDate: string
   endDate: string
+  liveStatus?: string
   seller: {
     sellerId: number
     nickname: string
@@ -119,23 +121,20 @@ export default function LiveDetail() {
   const start = dayjs(live.startDate)
   const end = dayjs(live.endDate)
 
-  const liveStatus = now.isBefore(start)
+  // live.liveStatus가 있으면 서버 상태 사용, 없으면 시간 기준 계산 (fallback)
+  const liveStatus = live.liveStatus
+    ? live.liveStatus.toLowerCase() === 'scheduled'
+      ? 'scheduled'
+      : live.liveStatus.toLowerCase() === 'in_progress'
+      ? 'active'
+      : live.liveStatus.toLowerCase() === 'ended'
+      ? 'closed'
+      : 'closed'
+    : now.isBefore(start)
     ? 'scheduled'
     : now.isAfter(end)
     ? 'closed'
     : 'active'
-
-  const statusLabel = {
-    scheduled: '예정',
-    active: '진행중',
-    closed: '완료'
-  }[liveStatus]
-
-  const statusColor = {
-    scheduled: 'bg-gray-400',
-    active: 'bg-red-500',
-    closed: 'bg-green-500'
-  }[liveStatus]
 
   const handleSellerClick = () => {
     navigate(`/seller/detail/${live.seller.sellerId}`, {
@@ -190,9 +189,11 @@ export default function LiveDetail() {
               >
                 {live.seller.nickname}
               </button>
-              <span className={`px-2 py-1 text-xs font-medium text-white rounded-full ${statusColor}`}>
-                {statusLabel}
-              </span>
+              <LiveStatusBadge
+                liveStatus={live.liveStatus}
+                startDate={live.startDate}
+                endDate={live.endDate}
+              />
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{live.title}</h1>
             <div className="text-sm text-gray-600 mt-1">
