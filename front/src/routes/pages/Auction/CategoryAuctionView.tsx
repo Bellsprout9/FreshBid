@@ -172,6 +172,7 @@ export default function CategoryLiveView() {
           size: viewMode === "pagination" ? pagination.pageSize : 30,
           sortBy: "endDate",
           sortDirection: "ASC",
+          endDateFrom: new Date().toISOString().replace('Z', '').split('.')[0], // 현재 시간 이후 종료되는 live만 조회
         };
 
         if (selectedCategory !== null) {
