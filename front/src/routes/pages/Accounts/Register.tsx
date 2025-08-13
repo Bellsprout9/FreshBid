@@ -77,11 +77,17 @@ const Register = () => {
 			return;
 		}
 
-		// const passwordRegEx = /^.{8,}$/;
-		// if (password.match(passwordRegEx) === null) {
-		// 	setError("비밀번호는 8자 이상으로 작성해 주세요.");
-		// 	return;
-		// }
+		const passwordRegEx = /^.{8,}$/;
+		if (password.match(passwordRegEx) === null) {
+			setError("비밀번호는 8자 이상으로 작성해 주세요.");
+			return;
+		}
+
+		const phoneRegEx = /^[0-9]+$/;
+		if (phone.match(phoneRegEx) === null) {
+			setError("전화번호는 숫자만 입력 가능합니다.");
+			return;
+		}
 
 		console.log("회원가입 시도", form);
 		// axiosInstance로 REST API 서버에 POST 요청 보내기
