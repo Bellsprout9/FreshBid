@@ -171,9 +171,9 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             builder.and(live.endDate.loe(searchRequest.getEndDateTo()));
         }
 
-        // 라이브 상태 필터
-        if (searchRequest.getStatus() != null) {
-            builder.and(live.status.eq(searchRequest.getStatus()));
+        // 라이브 상태 필터 (여러개 가능)
+        if (searchRequest.getStatuses() != null && !searchRequest.getStatuses().isEmpty()) {
+            builder.and(live.status.in(searchRequest.getStatuses()));
         }
 
         return builder;

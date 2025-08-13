@@ -3,6 +3,7 @@ package FreshBid.back.dto.live;
 import FreshBid.back.entity.Live.LiveStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -48,9 +49,8 @@ public class LiveSearchRequestDto {
     @Schema(description = "라이브 종료일 이전 필터", example = "2025-07-25T23:59:59")
     private LocalDateTime endDateTo;
 
-    @Schema(description = "라이브 상태 필터", example = "SCHEDULED",
-        allowableValues = {"SCHEDULED", "IN_PROGRESS", "ENDED"})
-    private LiveStatus status;
+    @Schema(description = "라이브 상태 필터 (여러개 가능)", example = "[\"SCHEDULED\", \"IN_PROGRESS\"]")
+    private List<LiveStatus> statuses;
 
     @Schema(description = "정렬 기준", example = "startDate", allowableValues = {"startDate", "endDate",
         "title"})
