@@ -14,6 +14,7 @@ const CustomerTabs = ["회원정보 수정", "장바구니", "구매 기록", "�
 type TabType = (typeof Tabs)[number];
 
 interface UserProfile {
+	id: number;
 	username: string;
 	nickname: string;
 	phoneNumber: string;
@@ -59,6 +60,12 @@ const MyPage = () => {
 						{userInfo?.email && <p className="text-xs text-gray-400">{userInfo.email}</p>}
 					</div>
 				</div>
+				{useUserStore().role === "ROLE_SELLER" && 
+					(<a href={`/seller/detail/${userInfo?.id}`}
+						className="px-2 py-2 border rounded-sm border-gray-300 flex hover:border-gray-500">
+						<img src="favicon.png" className="w-8 h-8 mr-2"/>
+						<span className="my-auto">내 스토어 바로가기</span>
+					</a>)}
 			</div>
 
 			{/* 탭 바 */}

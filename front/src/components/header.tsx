@@ -26,8 +26,6 @@ export default function Header() {
 
 	//판매자 검색창 open
 	const [showSellerSearch, setShowSellerSearch] = useState(false);
-	const [sellerQuery, setSellerQuery] = useState("");
-	const [sellerList, setSellerList] = useState([]);
 
 	// ✅ 현재 URL 경로에 따라 activeMenu 설정
 	useEffect(() => {

@@ -6,6 +6,7 @@ import CountDownButton from "./CountDownButton"
 import { bookmarkApi } from "../../api/axiosInstance"
 import { useUserStore } from "../../stores/useUserStore"
 
+//TODO: 라이브 상태 제대로 띄우기
 type AuctionStatus = "scheduled" | "active" | "closed"
 type LiveStatus = "SCHEDULED" | "IN_PROGRESS" | "ENDED";
 

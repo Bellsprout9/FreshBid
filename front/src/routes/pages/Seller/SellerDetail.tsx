@@ -6,6 +6,7 @@ import AuctionCard from "../../../components/Auction/AuctionCard"
 import Review from "../../../components/seller/Review"
 import Inquiry from "../../../components/seller/Inquiry"
 import LiveList from "../../../components/seller/LiveList"
+import { useUserStore } from "../../../stores/useUserStore"
 
 
 // 탭 타입 정의
@@ -14,6 +15,7 @@ type TabType = "경매" | "농장 리뷰" | "문의" | "라이브" | "상품";
 // 판매자 정보 타입
 interface SellerInfo {
   id: number
+  username: string
   nickname: string
   averageRating: number
   totalReviews: number,
@@ -28,6 +30,7 @@ const SellerDetail = () => {
   const { id } = useParams()
   const { farmName, tab, newInquiry } = location.state || {}
 
+  const currentUsername = useUserStore((state) => state.username);
   const [activeTab, setActiveTab] = useState<TabType>(tab || "경매")
   const [visibleCount, setVisibleCount] = useState(4)
   const [reviewCount, setReviewCount] = useState(0)
@@ -64,6 +67,7 @@ const SellerDetail = () => {
       
       setSellerInfo({
         id: parseInt(id),
+        username: sellerData?.username,
         nickname: sellerData?.nickname || farmName || "이름 없는 농장",
         averageRating: parseFloat(avgRating.toString()),
         totalReviews: mainReviews.length, // 댓글 제외, 삭제된 리뷰 제외한 리뷰 개수
@@ -79,6 +83,7 @@ const SellerDetail = () => {
       // 에러 시에도 기본값 설정
       setSellerInfo({
         id: parseInt(id || "1"),
+        username: "",
         nickname: farmName || "이름 없는 농장",
         averageRating: 0,
         totalReviews: 0,
@@ -233,12 +238,12 @@ const SellerDetail = () => {
         )}
 
         {activeTab === "농장 리뷰" && (
-          <div className="text-center text-gray-400 mt-10">
+          <div className="text-center text-gray-400">
             <Review onReviewCountChange={setReviewCount} />
           </div>
         )}
 
-        {activeTab === "문의" && <Inquiry newInquiry={newInquiry} />}
+        {activeTab === "문의" && <Inquiry isOwner={currentUsername === sellerInfo?.username}/>}
       </div>
     </div>
   )

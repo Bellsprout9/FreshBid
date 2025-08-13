@@ -27,14 +27,12 @@ public class QnaResponseDto {
         private Long id;
         private String username;
         private String nickname;
-        private String profileImage;
 
         public static WriterInfoDto from(User writer) {
             WriterInfoDto dto = new WriterInfoDto();
             dto.id = writer.getId();
             dto.username = writer.getUsername();
             dto.nickname = writer.getNickname();
-            dto.profileImage = writer.getProfileImage();
             return dto;
         }
     }

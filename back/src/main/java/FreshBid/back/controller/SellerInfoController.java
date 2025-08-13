@@ -67,7 +67,8 @@ public interface SellerInfoController {
             @ApiResponse(responseCode = "500", description = "인터넷 서버 오류")
     })
     @GetMapping("/{id}/qnas")
-    public ResponseEntity<?> getSellerQnas(Long sellerId, Integer pageNo);
+    public ResponseEntity<?> getSellerQnas(@PathVariable("id") Long sellerId,
+                                           @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo);
 
     @Operation(summary = "판매자 닉네임, 아이디로 검색", description = "판매자 QNA들을 불러옵니다.")
     @ApiResponses({
