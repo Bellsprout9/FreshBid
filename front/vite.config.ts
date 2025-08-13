@@ -1,10 +1,16 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import removeConsole from 'vite-plugin-remove-console'
 
 // https://vite.dev/config/
 export default defineConfig({
-	plugins: [react(), tailwindcss()],
+	plugins: [react(), 
+		tailwindcss(),
+		removeConsole({
+			includes: ["log", "info", "debug"]
+		}),
+	],
 	optimizeDeps: {
 		exclude: ["onnxruntime-web"], // 중요: Vite 최적화에서 제외
 		include: [],
