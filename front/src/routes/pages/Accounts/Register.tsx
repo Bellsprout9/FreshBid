@@ -4,6 +4,7 @@ import AuthInput from "../../../components/AuthInput";
 import AuthRadioInput from "../../../components/AuthRadioInput";
 import { useUserStore } from "../../../stores/useUserStore";
 import axiosInstance from "../../../api/axiosInstance";
+import axios from "axios";
 
 interface RegisterForm {
 	role: string;
@@ -95,7 +96,7 @@ const Register = () => {
 		console.log("회원가입 시도", form);
 		// axiosInstance로 REST API 서버에 POST 요청 보내기
 		axiosInstance
-			.post("auth/signup", {
+			.post<{ message?: string }>("auth/signup", {
 				role: role,
 				username: id,
 				password: password,
@@ -109,9 +110,8 @@ const Register = () => {
 					setError("");
 					window.alert("회원가입 성공!");
 
-					// axiosInstance로 API 서버에 로그인 POST 요청 보내기
 					axiosInstance
-						.post("auth/login", {
+						.post<{ data: any; message?: string }>("auth/login", {
 							username: id,
 							password: password,
 						})
@@ -127,16 +127,28 @@ const Register = () => {
 							}
 						})
 						.catch((error) => {
+							if (axios.isAxiosError(error)) {
+								setError(error.response?.data?.message || "통신 에러 발생. 잠시 후 다시 시도해주세요");
+							} else if (error instanceof Error) {
+								setError(error.message || "통신 에러 발생. 잠시 후 다시 시도해주세요");
+							} else {
+								setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
+							}
 							console.log(error);
-							setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
 						});
 				} else {
-					setError("res.statusText");
+					setError(res.statusText || "통신 에러 발생. 잠시 후 다시 시도해주세요");
 				}
 			})
 			.catch((error) => {
+				if (axios.isAxiosError(error)) {
+					setError(error.response?.data?.message || "통신 에러 발생. 잠시 후 다시 시도해주세요");
+				} else if (error instanceof Error) {
+					setError(error.message || "통신 에러 발생. 잠시 후 다시 시도해주세요");
+				} else {
+					setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
+				}
 				console.log(error);
-				setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
 			});
 	};
 

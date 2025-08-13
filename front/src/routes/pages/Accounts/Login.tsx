@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthInput from "../../../components/AuthInput";
 import axiosInstance from "../../../api/axiosInstance";
+import axios from "axios"; // axiosInstance 외에 axios도 import
 
 interface LoginForm {
 	username: string;
@@ -41,8 +42,13 @@ const Login = () => {
 				setError(res.data?.message || "로그인에 실패했어요.");
 			}
 		} catch (err) {
-			console.error(err);
-			setError("통신 에러가 발생했어요. 잠시 후 다시 시도해주세요.");
+			if (axios.isAxiosError(err)) {
+				setError(err.response?.data?.message || "로그인에 실패했어요.");
+			} else if (err instanceof Error) {
+				setError(err.message || "로그인에 실패했어요.");
+			} else {
+				setError("로그인에 실패했어요.");
+			}
 		} finally {
 			setSubmitting(false);
 		}
