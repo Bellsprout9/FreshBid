@@ -35,6 +35,7 @@ type LiveListItem = {
   title: string;
   startDate: string;
   endDate: string;
+  liveStatus?: string;
   seller: {
     sellerId: number;
     nickname: string;
@@ -114,7 +115,7 @@ export default function CategoryLiveView() {
   const [viewMode, setViewMode] = useState<ViewMode>("loadMore");
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(false);
-  
+
   // 종료된 경매 포함 여부
   const [includeEnded, setIncludeEnded] = useState(false);
 
@@ -184,17 +185,21 @@ export default function CategoryLiveView() {
 
         const response = await axiosInstance.get<ApiResponse<LiveListItem>>(
           "/auction/live",
-          { 
+          {
             params,
-            paramsSerializer: function(params) {
-              return Object.keys(params).map(key => {
-                const value = params[key];
-                if (Array.isArray(value)) {
-                  return value.map(v => `${key}=${encodeURIComponent(v)}`).join('&');
-                }
-                return `${key}=${encodeURIComponent(value)}`;
-              }).join('&');
-            }
+            paramsSerializer: function (params) {
+              return Object.keys(params)
+                .map((key) => {
+                  const value = params[key];
+                  if (Array.isArray(value)) {
+                    return value
+                      .map((v) => `${key}=${encodeURIComponent(v)}`)
+                      .join("&");
+                  }
+                  return `${key}=${encodeURIComponent(value)}`;
+                })
+                .join("&");
+            },
           }
         );
         console.log(response);
@@ -234,7 +239,13 @@ export default function CategoryLiveView() {
     };
 
     fetchLives();
-  }, [selectedCategory, viewMode, pagination.currentPage, pagination.pageSize, includeEnded]);
+  }, [
+    selectedCategory,
+    viewMode,
+    pagination.currentPage,
+    pagination.pageSize,
+    includeEnded,
+  ]);
 
   // 카테고리 선택 핸들러 - URL과 state 동시 업데이트
   const handleCategorySelect = (categoryId: number | null) => {
@@ -298,7 +309,6 @@ export default function CategoryLiveView() {
       {/* 보기 방식 토글 및 필터 옵션 */}
       <div className="mt-4 flex justify-between items-center">
         <div></div> {/* 좌측 공간 */}
-        
         {/* 가운데: 보기 방식 토글 */}
         <div className="bg-gray-100 rounded-lg p-1 flex">
           <button
@@ -322,7 +332,6 @@ export default function CategoryLiveView() {
             페이지 방식
           </button>
         </div>
-        
         {/* 우측: 종료된 경매 포함 체크박스 */}
         <div className="flex items-center space-x-2">
           <input

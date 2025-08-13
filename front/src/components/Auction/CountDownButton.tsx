@@ -48,7 +48,7 @@ export default function CountDownButton({ auctionDate, status, auctionId, seller
     : 'bg-gray-300 text-white'
 
   const buttonText = isEnded
-    ? '종료'
+    ? '만료'
     : isBeforeStart
     ? `경매 시작 ${formatTime(remaining)}`
     : '라이브 입장'
