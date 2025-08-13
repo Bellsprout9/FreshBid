@@ -33,7 +33,7 @@ export default function SellerSearch({onClose}: SellerSearchProps) {
         }
     }
     return (
-        <div className="bg-gray-50 border-b py-4"> 
+        <div className="py-4"> 
             <div className="relative w-96 m-auto">
                 <input
                 type="text"
@@ -65,7 +65,7 @@ export default function SellerSearch({onClose}: SellerSearchProps) {
 
             {/* 검색 결과 */}
             {sellerList.length > 0 ? (
-            <div className="max-w-7xl mx-auto px-4 mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[250px] overflow-y-auto">
+            <div className="max-w-7xl mx-auto px-4 mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {sellerList.map((seller: UserSearchResponse) => (
                     <div
                         key={seller.id}
@@ -90,7 +90,7 @@ export default function SellerSearch({onClose}: SellerSearchProps) {
                 ))}
             </div>
             ) : (
-            notFound && <div className="text-2xl flex items-center justify-center h-48">
+            notFound && <div className="text-2xl flex items-center justify-center h-96">
                 검색 결과가 없습니다
             </div>
             )}

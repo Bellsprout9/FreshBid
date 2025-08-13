@@ -7,6 +7,7 @@ interface ProductFormData {
 	origin: string;
 	weight: string;
 	description: string;
+	grade: string;
 	reprImgSrc: File | null;
 	categoryId: number;
 }
@@ -24,7 +25,12 @@ const ProductCreate = () => {
   ];
 
   const [minorCategory, setMinorCategory] = useState<{ id: number; name: string }[]>([]);
-
+  const grades = [
+	{ id: 'special', name: '특'},
+	{ id: 'high', name: '상'},
+	{ id: 'middle', name: '중'},
+	{ id: 'low', name: '하'}
+  ]
   const [superId, setSuperId] = useState<number | string>(1);
 
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -53,6 +59,7 @@ const ProductCreate = () => {
     origin: "",
     weight: "",
     description: "",
+	grade: "특",
     reprImgSrc: null,
     categoryId: 1,
   });
@@ -96,7 +103,9 @@ const ProductCreate = () => {
 		// TODO: API 호출로 상품 등록
 		console.log("제출된 상품 정보:", formData);
 		axiosInstance
-			.post("/auction/product", formData)
+			.post("/auction/product", formData, {
+				headers: { "Content-Type": "multipart/form-data" }
+			})
 			.then((res) => {
 				if (res.status === 201) {
 					window.alert("상품 등록 성공!");
@@ -186,6 +195,25 @@ const ProductCreate = () => {
 						className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
 						placeholder="원산지를 입력하세요"
 					/>
+				</div>
+				<div>
+					<label htmlFor="origin" className="block text-sm font-medium text-gray-700 mb-1">
+						등급 <span className="text-red-500">*</span>
+					</label>
+			  		<div className="flex gap-4">
+						{grades.map((grade) => (
+							<div>
+								<input type="radio" 
+									name="grade" id={grade.id} value={grade.name}
+									checked={formData.grade === grade.name}
+									onChange={(e) => setFormData((prev) => ({
+										...prev,
+										grade: e.target.value
+									}))}/>
+								<label htmlFor={grade.id} className="ml-2">{grade.name}</label>
+							</div>
+						))}
+					</div>
 				</div>
 
         {/* 무게 */}
