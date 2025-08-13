@@ -1,4 +1,3 @@
-import React from "react"
 import type { PaginationProps } from "../types/pagination"
 
 export interface PaginationPropsWithHooks extends PaginationProps {

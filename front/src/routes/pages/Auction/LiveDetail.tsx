@@ -138,17 +138,6 @@ export default function LiveDetail() {
     ? "closed"
     : "active";
 
-  const statusLabel = {
-    scheduled: "예정",
-    active: "진행중",
-    closed: "완료",
-  }[liveStatus];
-
-  const statusColor = {
-    scheduled: "bg-gray-400",
-    active: "bg-red-500",
-    closed: "bg-green-500",
-  }[liveStatus];
 
   const handleSellerClick = () => {
     navigate(`/seller/detail/${live.seller.sellerId}`, {

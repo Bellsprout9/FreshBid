@@ -7,6 +7,7 @@ type CounterProps = {
   auctionDate: string
   status: 'scheduled' | 'active' | 'closed'
   auctionId: number
+  sellerId?: number
 }
 
 export default function CountDownButton({ auctionDate, status, auctionId }: CounterProps) {
