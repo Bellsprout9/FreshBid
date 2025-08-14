@@ -7,6 +7,7 @@ import FreshBid.back.repository.PriceForecastRepository;
 import FreshBid.back.repository.PriceObservationRepository;
 import FreshBid.back.repository.ProductCategoryRepository;
 import FreshBid.back.service.PriceDataService;
+import FreshBid.back.service.CategoryCacheService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,6 +29,7 @@ public class PriceDataServiceImpl implements PriceDataService {
     private final PriceObservationRepository priceObservationRepository;
     private final PriceForecastRepository priceForecastRepository;
     private final ProductCategoryRepository productCategoryRepository;
+    private final CategoryCacheService categoryCacheService;
 
     @Override
     @Transactional(readOnly = true)
@@ -363,7 +365,15 @@ public class PriceDataServiceImpl implements PriceDataService {
     public List<PriceDataRequestDto> getSuperCategories() {
         log.info("상위 카테고리 목록 조회");
 
-        return productCategoryRepository.findAll().stream()
+        // Redis 캐시에서 먼저 조회
+        List<PriceDataRequestDto> cachedCategories = categoryCacheService.getCachedSuperCategories();
+        if (cachedCategories != null) {
+            log.debug("Redis에서 상위 카테고리 조회 - {}개 항목", cachedCategories.size());
+            return cachedCategories;
+        }
+        
+        // 캐시에 없으면 DB에서 조회하고 캐시에 저장
+        List<PriceDataRequestDto> categories = productCategoryRepository.findAll().stream()
                 .filter(category -> category.getSuperCategory() == null) // 상위 카테고리만
                 .map(category -> PriceDataRequestDto.builder()
                         .categoryId(category.getId().longValue())
@@ -371,6 +381,11 @@ public class PriceDataServiceImpl implements PriceDataService {
                         .grade("상")
                         .build())
                 .collect(Collectors.toList());
+        
+        // Redis에 캐싱
+        categoryCacheService.cacheSuperCategories(categories);
+        
+        return categories;
     }
 
     @Override
@@ -378,9 +393,78 @@ public class PriceDataServiceImpl implements PriceDataService {
     public List<PriceDataRequestDto> getSubCategories(Long superCategoryId) {
         log.info("하위 카테고리 목록 조회 - 상위 카테고리ID: {}", superCategoryId);
 
-        return productCategoryRepository.findAll().stream()
+        // Redis 캐시에서 먼저 조회
+        List<PriceDataRequestDto> cachedCategories = categoryCacheService.getCachedSubCategories(superCategoryId);
+        if (cachedCategories != null) {
+            log.debug("Redis에서 하위 카테고리 조회 - 상위카테고리ID: {}, {}개 항목", superCategoryId, cachedCategories.size());
+            return cachedCategories;
+        }
+        
+        // 캐시에 없으면 DB에서 조회하고 캐시에 저장
+        List<PriceDataRequestDto> categories = productCategoryRepository.findAll().stream()
                 .filter(category -> category.getSuperCategory() != null && 
                         category.getSuperCategory().getId().longValue() == superCategoryId)
+                .map(category -> PriceDataRequestDto.builder()
+                        .categoryId(category.getId().longValue())
+                        .categoryName(category.getName())
+                        .superCategoryId(category.getSuperCategory().getId().longValue())
+                        .superCategoryName(category.getSuperCategory().getName())
+                        .grade("상")
+                        .build())
+                .collect(Collectors.toList());
+        
+        // Redis에 캐싱
+        categoryCacheService.cacheSubCategories(superCategoryId, categories);
+        
+        return categories;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> getAvailableGrades(Long categoryId) {
+        log.info("사용 가능한 등급 목록 조회 - 카테고리ID: {}", categoryId);
+
+        // Redis 캐시에서 먼저 조회
+        List<String> cachedGrades = categoryCacheService.getCachedGrades(categoryId);
+        if (cachedGrades != null) {
+            log.debug("Redis에서 등급 조회 - 카테고리ID: {}, {}개 항목", categoryId, cachedGrades.size());
+            return cachedGrades;
+        }
+        
+        // 캐시에 없으면 DB에서 조회하고 캐시에 저장
+        List<String> grades = priceObservationRepository.findByItemCategoryId(categoryId.intValue())
+                .stream()
+                .map(observation -> observation.getGrade().name())
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+
+        // 데이터가 없으면 기본 등급들 반환
+        if (grades.isEmpty()) {
+            grades = List.of("특", "상", "중", "하");
+        }
+        
+        // Redis에 캐싱
+        categoryCacheService.cacheGrades(categoryId, grades);
+        
+        return grades;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PriceDataRequestDto> getAvailableCategoriesWithData() {
+        log.info("데이터가 있는 카테고리 목록 조회");
+
+        // 실제 데이터가 있는 카테고리 ID들 조회
+        List<Integer> categoriesWithData = priceObservationRepository.findAll()
+                .stream()
+                .map(observation -> observation.getItemCategory().getId())
+                .distinct()
+                .collect(Collectors.toList());
+
+        return productCategoryRepository.findAll().stream()
+                .filter(category -> categoriesWithData.contains(category.getId()))
+                .filter(category -> category.getSuperCategory() != null) // 하위 카테고리만
                 .map(category -> PriceDataRequestDto.builder()
                         .categoryId(category.getId().longValue())
                         .categoryName(category.getName())
@@ -393,15 +477,58 @@ public class PriceDataServiceImpl implements PriceDataService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<String> getAvailableGrades(Long categoryId) {
-        log.info("사용 가능한 등급 목록 조회 - 카테고리ID: {}", categoryId);
+    public List<PriceDataRequestDto> getSuperCategoriesWithData() {
+        log.info("데이터가 있는 상위 카테고리 목록 조회");
 
-        // 해당 카테고리에 실제 데이터가 있는 등급들만 조회
-        return priceObservationRepository.findByItemCategoryId(categoryId.intValue())
+        // 실제 데이터가 있는 카테고리 ID들 조회
+        List<Integer> categoriesWithData = priceObservationRepository.findAll()
                 .stream()
-                .map(observation -> observation.getGrade().name())
+                .map(observation -> observation.getItemCategory().getId())
                 .distinct()
-                .sorted()
+                .collect(Collectors.toList());
+
+        // 데이터가 있는 하위 카테고리들의 상위 카테고리 ID들 조회
+        List<Integer> superCategoriesWithData = productCategoryRepository.findAll().stream()
+                .filter(category -> categoriesWithData.contains(category.getId()))
+                .filter(category -> category.getSuperCategory() != null)
+                .map(category -> category.getSuperCategory().getId().intValue())
+                .distinct()
+                .collect(Collectors.toList());
+
+        return productCategoryRepository.findAll().stream()
+                .filter(category -> category.getSuperCategory() == null) // 상위 카테고리만
+                .filter(category -> superCategoriesWithData.contains(category.getId()))
+                .map(category -> PriceDataRequestDto.builder()
+                        .categoryId(category.getId().longValue())
+                        .categoryName(category.getName())
+                        .grade("상")
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PriceDataRequestDto> getSubCategoriesWithData(Long superCategoryId) {
+        log.info("데이터가 있는 하위 카테고리 목록 조회 - 상위 카테고리ID: {}", superCategoryId);
+
+        // 실제 데이터가 있는 카테고리 ID들 조회
+        List<Integer> categoriesWithData = priceObservationRepository.findAll()
+                .stream()
+                .map(observation -> observation.getItemCategory().getId())
+                .distinct()
+                .collect(Collectors.toList());
+
+        return productCategoryRepository.findAll().stream()
+                .filter(category -> category.getSuperCategory() != null && 
+                        category.getSuperCategory().getId().longValue() == superCategoryId)
+                .filter(category -> categoriesWithData.contains(category.getId()))
+                .map(category -> PriceDataRequestDto.builder()
+                        .categoryId(category.getId().longValue())
+                        .categoryName(category.getName())
+                        .superCategoryId(category.getSuperCategory().getId().longValue())
+                        .superCategoryName(category.getSuperCategory().getName())
+                        .grade("상")
+                        .build())
                 .collect(Collectors.toList());
     }
 

@@ -7,9 +7,9 @@ import CartList from "../../../components/Mypage/CartList";
 import axiosInstance from "../../../api/axiosInstance";
 import { useUserStore } from "../../../stores/useUserStore";
 
-const Tabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
+const Tabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 라이브", "찜한 농장"] as const;
 const SellerTabs = ["회원정보 수정"] as const;
-const CustomerTabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
+const CustomerTabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 라이브", "찜한 농장"] as const;
 type TabType = (typeof Tabs)[number];
 
 interface UserProfile {
@@ -45,7 +45,7 @@ const MyPage = () => {
 	return (
 		<div className="max-w-4xl mx-auto px-4 py-6">
 			{/* 유저 프로필 */}
-			<div className="flex items-center justify-between mb-6">
+			<div className="flex items-center justify-between my-6">
 				<div className="flex items-center space-x-4">
 					<img
 						src={userInfo?.profileImage ? `data:image/jpeg;base64,${userInfo.profileImage}` : "/default-profile.png"}
@@ -72,7 +72,7 @@ const MyPage = () => {
 			</div>
 
 			{/* 탭 바 */}
-			<div className="border-b mb-6 flex justify-center">
+			<div className="border-b my-4 flex justify-center">
 				<ul className="flex space-x-6 text-gray-600 font-medium">
 					{useUserStore().role === "ROLE_SELLER" &&
 						SellerTabs.map((tabItem) => (
@@ -117,7 +117,7 @@ const MyPage = () => {
 			<div className="min-h-32 text-gray-800 text-sm">
 				{activeTab === "장바구니" && <CartList />}
 				{activeTab === "구매 기록" && <PurchasedList />}
-				{activeTab === "찜한 경매" && <WishBidList />}
+				{activeTab === "찜한 라이브" && <WishBidList />}
 				{activeTab === "찜한 농장" && <WishFarmList />}
 				{activeTab === "회원정보 수정" && (
 					<EditProfile

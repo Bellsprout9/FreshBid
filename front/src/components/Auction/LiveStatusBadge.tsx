@@ -13,18 +13,10 @@ export default function LiveStatusBadge({ liveStatus, startDate, endDate }: Live
   const start = dayjs(startDate)
   const end = dayjs(endDate)
 
-  // liveStatus가 있으면 서버 상태 사용, 없으면 시간 기준 계산 (fallback)
-  const status: AuctionStatus = liveStatus
-    ? liveStatus.toLowerCase() === 'scheduled'
-      ? 'scheduled'
-      : liveStatus.toLowerCase() === 'in_progress'
-      ? 'active'
-      : liveStatus.toLowerCase() === 'ended'
-      ? 'closed'
-      : 'closed'
-    : now.isBefore(start)
+  // 하이브리드 로직: 시간 기반 + 백엔드 ended 상태 고려
+  const status: AuctionStatus = now.isBefore(start)
     ? 'scheduled'
-    : now.isAfter(end)
+    : liveStatus?.toLowerCase() === 'ended'
     ? 'closed'
     : 'active'
 
