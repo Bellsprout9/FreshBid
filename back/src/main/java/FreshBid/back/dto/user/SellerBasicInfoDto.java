@@ -20,4 +20,6 @@ public class SellerBasicInfoDto {
     private String phoneNumber;
     @Schema(description = "간단 소개글", example = "안녕하세요. 반갑습니다.")
     private String introduction;
+    @Schema(description = "찜 개수", example = "20")
+    private Long bookmarkCount;
 }

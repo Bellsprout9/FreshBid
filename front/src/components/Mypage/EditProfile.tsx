@@ -8,6 +8,7 @@ interface UserProfile {
 	profileImage: string | null; // Base64 문자열(헤더 없이)
 	email: string;
 	address: string;
+	introduction: string;
 }
 
 interface EditProfileProps {
@@ -39,7 +40,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 		setForm(userInfo);
 	}, [userInfo]);
 
-	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+	const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 		if (!form) return;
 		const { name, value } = e.target;
 		setForm({ ...form, [name]: value });
@@ -70,6 +71,7 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 			formData.append("phoneNumber", form.phoneNumber);
 			formData.append("email", form.email);
 			formData.append("address", form.address);
+			formData.append("introduction", form.introduction);
 
 			if (profileImage) {
 				formData.append("profileImageFile", profileImage);
@@ -199,6 +201,16 @@ const EditProfile = ({ userInfo, onSuccess, onCancel }: EditProfileProps) => {
 							type="text"
 							name="address"
 							value={form.address}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+						/>
+					</div>
+
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">소개글</label>
+						<textarea
+							name="introduction"
+							value={form.introduction}
 							onChange={handleChange}
 							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
 						/>

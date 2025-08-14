@@ -8,8 +8,8 @@ import axiosInstance from "../../../api/axiosInstance";
 import StoreManagement from "../../../components/Mypage/StoreManagement";
 import { useUserStore } from "../../../stores/useUserStore";
 
-const Tabs = ["회원정보 수정", "스토어 관리", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
-const SellerTabs = ["회원정보 수정", "스토어 관리"] as const;
+const Tabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
+const SellerTabs = ["회원정보 수정"] as const;
 const CustomerTabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
 type TabType = (typeof Tabs)[number];
 
@@ -21,6 +21,7 @@ interface UserProfile {
 	profileImage: string | null;
 	email: string;
 	address: string;
+	introduction: string;
 }
 const MyPage = () => {
 	const [activeTab, setActiveTab] = useState<TabType>("회원정보 수정");
@@ -123,7 +124,7 @@ const MyPage = () => {
 						onCancel={() => setActiveTab("회원정보 수정")}
 					/>
 				)}
-				{activeTab === "스토어 관리" && <StoreManagement />}
+				{/* {activeTab === "스토어 관리" && <StoreManagement />} */}
 			</div>
 		</div>
 	);
