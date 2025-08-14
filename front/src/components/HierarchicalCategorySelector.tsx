@@ -32,7 +32,7 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
     const loadSuperCategories = async () => {
         // 이미 로드된 데이터가 있으면 스킵
         if (superCategories.length > 0) {
-            console.log('상위카테고리 이미 로드됨 - 캐시 사용');
+            console.log('상위카테고리 이미 로드됨 - 메모리 캐시 사용');
             return;
         }
         
@@ -43,24 +43,21 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
         console.time('상위카테고리 로딩');
         
         try {
+            // Redis 캐시가 적용된 API 호출 (백엔드에서 자동으로 Redis 캐시 사용)
             const response = await axiosInstance.get('/price/super-categories');
             if (response.data.success) {
                 setSuperCategories(response.data.data);
-                // localStorage에 캐시 저장 (1시간 유효)
-                localStorage.setItem('superCategories', JSON.stringify({
-                    data: response.data.data,
-                    timestamp: Date.now()
-                }));
+                console.log('Redis 캐시 적용된 상위카테고리 로딩 완료');
             }
         } catch (error) {
             console.error('상위 카테고리 로드 실패:', error);
-            // 캐시된 데이터가 있으면 사용
+            // 백업용 localStorage 캐시 사용
             const cached = localStorage.getItem('superCategories');
             if (cached) {
                 const { data, timestamp } = JSON.parse(cached);
                 const isExpired = Date.now() - timestamp > 3600000; // 1시간
                 if (!isExpired) {
-                    console.log('캐시된 상위카테고리 데이터 사용');
+                    console.log('백업 캐시된 상위카테고리 데이터 사용');
                     setSuperCategories(data);
                 }
             }
