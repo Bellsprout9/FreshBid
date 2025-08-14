@@ -66,8 +66,14 @@ public interface PriceDataController {
         @ApiResponse(responseCode = "500", description = "서버 내부 오류")
     })
     @GetMapping("/available-grades/{categoryId}")
-    ResponseEntity<CommonResponse<List<String>>> getAvailableGrades(
-        @Parameter(description = "카테고리 ID", example = "1")
-        @PathVariable("categoryId") Long categoryId
-    );
+    CommonResponse<List<String>> getAvailableGrades(@PathVariable Long categoryId);
+
+    @GetMapping("/categories-with-data")
+    CommonResponse<List<PriceDataRequestDto>> getAvailableCategoriesWithData();
+
+    @GetMapping("/super-categories-with-data")
+    CommonResponse<List<PriceDataRequestDto>> getSuperCategoriesWithData();
+
+    @GetMapping("/sub-categories-with-data/{superCategoryId}")
+    CommonResponse<List<PriceDataRequestDto>> getSubCategoriesWithData(@PathVariable Long superCategoryId);
 }
