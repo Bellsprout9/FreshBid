@@ -131,7 +131,7 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 		<>
 			{/* 상단 검색 영역 */}
 			<div className="w-full max-w-4xl mx-auto mb-6">
-				<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white p-4 rounded-lg shadow-sm">
+				<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white p-4 rounded-lg ">
 					{/* 검색 영역 */}
 					<div className="flex flex-1 gap-2 items-center min-w-0">
 						{/* 검색 기준 선택 */}
