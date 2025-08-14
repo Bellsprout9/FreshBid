@@ -40,7 +40,7 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 		initialPage: 1,
 		pageSize: 8,
 		blockSize: 10,
-		enableUrlSync: true,
+		enableUrlSync: false,
 	});
 	const fetchInquiries = async() => {
 		try {

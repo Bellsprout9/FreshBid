@@ -39,7 +39,7 @@ export default function ProductList({id, isOwner}: ProductListProps) {
         initialPage: 1,
         pageSize: 8,
         blockSize: 10,
-        enableUrlSync: true,
+        enableUrlSync: false,
     });
     const navigate = useNavigate();
     const fetchProducts = async() => {

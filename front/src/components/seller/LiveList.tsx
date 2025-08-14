@@ -97,7 +97,7 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
     initialPage: 1,
     pageSize: 9,
     blockSize: 10,
-    enableUrlSync: true,
+    enableUrlSync: false,
   });
   useEffect(() => {
     const fetchSellerLives = async () => {
