@@ -38,4 +38,12 @@ public class SellerBookmarkRepositorySupport extends QuerydslRepositorySupport {
                 .where(sellerBookmark.user.id.eq(userId))
                 .fetch();
     }
+
+    public Long getSellerBookmarkCountById(Long sellerId) {
+        return queryFactory
+                .select(sellerBookmark.count())
+                .from(sellerBookmark)
+                .where(sellerBookmark.seller.id.eq(sellerId))
+                .fetchOne();
+    }
 }

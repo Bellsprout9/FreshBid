@@ -14,7 +14,7 @@ export default function Header() {
 		{ id: "live-auction", label: "실시간 경매", href: "/live" },
 		{ id: "category-auction", label: "카테고리별 경매", href: "/category" },
 		{ id: "price-chart", label: "낙찰가차트", href: "/chart" },
-		{ id: "seller-info", label: "판매자 조회", href: "" },
+		{ id: "seller-info", label: "판매자 조회", href: "/seller/search" },
 	];
 
 	//로그인 사용자 정보 header
@@ -27,9 +27,6 @@ export default function Header() {
 
 	const [dropDownOpen, setDropDownOpen] = useState(false);
 	const toggleDropDown = () => setDropDownOpen((prev) => !prev);
-
-	//판매자 검색창 open
-	const [showSellerSearch, setShowSellerSearch] = useState(false);
 
 	// ✅ 현재 URL 경로에 따라 activeMenu 설정
 	useEffect(() => {
@@ -74,12 +71,8 @@ export default function Header() {
 							<button
 								key={item.id}
 								onClick={() => {
-									if(item.id === 'seller-info'){
-										setShowSellerSearch(!showSellerSearch);
-									} else {
-										setActiveMenu(item.id);
-										navigate(item.href);
-									}
+									setActiveMenu(item.id);
+									navigate(item.href);									
 								}}
 								className={`max-w-33 flex-1 px-3 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
 									activeMenu === item.id
@@ -163,7 +156,6 @@ export default function Header() {
 					</div>
 				</div>
 			</div>
-			{showSellerSearch && <SellerSearch onClose={() => {setShowSellerSearch(false)} }/>}
 		</header>
 	);
 }

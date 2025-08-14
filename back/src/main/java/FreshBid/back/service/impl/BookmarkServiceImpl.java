@@ -33,6 +33,9 @@ public class BookmarkServiceImpl implements BookmarkService {
     public void addLiveBookmark(Long liveId, User user) {
         Live targetLive = liveRepository.findById(liveId)
                 .orElseThrow(() -> new NotFoundException("해당 아이디의 라이브가 존재하지 않습니다."));
+        if (Boolean.TRUE.equals(targetLive.getIsDeleted())) {
+            throw new NotFoundException("삭제된 Live입니다.");
+        }
 
         LiveBookmark liveBookmark = LiveBookmark.of(targetLive, user);
         liveBookmarkRepository.save(liveBookmark);

@@ -63,16 +63,17 @@ public class Product {
     /**
      * DTO → Entity 변환 헬퍼
      */
-    public static Product of(FreshBid.back.dto.product.ProductCreateRequestDto dto, User user, ProductCategory category) {
+    public static Product of(FreshBid.back.dto.product.ProductCreateRequestDto dto, String imgFilePath,
+                             User user, ProductCategory category) {
         return Product.builder()
                 .user(user)
                 .category(category)
                 .name(dto.getName())
                 .origin(dto.getOrigin())
                 .weight(dto.getWeight())
-                .reprImgSrc(dto.getReprImgSrc())
+                .reprImgSrc(imgFilePath)
                 .description(dto.getDescription())
-                .grade(null)
+                .grade(dto.getGrade())
                 .build();
     }
 }

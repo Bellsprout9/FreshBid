@@ -59,6 +59,7 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     @Override
     public String getUrl(String filePath) {
+        if(filePath == null) return null;
         String url = null;
         try {
             log.info("filePath: {}", filePath);

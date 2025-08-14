@@ -6,7 +6,9 @@ import static FreshBid.back.entity.QProduct.product;
 import static FreshBid.back.entity.QProductCategory.productCategory;
 import static FreshBid.back.entity.QUser.user;
 
-import FreshBid.back.dto.live.*;
+import FreshBid.back.dto.live.LiveBasicResponseDto;
+import FreshBid.back.dto.live.LiveSearchRequestDto;
+import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
 import FreshBid.back.entity.Live;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.OrderSpecifier;
@@ -39,10 +41,11 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
     // Join Fetch를 사용하여 Live와 연관된 Auction, Product를 한 번에 조회
     public Live findByIdWithAuctionsAndProducts(Long liveId) {
         return queryFactory.selectFrom(live)
-                .leftJoin(live.auctions, auction).fetchJoin()
-                .leftJoin(auction.product, product).fetchJoin()
-                .where(live.id.eq(liveId))
-                .fetchOne();
+            .leftJoin(live.auctions, auction).fetchJoin()
+            .leftJoin(auction.product, product).fetchJoin()
+            .where(live.id.eq(liveId))
+            .where(live.isDeleted.eq(false))
+            .fetchOne();
     }
 
     /**
@@ -56,29 +59,31 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 검색 쿼리 - distinct를 사용하여 중복 제거
         JPAQuery<Live> query = queryFactory
-                .selectFrom(live)
-                .distinct()
-                .leftJoin(live.auctions, auction).fetchJoin()
-                .leftJoin(auction.product, product).fetchJoin()
-                .leftJoin(product.user, user).fetchJoin()
-                .leftJoin(product.category, productCategory).fetchJoin()
-                .where(whereClause)
-                .orderBy(orderSpecifier);
+            .selectFrom(live)
+            .distinct()
+            .leftJoin(live.auctions, auction).fetchJoin()
+            .leftJoin(auction.product, product).fetchJoin()
+            .leftJoin(product.user, user).fetchJoin()
+            .leftJoin(product.category, productCategory).fetchJoin()
+            .where(whereClause)
+            .where(live.isDeleted.eq(false))
+            .orderBy(orderSpecifier);
 
         // 페이징 적용하여 결과 조회
         List<Live> content = query
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
-                .fetch();
+            .offset(pageable.getOffset())
+            .limit(pageable.getPageSize())
+            .fetch();
 
         // 총 개수 조회 - count 쿼리를 별도로 실행
         JPAQuery<Long> countQuery = queryFactory
-                .select(live.countDistinct())
-                .from(live)
-                .leftJoin(live.auctions, auction)
-                .leftJoin(auction.product, product)
-                .leftJoin(product.user, user)
-                .where(whereClause);
+            .select(live.countDistinct())
+            .from(live)
+            .leftJoin(live.auctions, auction)
+            .leftJoin(auction.product, product)
+            .leftJoin(product.user, user)
+            .where(whereClause)
+            .where(live.isDeleted.eq(false));
 
         Long total = countQuery.fetchOne();
         if (total == null) {
@@ -98,6 +103,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                 .from(live)
                 .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .where(live.isDeleted.eq(false))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
@@ -107,6 +113,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                 .from(live)
                 .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .where(live.isDeleted.eq(false))
                 .fetchOne();
 
         if(count == null) count = 0L;
@@ -124,6 +131,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
         }
         return builder;
     }
+
     /**
      * 검색 조건을 BooleanBuilder로 구성
      */
@@ -145,7 +153,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             BooleanBuilder catOrUpper = new BooleanBuilder();
             catOrUpper.or(product.category.id.eq(searchRequest.getCategoryId()));
             catOrUpper.or(product.category.superCategory.id.eq(searchRequest.getCategoryId()));
-            
+
             builder.and(catOrUpper);
         }
 

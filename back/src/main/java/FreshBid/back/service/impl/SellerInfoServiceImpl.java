@@ -34,12 +34,18 @@ public class SellerInfoServiceImpl implements SellerInfoService {
     private final ProductRepositorySupport productRepositorySupport;
     private final SellerReviewRepositorySupport sellerReviewRepositorySupport;
     private final SellerQnaRepositorySupport sellerQnaRepositorySupport;
+    private final SellerBookmarkRepositorySupport sellerBookmarkRepositorySupport;
     private final FileStorageService fileStorageService;
 
     @Override
     public SellerBasicInfoDto getBasicInfo(Long userId){
-        return userRepositorySupport.getSellerBasicInfoById(userId)
+        SellerBasicInfoDto basicInfo = userRepositorySupport.getSellerBasicInfoById(userId)
                 .orElseThrow(() -> new NotFoundException("해당 판매자가 존재하지 않습니다."));
+
+        //bookmark개수 따로 가져오기
+        Long bookmarkCount = sellerBookmarkRepositorySupport.getSellerBookmarkCountById(userId);
+        basicInfo.setBookmarkCount(bookmarkCount);
+        return basicInfo;
     }
 
     @Override

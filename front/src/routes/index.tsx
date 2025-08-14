@@ -17,6 +17,7 @@ import AuctionCreate from "./pages/Product/AuctionCreate";
 import LiveRoom from "./pages/Live/LiveRoom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/Error/NotFound";
+import SellerSearchPage from "./pages/Seller/SellerSearchPage";
 
 const router = createBrowserRouter([
 	{
@@ -90,6 +91,10 @@ const router = createBrowserRouter([
 				path: "*",
 				element: <NotFound />,
 			},
+			{
+				path: "/seller/search",
+				element: <SellerSearchPage />
+			}
 		],
 	},
 ]);
