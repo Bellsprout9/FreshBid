@@ -7,9 +7,9 @@ import CartList from "../../../components/Mypage/CartList";
 import axiosInstance from "../../../api/axiosInstance";
 import { useUserStore } from "../../../stores/useUserStore";
 
-const Tabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
+const Tabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 라이브", "찜한 농장"] as const;
 const SellerTabs = ["회원정보 수정"] as const;
-const CustomerTabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
+const CustomerTabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 라이브", "찜한 농장"] as const;
 type TabType = (typeof Tabs)[number];
 
 interface UserProfile {
@@ -117,7 +117,7 @@ const MyPage = () => {
 			<div className="min-h-32 text-gray-800 text-sm">
 				{activeTab === "장바구니" && <CartList />}
 				{activeTab === "구매 기록" && <PurchasedList />}
-				{activeTab === "찜한 경매" && <WishBidList />}
+				{activeTab === "찜한 라이브" && <WishBidList />}
 				{activeTab === "찜한 농장" && <WishFarmList />}
 				{activeTab === "회원정보 수정" && (
 					<EditProfile

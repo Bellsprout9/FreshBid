@@ -81,37 +81,13 @@ const CartList = () => {
 	};
 
 	// 장바구니에서 삭제 (주문 취소)
-	const handleRemoveFromCart = async (id: number) => {
-		try {
-			// 주문 상태를 CANCELLED로 변경
-			await axiosInstance.put(`/orders/${id}`, {
-				orderStatus: "CANCELLED",
-			});
-
-			// 장바구니에서 제거
-			setCartItems(cartItems.filter((item) => item.id !== id));
-			alert("장바구니에서 삭제되었습니다.");
-		} catch (err: any) {
-			console.error("장바구니 삭제 실패:", err);
-			alert("삭제에 실패했습니다.");
-		}
+	const handleRemoveFromCart = async () => {
+		alert("취소는 판매자에게 문의해주세요.");
 	};
 
-	// 결제하기 (주문 상태를 PAID로 변경)
-	const handlePayment = async (id: number) => {
-		try {
-			// 주문 상태를 PAID로 변경
-			await axiosInstance.put(`/orders/${id}`, {
-				orderStatus: "PAID",
-			});
-
-			// 장바구니에서 제거 (결제 완료된 주문은 장바구니에 표시하지 않음)
-			setCartItems(cartItems.filter((item) => item.id !== id));
-			alert("결제가 완료되었습니다.");
-		} catch (err: any) {
-			console.error("결제 실패:", err);
-			alert("결제에 실패했습니다.");
-		}
+	// 결제하기
+	const handlePayment = async () => {
+		alert("결제 기능은 개발 중입니다.");
 	};
 
 	useEffect(() => {
@@ -142,54 +118,60 @@ const CartList = () => {
 					{cartItems.map((item) => (
 						<div
 							key={item.id}
-							className="flex flex-col shadow-sm p-4 sm:flex-row bg-white rounded-md py-4 px-4 gap-4 items-center justify-between border border-gray-200"
+							className="flex shadow-sm p-4 bg-white rounded-md py-4 px-4 gap-4 items-center justify-between border border-gray-200"
 						>
-							{/* 상품 이미지 */}
-							<div className="w-20 h-20 bg-gray-100 rounded-md flex items-center justify-center border border-gray-200">
-								{item.img ? (
-									<img src={item.img} alt={item.product} className="w-full h-full object-cover rounded-md" />
-								) : (
-									<span className="text-gray-400 text-xs">이미지</span>
-								)}
-							</div>
+							{/* 왼쪽 섹션: 상품 정보 */}
+							<div className="flex flex-grow gap-4 items-center">
+								{/* 상품 이미지 */}
+								<div className="w-20 h-20 bg-gray-100 rounded-md flex items-center justify-center border border-gray-200">
+									{item.img ? (
+										<img src={item.img} alt={item.product} className="w-full h-full object-cover rounded-md" />
+									) : (
+										<span className="text-gray-400 text-xs">이미지</span>
+									)}
+								</div>
 
-							{/* 상품 정보 영역 */}
-							<div className="flex flex-col flex-grow gap-2">
-								<p className="text-lg font-semibold text-slate-800 truncate cursor-pointer" title={item.product}>
-									{item.product}
-								</p>
-								{item.auctionTitle && <p className="text-sm text-gray-600 truncate">경매: {item.auctionTitle}</p>}
-								<p className="text-xs text-gray-400 truncate">판매자: {item.seller}</p>
-								{item.origin && <p className="text-xs text-gray-400 truncate">원산지: {item.origin}</p>}
-
-								{/* 수량 조절 및 가격 정보 */}
-								<div className="flex flex-wrap items-center gap-3">
-									<div className="flex items-center gap-2">
-										<span className="text-xs text-gray-400">수량:</span>
-										<div className="flex items-center gap-1">
-											<span className="text-sm font-medium px-2">{item.quantity}</span>
-										</div>
-									</div>
-									<p className="text-xs text-gray-800 font-medium">
-										가격: {(item.price * item.quantity).toLocaleString()}원
+								{/* 상품 정보 */}
+								<div className="flex flex-col gap-2">
+									<p className="text-lg font-semibold text-slate-800 truncate cursor-pointer" title={item.product}>
+										{item.product}
 									</p>
+									{item.auctionTitle && <p className="text-sm text-gray-600 truncate">경매: {item.auctionTitle}</p>}
+									<p className="text-xs text-gray-400 truncate">판매자: {item.seller}</p>
+									{item.origin && <p className="text-xs text-gray-400 truncate">원산지: {item.origin}</p>}
 								</div>
 							</div>
 
-							{/* 액션 버튼 영역 */}
-							<div className="flex flex-col gap-2">
-								<button
-									onClick={() => handlePayment(item.id)}
-									className="text-blue-500 text-sm hover:text-blue-700 transition-colors whitespace-nowrap"
-								>
-									결제하기
-								</button>
-								<button
-									onClick={() => handleRemoveFromCart(item.id)}
-									className="text-red-500 text-sm hover:text-red-700 transition-colors whitespace-nowrap"
-								>
-									취소하기
-								</button>
+							{/* 오른쪽 섹션: 수량, 가격, 액션 버튼 */}
+							<div className="flex flex-col items-end gap-3">
+								{/* 수량 정보 */}
+								<div className="flex items-center gap-2">
+									<span className="text-sm text-gray-600">수량:</span>
+									<span className="text-lg font-semibold text-slate-800">{item.quantity}</span>
+								</div>
+
+								{/* 가격 정보 */}
+								<div className="text-right">
+									<p className="text-lg font-bold text-green-600">
+										{(item.price * item.quantity).toLocaleString()}원
+									</p>
+								</div>
+
+								{/* 액션 버튼 */}
+								<div className="flex gap-2">
+									<button
+										onClick={handlePayment}
+										className="px-3 py-1 bg-green-500 text-white text-sm rounded hover:bg-green-600 transition-colors"
+									>
+										결제
+									</button>
+									<button
+										onClick={handleRemoveFromCart}
+										className="px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600 transition-colors"
+									>
+										취소
+									</button>
+								</div>
 							</div>
 						</div>
 					))}
@@ -198,7 +180,7 @@ const CartList = () => {
 					<div className="bg-gray-50 rounded-md py-4 px-4 border border-gray-200">
 						<div className="flex justify-between items-center">
 							<span className="text-lg font-semibold">총 금액</span>
-							<span className="text-xl font-bold text-blue-600">
+							<span className="text-xl font-bold text-green-600">
 								{cartItems.reduce((total, item) => total + item.price * item.quantity, 0).toLocaleString()}원
 							</span>
 						</div>
