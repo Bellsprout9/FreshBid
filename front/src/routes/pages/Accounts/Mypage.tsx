@@ -5,7 +5,6 @@ import WishFarmList from "../../../components/Mypage/WishFarmList";
 import EditProfile from "../../../components/Mypage/EditProfile";
 import CartList from "../../../components/Mypage/CartList";
 import axiosInstance from "../../../api/axiosInstance";
-import StoreManagement from "../../../components/Mypage/StoreManagement";
 import { useUserStore } from "../../../stores/useUserStore";
 
 const Tabs = ["회원정보 수정", "장바구니", "구매 기록", "찜한 경매", "찜한 농장"] as const;
@@ -61,12 +60,15 @@ const MyPage = () => {
 						{userInfo?.email && <p className="text-xs text-gray-400">{userInfo.email}</p>}
 					</div>
 				</div>
-				{useUserStore().role === "ROLE_SELLER" && 
-					(<a href={`/seller/detail/${userInfo?.id}`}
-						className="px-2 py-2 border rounded-sm border-gray-300 flex hover:border-gray-500">
-						<img src="favicon.png" className="w-8 h-8 mr-2"/>
+				{useUserStore().role === "ROLE_SELLER" && (
+					<a
+						href={`/seller/detail/${userInfo?.id}`}
+						className="px-2 py-2 border rounded-sm border-gray-300 flex hover:border-gray-500"
+					>
+						<img src="favicon.png" className="w-8 h-8 mr-2" />
 						<span className="my-auto">내 스토어 바로가기</span>
-					</a>)}
+					</a>
+				)}
 			</div>
 
 			{/* 탭 바 */}

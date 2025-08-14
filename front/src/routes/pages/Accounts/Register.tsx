@@ -108,7 +108,6 @@ const Register = () => {
 			.then((res) => {
 				if (res.status === 200) {
 					setError("");
-					window.alert("회원가입 성공!");
 
 					axiosInstance
 						.post<{ data: any; message?: string }>("auth/login", {

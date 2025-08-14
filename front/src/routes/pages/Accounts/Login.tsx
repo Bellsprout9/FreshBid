@@ -35,7 +35,6 @@ const Login = () => {
 			const res = await axiosInstance.post("auth/login", { username, password });
 			if (res.status === 200) {
 				setError("");
-				alert("로그인 성공!");
 				navigate("/");
 				location.reload();
 			} else {

@@ -4,204 +4,213 @@ import LiveCard from "../Auction/LiveCard";
 import { usePagination } from "../../hooks/usePagination";
 import Pagination from "../pagination";
 import { useNavigate } from "react-router";
+
 type LiveListItem = {
-  id: number;
-  title: string;
-  reprImgSrc: string | null;
-  startDate: string;
-  endDate: string;
-  liveStatus: LiveStatus;
-  seller: {
-    sellerId: number;
-    nickname: string;
-  };
-  auctions: {
-    product: {
-      imageUrl: string;
-    };
-  }[];
+	id: number;
+	title: string;
+	reprImgSrc: string | null;
+	startDate: string;
+	endDate: string;
+	liveStatus: LiveStatus;
+	seller: {
+		sellerId: number;
+		nickname: string;
+	};
+	auctions: {
+		product: {
+			imageUrl: string;
+		};
+	}[];
 };
 
 type LiveStatus = "SCHEDULED" | "IN_PROGRESS" | "ENDED";
+type SearchType = "all" | "title" | "product" | "seller";
 
-// 드롭다운 컴포넌트
-function LiveStatusDropdown({
-  liveStatus,
-  setLiveStatus,
-}: {
-  liveStatus: LiveStatus | null;
-  setLiveStatus: (status: LiveStatus | null) => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
+// SearchBar 컴포넌트
+function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
+	const [input, setInput] = useState("");
 
-  const options: { value: LiveStatus | null; label: string }[] = [
-    { value: null, label: "전체" },
-    { value: "SCHEDULED", label: "예정됨" },
-    { value: "IN_PROGRESS", label: "진행중" },
-    { value: "ENDED", label: "종료됨" },
-  ];
+	const handleSubmit = (e: React.FormEvent) => {
+		e.preventDefault();
+		onSearch(input);
+	};
 
-  const selectedLabel =
-    options.find((opt) => opt.value === liveStatus)?.label ?? "전체";
-
-  return (
-    <div className="relative inline-block text-left">
-      {/* 버튼 */}
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="appearance-none border border-gray-300 rounded-lg px-4 py-2 pr-10 text-gray-700 
-                   focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500
-                   hover:border-green-500 hover:text-green-500 transition-colors duration-200 cursor-pointer"
-      >
-        {selectedLabel}
-      </button>
-
-      {/* 드롭다운 메뉴 */}
-      {isOpen && (
-        <ul className="absolute z-10 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-lg">
-          {options.map((opt) => (
-            <li
-              key={opt.label}
-              className={`px-4 py-2 cursor-pointer hover:bg-green-100 hover:text-green-600 ${
-                liveStatus === opt.value ? "bg-green-50 text-green-600" : ""
-              }`}
-              onClick={() => {
-                setLiveStatus(opt.value);
-                setIsOpen(false);
-              }}
-            >
-              {opt.label}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+	return (
+		<form onSubmit={handleSubmit} className="w-full">
+			<div className="flex items-center border border-gray-300 rounded-lg px-4 py-2 shadow-sm">
+				<input
+					type="text"
+					value={input}
+					onChange={(e) => setInput(e.target.value)}
+					placeholder="검색할 내용을 입력하세요"
+					className="flex-grow text-sm outline-none placeholder-gray-400"
+				/>
+				<button type="submit" className="ml-2 text-gray-500 hover:text-gray-700">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						className="h-5 w-5"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+					>
+						<path
+							strokeLinecap="round"
+							strokeLinejoin="round"
+							strokeWidth={2}
+							d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z"
+						/>
+					</svg>
+				</button>
+			</div>
+		</form>
+	);
 }
 
 type LiveListProps = {
-  id: string
-  isOwner: boolean
-}
+	id: string;
+	isOwner: boolean;
+};
+
 export default function LiveList({ id, isOwner }: LiveListProps) {
-  const [liveList, setLiveList] = useState<LiveListItem[]>([]);
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [liveStatus, setLiveStatus] = useState<LiveStatus | null>(null);
-  // 입력값
-  const [titleSearch, setTitleSearch] = useState<string>("");
-  // 실제 검색에 쓰일 값
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const navigate = useNavigate();
-  const pagination = usePagination(totalCount, {
-    initialPage: 1,
-    pageSize: 9,
-    blockSize: 10,
-    enableUrlSync: false,
-  });
-  useEffect(() => {
-    const fetchSellerLives = async () => {
-      try {
-        let url = `/seller-info/${id}/lives?pageNo=${pagination.currentPage - 1}`;
-        if (liveStatus) {
-          url += `&status=${liveStatus}`;
-        }
-        if (searchQuery.trim()) {
-          url += `&title=${encodeURIComponent(searchQuery.trim())}`;
-        }
-        const response = await axiosInstance(url);
-        console.log(response.data.data);
-        setLiveList(response.data.data.content);
-        setTotalCount(response.data.data.totalElements);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    fetchSellerLives();
-  }, [location.href, pagination.currentPage, liveStatus, searchQuery]);
+	const [liveList, setLiveList] = useState<LiveListItem[]>([]);
+	const [totalCount, setTotalCount] = useState<number>(0);
+	const [searchType, setSearchType] = useState<SearchType>("all");
+	const [searchQuery, setSearchQuery] = useState<string>("");
+	const [includeEnded, setIncludeEnded] = useState<boolean>(false);
 
-  return (
-    <>
-      {/* 상단 영역 */}
-      <div className="flex items-center justify-between mb-4 gap-4">
-        <div className="flex gap-2">
-          {/* 검색창 */}
-          <div className="relative w-96">
-            <input
-              type="text"
-              value={titleSearch}
-              onChange={(e) => setTitleSearch(e.target.value)}
-              onKeyDown={(e) => {
-                  if(e.key === "Enter") {
-                      setSearchQuery(titleSearch);
-                  }
-              }}
-              placeholder="제목으로 검색"
-              className="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2 text-gray-700 
-                        focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-            />
-            {/* 돋보기 아이콘 */}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              width={20}
-              height={20}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z"
-              />
-            </svg>
-          </div>
-          {/* 오른쪽 드롭다운 */}
-          <LiveStatusDropdown
-            liveStatus={liveStatus}
-            setLiveStatus={setLiveStatus}
-          />
-        </div>
-        {isOwner && (<button
-          onClick={() => navigate('/auction/create')}
-          className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition cursor-pointer"
-        >
-          라이브 추가
-        </button>)}
-      </div>
+	const navigate = useNavigate();
+	const pagination = usePagination(totalCount, {
+		initialPage: 1,
+		pageSize: 9,
+		blockSize: 10,
+		enableUrlSync: false,
+	});
 
-      {liveList.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-center px-2 mt-5">
-            {liveList?.map((live) => (
-            <LiveCard key={live.id} live={live} />
-            ))}
-        </div>
-      ) : (
-        <div className="text-2xl flex items-center justify-center h-72">
-            라이브가 존재하지 않습니다
-        </div>
-            
-      )}
-      {/* 페이지네이션 */}
-      {pagination.totalPages > 1 && (
-        <div className="flex justify-center mt-8">
-          <Pagination
-            currentPage={pagination.currentPage}
-            totalPages={pagination.totalPages}
-            onPageChange={pagination.goToPage}
-            blockSize={10}
-            goToPrevBlock={pagination.goToPrevBlock}
-            goToNextBlock={pagination.goToNextBlock}
-            hasPrevBlock={pagination.hasPrevBlock}
-            hasNextBlock={pagination.hasNextBlock}
-            getVisiblePages={pagination.getVisiblePages}
-            disabled={false}
-            className="mt-4"
-          />
-        </div>
-      )}
-    </>
-  );
+	useEffect(() => {
+		const fetchSellerLives = async () => {
+			try {
+				let url = `/seller-info/${id}/lives?pageNo=${pagination.currentPage - 1}`;
+
+				// 종료된 경매 제외 필터링
+				if (!includeEnded) {
+					url += `&status=SCHEDULED&status=IN_PROGRESS`;
+				}
+
+				// 검색 쿼리 추가
+				if (searchQuery.trim()) {
+					const encodedQuery = encodeURIComponent(searchQuery.trim());
+					switch (searchType) {
+						case "title":
+							url += `&title=${encodedQuery}`;
+							break;
+						case "product":
+							url += `&product=${encodedQuery}`;
+							break;
+						case "seller":
+							url += `&seller=${encodedQuery}`;
+							break;
+						case "all":
+						default:
+							url += `&search=${encodedQuery}`;
+							break;
+					}
+				}
+
+				const response = await axiosInstance(url);
+				console.log(response.data.data);
+				setLiveList(response.data.data.content);
+				setTotalCount(response.data.data.totalElements);
+			} catch (error) {
+				console.error(error);
+			}
+		};
+		fetchSellerLives();
+	}, [id, pagination.currentPage, searchType, searchQuery, includeEnded]);
+
+	return (
+		<>
+			{/* 상단 검색 영역 */}
+			<div className="w-full max-w-4xl mx-auto mb-6">
+				<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white p-4 rounded-lg ">
+					{/* 검색 영역 */}
+					<div className="flex flex-1 gap-2 items-center min-w-0">
+						{/* 검색 기준 선택 */}
+						<select
+							value={searchType}
+							onChange={(e) => setSearchType(e.target.value as SearchType)}
+							className="w-[120px] text-center flex-shrink-0 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white text-sm"
+						>
+							<option value="all">전체</option>
+							<option value="title">라이브 제목</option>
+							<option value="product">상품명</option>
+							<option value="seller">판매자명</option>
+						</select>
+
+						{/* 검색바 */}
+						<div className="flex-1 min-w-0">
+							<SearchBar onSearch={setSearchQuery} />
+						</div>
+					</div>
+
+					{/* 옵션 영역 */}
+					<div className="flex items-center gap-2 flex-shrink-0 w-[140px]">
+						<div className="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg w-full">
+							<input
+								type="checkbox"
+								id="includeEnded"
+								checked={includeEnded}
+								onChange={(e) => setIncludeEnded(e.target.checked)}
+								className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+							/>
+							<label htmlFor="includeEnded" className="text-sm text-gray-700 whitespace-nowrap">
+								종료된 라이브
+							</label>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			{/* 라이브 추가 버튼 */}
+			{isOwner && (
+				<div className="flex justify-end mb-4">
+					<button
+						onClick={() => navigate("/auction/create")}
+						className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition cursor-pointer"
+					>
+						라이브 추가
+					</button>
+				</div>
+			)}
+
+			{/* 라이브 목록 */}
+			{liveList.length > 0 ? (
+				<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-center px-2 mt-5">
+					{liveList?.map((live) => (
+						<LiveCard key={live.id} live={live} />
+					))}
+				</div>
+			) : (
+				<div className="text-2xl flex items-center justify-center h-72">라이브가 존재하지 않습니다</div>
+			)}
+
+			{/* 페이지네이션 */}
+			{pagination.totalPages > 1 && (
+				<div className="flex justify-center mt-8">
+					<Pagination
+						currentPage={pagination.currentPage}
+						totalPages={pagination.totalPages}
+						onPageChange={pagination.goToPage}
+						blockSize={10}
+						goToPrevBlock={pagination.goToPrevBlock}
+						goToNextBlock={pagination.goToNextBlock}
+						hasPrevBlock={pagination.hasPrevBlock}
+						hasNextBlock={pagination.hasNextBlock}
+						getVisiblePages={pagination.getVisiblePages}
+						disabled={false}
+						className="mt-4"
+					/>
+				</div>
+			)}
+		</>
+	);
 }
