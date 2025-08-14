@@ -33,6 +33,7 @@ type LiveListItem = {
 	title: string;
 	startDate: string;
 	endDate: string;
+	reprImgSrc: string | null;
 	liveStatus?: string; // 백엔드에서 받는 status 필드 추가
 	seller: {
 		sellerId: number;
@@ -134,6 +135,7 @@ export default function Home() {
 						status: getStatusByTime(a.startTime, a.endTime),
 					})),
 				}));
+				console.log(normalized);
 				setLiveList(normalized);
 			})
 			.catch((err) => {

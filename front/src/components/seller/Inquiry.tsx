@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import InquiryCard from "./InquiryCard";
 import { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
@@ -15,24 +15,24 @@ type InquiryData = {
 };
 
 type WriterInfo = {
-	id: number
-	username: string
-	nickname: string
-}
+	id: number;
+	username: string;
+	nickname: string;
+};
 
 type InquiryRequest = {
-	sellerId: number
-	superId: number | null
-	content: string
-}
+	sellerId: number;
+	superId: number | null;
+	content: string;
+};
 
 type InquiryProps = {
-	isOwner: boolean
-}
+	isOwner: boolean;
+};
 
-const Inquiry = ({isOwner}: InquiryProps) => {
+const Inquiry = ({ isOwner }: InquiryProps) => {
 	const { id } = useParams();
-	
+
 	const [inquiries, setInquiries] = useState<InquiryData[]>([]);
 	const [inquiryContent, setInquiryContent] = useState<string>("");
 	const [totalCount, setTotalCount] = useState<number>(0);
@@ -42,7 +42,7 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 		blockSize: 10,
 		enableUrlSync: false,
 	});
-	const fetchInquiries = async() => {
+	const fetchInquiries = async () => {
 		try {
 			const response = await axiosInstance.get(`/seller-info/${id}/qnas?pageNo=${pagination.currentPage - 1}`);
 
@@ -51,18 +51,18 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 		} catch (error) {
 			console.error(error);
 		}
-	}
-	const submitInquiry = async(parentId: number | null, content: string) => {
-		if(!content.trim()) {
+	};
+	const submitInquiry = async (parentId: number | null, content: string) => {
+		if (!content.trim()) {
 			alert("입력란에 문의글을 입력하세요.");
 			return;
 		}
-		if(!confirm("문의 글을 등록하시겠습니까?")) return;
+		if (!confirm("문의 글을 등록하시겠습니까?")) return;
 		const request: InquiryRequest = {
 			sellerId: Number(id!),
 			superId: parentId,
-			content: content
-		}
+			content: content,
+		};
 		try {
 			const response = await axiosInstance.post(`/auction/qna`, request);
 			console.log(response.data);
@@ -73,11 +73,11 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 		} catch (error) {
 			console.error(error);
 		}
-	}
+	};
 	useEffect(() => {
 		fetchInquiries();
 	}, [id, pagination.currentPage]);
-	
+
 	return (
 		<div className="mt-10 space-y-2">
 			{/* 새 문의 글 작성 폼 */}
@@ -90,16 +90,16 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 					placeholder="판매자에게 문의해보세요"
 				/>
 				<div className="mt-2 flex justify-end gap-2">
-					<button onClick={() => submitInquiry(null, inquiryContent)}
+					<button
+						onClick={() => submitInquiry(null, inquiryContent)}
 						className="px-3 py-1 text-xs rounded bg-green-500 text-white hover:bg-breen-600"
 					>
-					등록
+						등록
 					</button>
 				</div>
 			</div>
 			{/* 상단: 문의 작성 버튼 + 총 개수 */}
 			<div className="flex items-center justify-between">
-
 				<p className="text-sm text-gray-500 mr-1">
 					총 <span className="font-semibold text-gray-700">{totalCount}</span>
 					개의 문의 글이 등록되어 있습니다.
@@ -122,17 +122,17 @@ const Inquiry = ({isOwner}: InquiryProps) => {
 			{pagination.totalPages > 1 && (
 				<div className="flex justify-center mt-8">
 					<Pagination
-					currentPage={pagination.currentPage}
-					totalPages={pagination.totalPages}
-					onPageChange={pagination.goToPage}
-					blockSize={10}
-					goToPrevBlock={pagination.goToPrevBlock}
-					goToNextBlock={pagination.goToNextBlock}
-					hasPrevBlock={pagination.hasPrevBlock}
-					hasNextBlock={pagination.hasNextBlock}
-					getVisiblePages={pagination.getVisiblePages}
-					disabled={false}
-					className="mt-4"
+						currentPage={pagination.currentPage}
+						totalPages={pagination.totalPages}
+						onPageChange={pagination.goToPage}
+						blockSize={10}
+						goToPrevBlock={pagination.goToPrevBlock}
+						goToNextBlock={pagination.goToNextBlock}
+						hasPrevBlock={pagination.hasPrevBlock}
+						hasNextBlock={pagination.hasNextBlock}
+						getVisiblePages={pagination.getVisiblePages}
+						disabled={false}
+						className="mt-4"
 					/>
 				</div>
 			)}

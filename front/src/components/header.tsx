@@ -53,7 +53,7 @@ export default function Header() {
 		else setActiveMenu("");
 	}, [location.pathname]);
 
-	const handleMenuClick = (item) => {
+	const handleMenuClick = (item: any) => {
 		setActiveMenu(item.id);
 		navigate(item.href);
 		setIsMobileMenuOpen(false);

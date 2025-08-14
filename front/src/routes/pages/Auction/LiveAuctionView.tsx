@@ -4,7 +4,6 @@ import LiveCard from "../../../components/Auction/LiveCard";
 import SearchBar from "../../../components/Auction/SearchBar";
 import Pagination from "../../../components/pagination";
 import { usePagination } from "../../../hooks/usePagination";
-import dayjs from "dayjs";
 
 type AuctionStatus = "scheduled" | "active" | "closed";
 
@@ -57,13 +56,6 @@ type ApiResponse<T> = {
 		empty: boolean;
 	};
 };
-
-function getStatusByTime(startTime: string, endTime: string): AuctionStatus {
-	const now = dayjs();
-	if (now.isBefore(dayjs(startTime))) return "scheduled";
-	if (now.isAfter(dayjs(endTime))) return "closed";
-	return "active";
-}
 
 export default function LiveAuctionView() {
 	const [liveList, setLiveList] = useState<LiveListItem[]>([]);

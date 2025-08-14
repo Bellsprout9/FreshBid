@@ -35,6 +35,7 @@ type LiveListItem = {
 	title: string;
 	startDate: string;
 	endDate: string;
+	reprImgSrc: string | null;
 	liveStatus?: string;
 	seller: {
 		sellerId: number;
