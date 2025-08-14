@@ -211,9 +211,6 @@ public class SignalingHandler extends TextWebSocketHandler {
         // ✅ 호스트와 참가자 간 양방향 미디어 연결
         WebRtcEndpoint hostWebRtc = room.getHostEndpoint();
 
-        // 참가자 → 호스트 연결 (참가자 미디어를 호스트가 받음)
-        participantEndpoint.connect(hostWebRtc);
-
         // 호스트 → 참가자 연결 (호스트 미디어를 참가자가 받음)
         hostWebRtc.connect(participantEndpoint);
 
