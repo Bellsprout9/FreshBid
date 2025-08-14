@@ -53,7 +53,7 @@ interface ApiResponse<T> {
 export default function LiveDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isLoggedIn } = useUserStore();
+  const { isLoggedIn, role } = useUserStore();
   const [live, setLive] = useState<LiveDetailData | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -159,7 +159,7 @@ export default function LiveDetail() {
       {/* 상단 라이브 정보 카드 */}
       <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border relative">
         {/* 찜 버튼 - 우측 상단 */}
-        <div className="absolute top-4 right-8">
+        {role != "ROLE_SELLER" && <div className="absolute top-4 right-8">
           <button
             onClick={handleBookmarkClick}
             disabled={isLoading}
@@ -192,7 +192,7 @@ export default function LiveDetail() {
               </svg>
             )}
           </button>
-        </div>
+        </div>}
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
           <div>
