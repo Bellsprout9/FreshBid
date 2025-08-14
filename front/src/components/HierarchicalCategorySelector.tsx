@@ -23,19 +23,53 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
     const [loadingSuper, setLoadingSuper] = useState(false);
     const [loadingSub, setLoadingSub] = useState(false);
     const [loadingGrades, setLoadingGrades] = useState(false);
+    
+    // 캐시 상태 추가
+    const [cachedSubCategories, setCachedSubCategories] = useState<Map<number, CategoryData[]>>(new Map());
+    const [cachedGrades, setCachedGrades] = useState<Map<number, string[]>>(new Map());
 
     // 모든 상위 카테고리 로드 (데이터 유무 관계없이)
     const loadSuperCategories = async () => {
+        // 이미 로드된 데이터가 있으면 스킵
+        if (superCategories.length > 0) {
+            console.log('상위카테고리 이미 로드됨 - 캐시 사용');
+            return;
+        }
+        
         setLoadingSuper(true);
+        
+        // 성능 측정 시작
+        const startTime = performance.now();
+        console.time('상위카테고리 로딩');
+        
         try {
             const response = await axiosInstance.get('/price/super-categories');
             if (response.data.success) {
                 setSuperCategories(response.data.data);
+                // localStorage에 캐시 저장 (1시간 유효)
+                localStorage.setItem('superCategories', JSON.stringify({
+                    data: response.data.data,
+                    timestamp: Date.now()
+                }));
             }
         } catch (error) {
             console.error('상위 카테고리 로드 실패:', error);
+            // 캐시된 데이터가 있으면 사용
+            const cached = localStorage.getItem('superCategories');
+            if (cached) {
+                const { data, timestamp } = JSON.parse(cached);
+                const isExpired = Date.now() - timestamp > 3600000; // 1시간
+                if (!isExpired) {
+                    console.log('캐시된 상위카테고리 데이터 사용');
+                    setSuperCategories(data);
+                }
+            }
         } finally {
             setLoadingSuper(false);
+            // 성능 측정 종료
+            const endTime = performance.now();
+            console.timeEnd('상위카테고리 로딩');
+            console.log(`상위카테고리 로딩 시간: ${(endTime - startTime).toFixed(2)}ms`);
         }
     };
 
@@ -53,13 +87,45 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
         setSelectedSuperCategory(category);
         setSelectedSubCategory(null);
         setSelectedGrade('');
-        setLoadingSub(true);
+        
+        // 성능 측정 시작
+        const startTime = performance.now();
+        console.time(`하위카테고리 로딩 - ${category.categoryName}`);
         
         try {
-            // 데이터가 있는 하위 카테고리만 로드
+            // 1. 메모리 캐시 확인
+            if (cachedSubCategories.has(category.categoryId)) {
+                console.log(`메모리 캐시 사용: ${category.categoryName}`);
+                setSubCategories(cachedSubCategories.get(category.categoryId)!);
+                return;
+            }
+            
+            // 2. localStorage 캐시 확인
+            const cacheKey = `subCategories_${category.categoryId}`;
+            const cached = localStorage.getItem(cacheKey);
+            if (cached) {
+                const { data, timestamp } = JSON.parse(cached);
+                const isExpired = Date.now() - timestamp > 1800000; // 30분
+                if (!isExpired) {
+                    console.log(`localStorage 캐시 사용: ${category.categoryName}`);
+                    setSubCategories(data);
+                    setCachedSubCategories(prev => new Map(prev).set(category.categoryId, data));
+                    return;
+                }
+            }
+            
+            // 3. API 호출
+            setLoadingSub(true);
             const response = await axiosInstance.get(`/price/sub-categories-with-data/${category.categoryId}`);
             if (response.data.success) {
                 setSubCategories(response.data.data);
+                // 메모리 캐시에 저장
+                setCachedSubCategories(prev => new Map(prev).set(category.categoryId, response.data.data));
+                // localStorage에 저장 (30분 유효)
+                localStorage.setItem(cacheKey, JSON.stringify({
+                    data: response.data.data,
+                    timestamp: Date.now()
+                }));
             } else {
                 setSubCategories([]);
             }
@@ -68,6 +134,10 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
             setSubCategories([]);
         } finally {
             setLoadingSub(false);
+            // 성능 측정 종료
+            const endTime = performance.now();
+            console.timeEnd(`하위카테고리 로딩 - ${category.categoryName}`);
+            console.log(`실제 로딩 시간: ${(endTime - startTime).toFixed(2)}ms`);
         }
     };
 
@@ -75,21 +145,64 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
     const handleSubCategorySelect = async (category: CategoryData) => {
         setSelectedSubCategory(category);
         setSelectedGrade('');
-        setLoadingGrades(true);
+        
+        // 성능 측정 시작
+        const startTime = performance.now();
+        console.time(`등급 로딩 - ${category.categoryName}`);
         
         try {
+            // 1. 메모리 캐시 확인
+            if (cachedGrades.has(category.categoryId)) {
+                console.log(`메모리 캐시 등급 사용: ${category.categoryName}`);
+                setAvailableGrades(cachedGrades.get(category.categoryId)!);
+                return;
+            }
+            
+            // 2. localStorage 캐시 확인
+            const cacheKey = `grades_${category.categoryId}`;
+            const cached = localStorage.getItem(cacheKey);
+            if (cached) {
+                const { data, timestamp } = JSON.parse(cached);
+                const isExpired = Date.now() - timestamp > 1800000; // 30분
+                if (!isExpired) {
+                    console.log(`localStorage 캐시 등급 사용: ${category.categoryName}`);
+                    setAvailableGrades(data);
+                    setCachedGrades(prev => new Map(prev).set(category.categoryId, data));
+                    return;
+                }
+            }
+            
+            // 3. API 호출
+            setLoadingGrades(true);
             const response = await axiosInstance.get(`/price/available-grades/${category.categoryId}`);
             if (response.data.success && response.data.data.length > 0) {
                 setAvailableGrades(response.data.data);
+                // 메모리 캐시에 저장
+                setCachedGrades(prev => new Map(prev).set(category.categoryId, response.data.data));
+                // localStorage에 저장 (30분 유효)
+                localStorage.setItem(cacheKey, JSON.stringify({
+                    data: response.data.data,
+                    timestamp: Date.now()
+                }));
             } else {
                 // 데이터가 없으면 기본 등급들 표시
                 setAvailableGrades(['특', '상', '중', '하']);
+                setCachedGrades(prev => new Map(prev).set(category.categoryId, ['특', '상', '중', '하']));
+                localStorage.setItem(cacheKey, JSON.stringify({
+                    data: ['특', '상', '중', '하'],
+                    timestamp: Date.now()
+                }));
             }
         } catch (error) {
             console.error('사용 가능한 등급 조회 실패:', error);
             setAvailableGrades(['특', '상', '중', '하']);
+            setCachedGrades(prev => new Map(prev).set(category.categoryId, ['특', '상', '중', '하']));
         } finally {
             setLoadingGrades(false);
+            // 성능 측정 종료
+            const endTime = performance.now();
+            console.timeEnd(`등급 로딩 - ${category.categoryName}`);
+            console.log(`실제 등급 로딩 시간: ${(endTime - startTime).toFixed(2)}ms`);
         }
     };
 
@@ -102,6 +215,17 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
     };
 
     useEffect(() => {
+        // 초기 로드 시 localStorage에서 캐시 확인
+        const cached = localStorage.getItem('superCategories');
+        if (cached) {
+            const { data, timestamp } = JSON.parse(cached);
+            const isExpired = Date.now() - timestamp > 3600000; // 1시간
+            if (!isExpired) {
+                console.log('초기 로드: 캐시된 상위카테고리 데이터 사용');
+                setSuperCategories(data);
+                return;
+            }
+        }
         loadSuperCategories();
     }, []);
 
@@ -151,11 +275,12 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
                             <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center">
                                 {selectedSuperCategory.categoryName} 품목 선택
                             </h3>
-                            {loadingSub ? (
-                                <div className="flex justify-center">
-                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-                                </div>
-                            ) : (
+                                                         {loadingSub ? (
+                                 <div className="flex flex-col items-center justify-center space-y-2">
+                                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                                     <p className="text-sm text-gray-500">품목 데이터 로딩 중...</p>
+                                 </div>
+                             ) : (
                                 <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto">
                                     {subCategories.map((category) => (
                                         <button
@@ -179,11 +304,12 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
                             <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center">
                                 등급 선택
                             </h3>
-                            {loadingGrades ? (
-                                <div className="flex justify-center">
-                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-                                </div>
-                            ) : selectedSubCategory ? (
+                                                         {loadingGrades ? (
+                                 <div className="flex flex-col items-center justify-center space-y-2">
+                                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                                     <p className="text-sm text-gray-500">등급 데이터 로딩 중...</p>
+                                 </div>
+                             ) : selectedSubCategory ? (
                                 <div className="grid grid-cols-2 gap-3 max-w-xs mx-auto">
                                     {availableGrades.map((grade) => (
                                         <button
