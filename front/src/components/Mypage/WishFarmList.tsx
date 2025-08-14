@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import axiosInstance from "../../api/axiosInstance";
-
+import { useNavigate } from "react-router";
 interface Seller {
 	id: number;
 	name: string;
@@ -13,6 +13,7 @@ interface Seller {
 const BookmarkedSellers = () => {
 	const [bookmarkedSellers, setBookmarkedSellers] = useState<Seller[]>([]);
 	const [loading, setLoading] = useState(true);
+	const navigate = useNavigate();
 
 	// API에서 찜한 판매자 목록 가져오기
 	const fetchBookmarkedSellers = async () => {
@@ -81,9 +82,9 @@ const BookmarkedSellers = () => {
 
 			<div className="space-y-3">
 				{bookmarkedSellers.map((seller) => (
-					<div
+					<div onClick={() => navigate(`/seller/detail/${seller.id}`)}
 						key={seller.id}
-						className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 flex items-center justify-between"
+						className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 flex items-center justify-between cursor-pointer"
 					>
 						<div className="flex items-center space-x-4 flex-1">
 							{/* 판매자 프로필 이미지 */}

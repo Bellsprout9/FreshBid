@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import axiosInstance from "../../api/axiosInstance";
+import { useNavigate } from "react-router";
 
 interface WishBidListItem {
 	id: number;
@@ -14,7 +15,7 @@ interface WishBidListItem {
 const WishBidList = () => {
 	const [favorites, setFavorites] = useState<WishBidListItem[]>([]);
 	const [loading, setLoading] = useState(true);
-
+	const navigate = useNavigate();
 	// 경매 상태 판별 함수
 	const getAuctionStatus = (startDate: string, endDate: string): "before" | "ongoing" | "ended" => {
 		const now = new Date();
@@ -149,9 +150,9 @@ const WishBidList = () => {
 					const statusInfo = getStatusStyle(item.status);
 
 					return (
-						<div
+						<div onClick={() => navigate(`/live/detail/${item.id}`)}
 							key={item.id}
-							className="flex flex-col sm:flex-row bg-white shadow-sm p-4 rounded-md py-4 px-4 gap-4 items-center justify-between border border-gray-200"
+							className="flex flex-col sm:flex-row bg-white shadow-sm p-4 rounded-md py-4 px-4 gap-4 items-center justify-between border border-gray-200 cursor-pointer"
 						>
 							{/* 경매 정보 영역 */}
 							<div className="flex flex-col flex-grow gap-2">
