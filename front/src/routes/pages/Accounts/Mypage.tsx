@@ -45,7 +45,7 @@ const MyPage = () => {
 	return (
 		<div className="max-w-4xl mx-auto px-4 py-6">
 			{/* 유저 프로필 */}
-			<div className="flex items-center justify-between mb-6">
+			<div className="flex items-center justify-between my-6">
 				<div className="flex items-center space-x-4">
 					<img
 						src={userInfo?.profileImage ? `data:image/jpeg;base64,${userInfo.profileImage}` : "/default-profile.png"}
@@ -72,7 +72,7 @@ const MyPage = () => {
 			</div>
 
 			{/* 탭 바 */}
-			<div className="border-b mb-6 flex justify-center">
+			<div className="border-b my-4 flex justify-center">
 				<ul className="flex space-x-6 text-gray-600 font-medium">
 					{useUserStore().role === "ROLE_SELLER" &&
 						SellerTabs.map((tabItem) => (
