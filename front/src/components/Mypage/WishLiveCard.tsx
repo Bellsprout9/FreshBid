@@ -183,3 +183,4 @@ export default function WishLiveCard({ live }: WishLiveProps) {
 		</div>
 	);
 }
+
