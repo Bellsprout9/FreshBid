@@ -1,34 +1,30 @@
-// components/Mypage/WishList.tsx
+// components/Mypage/WishBidList.tsx
 
 import { useState, useEffect } from "react";
 import axiosInstance from "../../api/axiosInstance";
+import WishLiveCard from "./WishLiveCard";
 
 interface WishBidListItem {
 	id: number;
 	title: string;
-	status: "before" | "ongoing" | "ended"; // 상태 타입 변경
 	startDate: string;
 	endDate: string;
+	liveStatus?: string;
+	reprImgSrc: string | null;
+	seller: {
+		sellerId: number;
+		nickname: string;
+	};
+	auctions: {
+		product: {
+			imageUrl: string;
+		};
+	}[];
 }
 
 const WishBidList = () => {
 	const [favorites, setFavorites] = useState<WishBidListItem[]>([]);
 	const [loading, setLoading] = useState(true);
-
-	// 경매 상태 판별 함수
-	const getAuctionStatus = (startDate: string, endDate: string): "before" | "ongoing" | "ended" => {
-		const now = new Date();
-		const start = new Date(startDate);
-		const end = new Date(endDate);
-
-		if (now < start) {
-			return "before"; // 시작 전
-		} else if (now >= start && now <= end) {
-			return "ongoing"; // 진행 중
-		} else {
-			return "ended"; // 종료됨
-		}
-	};
 
 	// API에서 찜 목록 가져오기
 	const fetchWishlist = async () => {
@@ -38,23 +34,43 @@ const WishBidList = () => {
 			const datas = response.data.data;
 
 			console.log(datas);
-			// API 응답을 WishBidListItem 형태로 변환
+			// API 응답을 LiveCard props 형태로 변환
 			const mappedData = datas.map((auc: any) => {
 				return {
 					id: auc.id,
 					title: auc.title,
-					status: getAuctionStatus(auc.startDate, auc.endDate),
 					startDate: auc.startDate,
 					endDate: auc.endDate,
+					liveStatus: auc.liveStatus,
+					reprImgSrc: auc.reprImgSrc,
+					seller: auc.seller || {
+						sellerId: auc.sellerId || 0,
+						nickname: auc.sellerName || "판매자",
+					},
+					auctions: auc.auctions || [],
 				};
 			});
 
 			// 데이터 정렬: 진행중 -> 시작전 -> 종료된 것 순서
 			const sortedData = mappedData.sort((a: WishBidListItem, b: WishBidListItem) => {
-				const statusOrder = { ongoing: 1, before: 2, ended: 3 };
+				const now = new Date();
+				const aStart = new Date(a.startDate);
+				const aEnd = new Date(a.endDate);
+				const bStart = new Date(b.startDate);
+				const bEnd = new Date(b.endDate);
 
-				if (statusOrder[a.status] !== statusOrder[b.status]) {
-					return statusOrder[a.status] - statusOrder[b.status];
+				// 상태 우선순위: 진행중(1) > 시작전(2) > 종료됨(3)
+				const getStatusPriority = (start: Date, end: Date) => {
+					if (now >= start && now <= end) return 1; // 진행중
+					if (now < start) return 2; // 시작전
+					return 3; // 종료됨
+				};
+
+				const aPriority = getStatusPriority(aStart, aEnd);
+				const bPriority = getStatusPriority(bStart, bEnd);
+
+				if (aPriority !== bPriority) {
+					return aPriority - bPriority;
 				}
 
 				// 같은 상태면 최신순 (시작일 기준 내림차순)
@@ -69,7 +85,7 @@ const WishBidList = () => {
 		}
 	};
 
-	// 찜 삭제
+	// 찜 삭제 후 목록 새로고침
 	const handleRemoveFromWishlist = async (id: number) => {
 		try {
 			await axiosInstance.delete(`bookmark/live/${id}`);
@@ -79,43 +95,6 @@ const WishBidList = () => {
 			console.error("찜 삭제 실패:", err);
 			alert("삭제에 실패했습니다.");
 		}
-	};
-
-	// 상태별 스타일 반환 함수
-	const getStatusStyle = (status: "before" | "ongoing" | "ended") => {
-		switch (status) {
-			case "before":
-				return {
-					text: "시작 전",
-					className: "text-xs text-blue-500 bg-blue-50 px-2 py-1 rounded",
-				};
-			case "ongoing":
-				return {
-					text: "진행중",
-					className: "text-xs text-green-500 bg-green-50 px-2 py-1 rounded",
-				};
-			case "ended":
-				return {
-					text: "경매 종료",
-					className: "text-xs text-red-400 bg-red-50 px-2 py-1 rounded",
-				};
-			default:
-				return {
-					text: "알 수 없음",
-					className: "text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded",
-				};
-		}
-	};
-
-	// 날짜 포맷팅 함수
-	const formatDate = (dateString: string) => {
-		const date = new Date(dateString);
-		return date.toLocaleDateString("ko-KR", {
-			month: "long",
-			day: "numeric",
-			hour: "2-digit",
-			minute: "2-digit",
-		});
 	};
 
 	useEffect(() => {
@@ -133,9 +112,9 @@ const WishBidList = () => {
 	if (favorites.length === 0) {
 		return (
 			<div>
-				<h2 className="text-xl font-semibold mb-4">찜한 경매</h2>
+				<h2 className="text-xl font-semibold mb-4">찜한 라이브</h2>
 				<div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8 text-center">
-					<div className="text-gray-500">찜한 경매가 없습니다.</div>
+					<div className="text-gray-500">찜한 라이브가 없습니다.</div>
 				</div>
 			</div>
 		);
@@ -143,40 +122,13 @@ const WishBidList = () => {
 
 	return (
 		<div>
-			<h2 className="text-xl font-bold mb-4">찜한 경매</h2>
-			<div className="space-y-3">
-				{favorites.map((item) => {
-					const statusInfo = getStatusStyle(item.status);
-
-					return (
-						<div
-							key={item.id}
-							className="flex flex-col sm:flex-row bg-white shadow-sm p-4 rounded-md py-4 px-4 gap-4 items-center justify-between border border-gray-200"
-						>
-							{/* 경매 정보 영역 */}
-							<div className="flex flex-col flex-grow gap-2">
-								<p className="text-lg font-semibold text-slate-800 truncate cursor-pointer" title={item.title}>
-									{item.title}
-								</p>
-
-								{/* 상태 및 날짜 정보 */}
-								<div className="flex flex-wrap items-center gap-3">
-									<span className={statusInfo.className}>{statusInfo.text}</span>
-									<p className="text-xs text-gray-400">시작: {formatDate(item.startDate)}</p>
-									<p className="text-xs text-gray-400">종료: {formatDate(item.endDate)}</p>
-								</div>
-							</div>
-
-							{/* 삭제 버튼 */}
-							<button
-								onClick={() => handleRemoveFromWishlist(item.id)}
-								className="text-red-500 text-sm hover:text-red-700 transition-colors whitespace-nowrap"
-							>
-								삭제
-							</button>
-						</div>
-					);
-				})}
+			<h2 className="text-xl font-bold mb-4">찜한 라이브</h2>
+			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+				{favorites.map((item) => (
+					<div key={item.id}>
+						<WishLiveCard live={item} />
+					</div>
+				))}
 			</div>
 		</div>
 	);
