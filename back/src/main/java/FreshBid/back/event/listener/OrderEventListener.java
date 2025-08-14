@@ -8,6 +8,7 @@ import FreshBid.back.repository.AuctionHistoryRepository;
 import FreshBid.back.service.EmailService;
 import FreshBid.back.service.OrderService;
 import java.util.Optional;
+import FreshBid.back.service.PriceDataService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -21,6 +22,7 @@ public class OrderEventListener {
 
     private final OrderService orderService;
     private final AuctionHistoryRepository auctionHistoryRepository;
+    private final PriceDataService priceDataService;
     private final EmailService emailService;
 
     @Async
@@ -63,6 +65,16 @@ public class OrderEventListener {
                         order.getAuction().getId());
                 }
             }
+
+        // 주문 완료 시 가격 데이터 추가
+        if (event.getNewStatus() == OrderStatus.COMPLETED) {
+            try {
+                priceDataService.addPriceDataFromOrder(order);
+                log.info("주문 완료로 가격 데이터 추가 완료 - 주문 ID: {}", order.getId());
+            } catch (Exception e) {
+                log.error("가격 데이터 추가 중 오류 발생 - 주문 ID: {}", order.getId(), e);
+            }
+        }
 
         } catch (Exception e) {
             log.error("주문 상태 변경 이벤트 처리 중 오류 발생 - 주문 ID: {}", event.getOrder().getId(), e);

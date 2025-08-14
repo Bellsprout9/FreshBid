@@ -17,6 +17,7 @@ services:
       - minio_network
     environment:
       TZ: Asia/Seoul
+      AI_SERVICE_URL: http://ai-service:5001
 
   frontend:
     build: ./front
@@ -24,6 +25,17 @@ services:
     container_name: frontend
     ports:
       - "10080:80"
+    networks:
+      - freshbid_network
+
+  ai-service:
+    build: ./ai/predict
+    image: ai-predict:latest
+    container_name: ai-predict
+    ports:
+      - "5001:5001"
+    environment:
+      - FLASK_ENV=production
     networks:
       - freshbid_network
 

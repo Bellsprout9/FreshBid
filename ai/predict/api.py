@@ -59,8 +59,8 @@ def get_prediction_data(item, grade):
         )
         model.fit(df_for_model)
         
-        # 미래 예측 (90일)
-        future = model.make_future_dataframe(periods=90)
+        # 미래 예측 (365일)
+        future = model.make_future_dataframe(periods=365)
         forecast = model.predict(future)
         
         # 실제 데이터와 예측 데이터 분리
@@ -125,6 +125,62 @@ def get_prediction_summary():
         
     except Exception as e:
         return jsonify({'error': f'요약 정보 생성 중 오류가 발생했습니다: {str(e)}'}), 500
+
+@app.route('/api/predictions/generate', methods=['POST'])
+def generate_prediction():
+    """새로운 데이터로 예측을 생성합니다."""
+    try:
+        data = request.get_json()
+        category_id = data.get('categoryId')
+        grade = data.get('grade')
+        price_data = data.get('data')  # [{"date": "2024-01-01", "price": 1000}, ...]
+        
+        if not price_data or len(price_data) < 10:
+            return jsonify({'error': '예측을 위한 데이터가 부족합니다. 최소 10개 이상의 데이터가 필요합니다.'}), 400
+        
+        # 데이터를 DataFrame으로 변환
+        df = pd.DataFrame(price_data)
+        df['date'] = pd.to_datetime(df['date'])
+        df = df.rename(columns={'price': 'price_per_kg'})
+        
+        # Prophet 모델 학습
+        df_for_model = df[['date', 'price_per_kg']].copy()
+        df_for_model.columns = ['ds', 'y']
+        
+        model = Prophet(
+            yearly_seasonality=True,
+            weekly_seasonality=False,
+            daily_seasonality=False,
+            interval_width=0.95
+        )
+        model.fit(df_for_model)
+        
+        # 미래 예측 (1년)
+        future = model.make_future_dataframe(periods=365)
+        forecast = model.predict(future)
+        
+        # 예측 데이터만 추출 (현재 날짜 이후)
+        future_data = forecast[forecast['ds'] > df_for_model['ds'].max()]
+        
+        # 응답 데이터 구성
+        response_data = {
+            'categoryId': category_id,
+            'grade': grade,
+            'forecast': [
+                {
+                    'date': row['ds'].strftime('%Y-%m-%d'),
+                    'price': round(float(row['yhat']), 2),
+                    'lower_bound': round(float(row['yhat_lower']), 2),
+                    'upper_bound': round(float(row['yhat_upper']), 2)
+                }
+                for _, row in future_data.iterrows()
+            ]
+        }
+        
+        return jsonify(response_data)
+        
+    except Exception as e:
+        return jsonify({'error': f'예측 생성 중 오류가 발생했습니다: {str(e)}'}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5001, debug=True)

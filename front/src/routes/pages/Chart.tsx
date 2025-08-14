@@ -1,9 +1,9 @@
-import PredictionChart from "../../components/Live/PredictionChart";
+import PriceChart from "../../components/PriceChart";
 
 export default function Chart() {
 	return (
-		<div>
-			<PredictionChart />
+		<div className="min-h-screen bg-gray-50">
+			<PriceChart />
 		</div>
 	);
 }
