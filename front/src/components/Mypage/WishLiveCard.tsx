@@ -88,7 +88,6 @@ export default function WishLiveCard({ live }: WishLiveProps) {
 
 	const now = dayjs();
 	const start = dayjs(live.startDate);
-	const end = dayjs(live.endDate);
 
 	// 하이브리드 로직: 시간 기반 + 백엔드 ended 상태 고려
 	const liveStatus: AuctionStatus = now.isBefore(start)
@@ -175,4 +174,3 @@ export default function WishLiveCard({ live }: WishLiveProps) {
 		</div>
 	);
 }
-
