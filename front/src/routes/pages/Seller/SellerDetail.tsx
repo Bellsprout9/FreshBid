@@ -24,20 +24,22 @@ interface SellerInfo {
   introduction?: string
   phoneNumber: string
   address: string
+  bookmarkCount: number
 }
 
 const SellerDetail = () => {
   const location = useLocation()
   const { id } = useParams()
-  const { farmName, tab, newInquiry } = location.state || {}
+  const { farmName, tab } = location.state || {}
 
   const currentUsername = useUserStore((state) => state.username);
+  const role = useUserStore((state) => state.role);
   const [activeTab, setActiveTab] = useState<TabType>(tab || "라이브")
   const [visibleCount, setVisibleCount] = useState(4)
   const [reviewCount, setReviewCount] = useState(0)
   const [sellerInfo, setSellerInfo] = useState<SellerInfo | null>(null)
   const [averageRating, setAverageRating] = useState(0)
-
+  const [isBookmarked, setIsBookmarked] = useState<boolean>(false); //판매자 찜여부 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
@@ -66,6 +68,10 @@ const SellerDetail = () => {
       const totalRating = mainReviews.reduce((sum: number, review: any) => sum + review.rate, 0)
       const avgRating = mainReviews.length > 0 ? (totalRating / mainReviews.length).toFixed(1) : 0
       
+      //찜 여부 조회
+      const response = await axiosInstance.get("/bookmark/seller");
+      setIsBookmarked(response.data.data.some((item: { id: number }) => item.id === Number(id)));
+
       setSellerInfo({
         id: parseInt(id),
         username: sellerData?.username,
@@ -75,7 +81,8 @@ const SellerDetail = () => {
         profileImage: sellerData?.profileImage,
         introduction: sellerData?.introduction,
         phoneNumber: sellerData?.phoneNumber,
-        address: sellerData?.address
+        address: sellerData?.address,
+        bookmarkCount: sellerData?.bookmarkCount,
       })
       
       setAverageRating(parseFloat(avgRating.toString()))
@@ -92,7 +99,23 @@ const SellerDetail = () => {
         phoneNumber: "전화번호 없음",
         address: "주소 없음",
         profileImage: null,
+        bookmarkCount: 0
       })
+    }
+  }
+
+  //찜버튼 클릭
+  const handleBookmarkClick = async() => {
+    try {
+      if(!isBookmarked) {
+        const response = await axiosInstance.post(`/bookmark/seller/${id}`)
+        setIsBookmarked(true);
+      } else {
+        const response = await axiosInstance.delete(`/bookmark/seller/${id}`)
+        setIsBookmarked(false);
+      }
+    } catch (error) {
+      console.error(error);
     }
   }
 
@@ -141,13 +164,41 @@ const SellerDetail = () => {
               <p>📍 {sellerInfo?.address || "주소 정보 없음"}</p>
             </div> */}
           </div>
+          {role === "ROLE_CUSTOMER" && (<button
+            onClick={handleBookmarkClick}
+            className={`p-2 rounded-full transition-all duration-200 hover:scale-110 ${
+              isBookmarked
+                ? "bg-red-500 text-white hover:bg-red-600"
+                : "bg-white/80 text-gray-600 hover:bg-white hover:text-red-500"
+            }`}
+          >
+            {isBookmarked ? (
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />
+              </svg>
+            ) : (
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                />
+              </svg>
+            )}
+          </button>)}
         </div>
 
         <div className="flex items-center space-x-4">
           <div className="text-yellow-500 text-lg font-semibold">
             ★ {averageRating > 0 ? averageRating.toFixed(1) : "0.0"}
           </div>
-          {/* <div className="text-red-500 text-lg">♥ {reviewCount}</div> */}
+          <div className="text-red-500 text-lg">♥ {sellerInfo?.bookmarkCount || 0}</div>
         </div>
       </div>
 

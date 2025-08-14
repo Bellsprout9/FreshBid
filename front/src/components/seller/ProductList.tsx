@@ -72,12 +72,12 @@ export default function ProductList({id, isOwner}: ProductListProps) {
 
     return (
         <>
-            <button
+            {isOwner && (<button
                 onClick={() => navigate('/product/create')}
                 className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition block ml-auto cursor-pointer"
             >
                 판매 상품 추가
-            </button>
+            </button>)}
             {/*카테고리 목록 */}
             <div className="mt-2 p-2 flex justify-between">
                 {majorCategories.map((category) =>(
