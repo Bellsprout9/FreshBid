@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import axiosInstance from "../../../api/axiosInstance";
 import LiveCard from "../../../components/Auction/LiveCard";
 import SearchBar from "../../../components/Auction/SearchBar";
+import Pagination from "../../../components/pagination";
+import { usePagination } from "../../../hooks/usePagination";
 import { useSearchParams } from "react-router-dom";
 
 type AuctionStatus = "scheduled" | "active" | "closed" | "failed";
@@ -33,6 +35,8 @@ type LiveListItem = {
 	title: string;
 	startDate: string;
 	endDate: string;
+	reprImgSrc: string | null;
+	liveStatus?: string;
 	seller: {
 		sellerId: number;
 		nickname: string;
@@ -43,7 +47,16 @@ type LiveListItem = {
 type ApiResponse<T> = {
 	success: boolean;
 	message: string;
-	data: { content: T[] };
+	data: {
+		content: T[];
+		totalElements: number;
+		totalPages: number;
+		size: number;
+		number: number;
+		first: boolean;
+		last: boolean;
+		empty: boolean;
+	};
 };
 
 // function getDateISOString(date: Date) {
@@ -94,13 +107,33 @@ const majorCategories = [
 export default function CategoryLiveView() {
 	const [lives, setLives] = useState<LiveListItem[]>([]);
 	const [searchQuery, setSearchQuery] = useState("");
-	const [visibleCount, setVisibleCount] = useState(9);
+	const [searchType, setSearchType] = useState<"all" | "title" | "product" | "seller">("all");
 	const [searchParams, setSearchParams] = useSearchParams();
+
+	// 페이지네이션 관련 state
+	const [totalElements, setTotalElements] = useState(0);
+	const [loading, setLoading] = useState(false);
+
+	// 종료된 경매 포함 여부
+	const [includeEnded, setIncludeEnded] = useState(false);
+
+	// 페이지네이션 훅
+	const pagination = usePagination(totalElements, {
+		initialPage: 1,
+		pageSize: 9,
+		blockSize: 10,
+		enableUrlSync: true,
+	});
 
 	// 페이지 이동 시 스크롤을 맨 위로 이동
 	useEffect(() => {
 		window.scrollTo(0, 0);
 	}, []);
+
+	// 페이지 변경 시 스크롤을 맨 위로 이동
+	useEffect(() => {
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	}, [pagination.currentPage]);
 
 	// URL에서 현재 선택된 카테고리 읽기
 	const selectedCategory = useMemo(() => {
@@ -114,22 +147,65 @@ export default function CategoryLiveView() {
 		return null;
 	}, [searchParams]);
 
-	// 카테고리 변경 시 API 호출
+	// 카테고리, 페이지 변경 시 API 호출
 	useEffect(() => {
-		const params: Record<string, string | number> = {
-			page: 0,
-			size: 30,
-		};
+		const fetchLives = async () => {
+			setLoading(true);
+			try {
+				const params: Record<string, string | number | string[]> = {
+					page: pagination.currentPage - 1, // Spring Boot는 0부터 시작
+					size: pagination.pageSize,
+					sortBy: "endDate",
+					sortDirection: "ASC",
+					endDateFrom: new Date().toISOString().replace("Z", "").split(".")[0], // 현재 시간 이후 종료되는 live만 조회
+				};
 
-		if (selectedCategory !== null) {
-			params.categoryId = selectedCategory;
-		}
+				if (selectedCategory !== null) {
+					params.categoryId = selectedCategory;
+				}
 
-		axiosInstance
-			.get<ApiResponse<LiveListItem>>("/auction/live", { params })
-			.then((res) => {
-				console.log(res);
-				const normalized = res.data.data.content.map((live) => ({
+				// 종료된 경매 포함 여부에 따른 상태 필터링
+				if (!includeEnded) {
+					params.statuses = ["SCHEDULED", "IN_PROGRESS"];
+				}
+
+				// 검색 기준에 따른 파라미터 추가
+				if (searchQuery.trim()) {
+					switch (searchType) {
+						case "title":
+							params.title = searchQuery.trim();
+							break;
+						case "product":
+							params.productName = searchQuery.trim();
+							break;
+						case "seller":
+							params.sellerNickname = searchQuery.trim();
+							break;
+						case "all":
+						default:
+							// OR 조건 통합 검색
+							params.searchQuery = searchQuery.trim();
+							break;
+					}
+				}
+
+				const response = await axiosInstance.get<ApiResponse<LiveListItem>>("/auction/live", {
+					params,
+					paramsSerializer: function (params) {
+						return Object.keys(params)
+							.map((key) => {
+								const value = params[key];
+								if (Array.isArray(value)) {
+									return value.map((v) => `${key}=${encodeURIComponent(v)}`).join("&");
+								}
+								return `${key}=${encodeURIComponent(value)}`;
+							})
+							.join("&");
+					},
+				});
+				console.log(response);
+
+				const normalized = response.data.data.content.map((live) => ({
 					...live,
 					auctions: live.auctions.map((a) => {
 						const s = a.status?.toLowerCase() || "";
@@ -138,12 +214,21 @@ export default function CategoryLiveView() {
 						return { ...a, status };
 					}),
 				}));
+
+				// 서버 페이징 사용
 				setLives(normalized);
-			})
-			.catch((err) => {
+				setTotalElements(response.data.data.totalElements);
+			} catch (err) {
 				console.error("❌ 라이브 불러오기 실패:", err);
-			});
-	}, [selectedCategory]); // searchParams 대신 selectedCategory 사용
+				setLives([]);
+				setTotalElements(0);
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		fetchLives();
+	}, [selectedCategory, pagination.currentPage, pagination.pageSize, includeEnded, searchQuery, searchType]);
 
 	// 카테고리 선택 핸들러 - URL과 state 동시 업데이트
 	const handleCategorySelect = (categoryId: number | null) => {
@@ -160,58 +245,53 @@ export default function CategoryLiveView() {
 		);
 	};
 
-	const filteredLives = useMemo(() => {
-		const statusPriority = {
-			active: 0,
-			scheduled: 1,
-			closed: 2,
-			failed: 3,
-		};
-
-		return lives
-			.filter((live) => {
-				const matchesSearch =
-					live.title.includes(searchQuery) ||
-					live.seller.nickname.includes(searchQuery) ||
-					live.auctions.some(
-						(a) => a.product?.title?.includes(searchQuery) || a.product?.category?.includes(searchQuery)
-					);
-
-				return matchesSearch;
-			})
-			.sort((a, b) => {
-				// 라이브 자체의 상태를 기준으로 정렬 (LiveCard와 동일한 로직)
-				const now = new Date();
-				const startA = new Date(a.startDate);
-				const endA = new Date(a.endDate);
-				const startB = new Date(b.startDate);
-				const endB = new Date(b.endDate);
-
-				const statusA = now < startA ? "scheduled" : now > endA ? "closed" : "active";
-				const statusB = now < startB ? "scheduled" : now > endB ? "closed" : "active";
-
-				return statusPriority[statusA as AuctionStatus] - statusPriority[statusB as AuctionStatus];
-			});
-	}, [lives, searchQuery]);
-
-	const visibleLives = filteredLives.slice(0, visibleCount);
-	const hasMore = visibleCount < filteredLives.length;
-
-	useEffect(() => {
-		setVisibleCount(9);
-	}, [selectedCategory, searchQuery]);
+	// 서버에서 이미 필터링된 데이터를 그대로 사용
+	const visibleLives = lives;
 
 	return (
 		<div className="p-6 md:p-8 max-w-6xl mx-auto">
-			<h1 className="text-2xl font-bold text-gray-800 text-center">카테고리 목록</h1>
-			<p className="text-gray-800 text-center">종류별로 원하는 상품을 구매하세요!</p>
-			<div className="mt-6">
-				<SearchBar onSearch={setSearchQuery} />
-			</div>
+			<h1 className="text-2xl font-bold text-gray-800 text-center mt-5">카테고리별 경매 목록</h1>
+			<p className="text-gray-800 text-center my-2">종류별로 원하는 상품을 구매하세요!</p>
 
-			{/* <div className="mt-6 rounded-xl overflow-hidden shadow-sm">
-				<img src="/banner.jpg" alt="배너" className="w-full h-auto object-cover" />
-			</div> */}
+			<div className="w-full max-w-4xl mx-auto ">
+				<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white p-4 rounded-lg  ">
+					{/* 검색 영역 */}
+					<div className="flex flex-1 gap-2 items-center min-w-0">
+						{/* 검색 기준 선택 */}
+						<select
+							value={searchType}
+							onChange={(e) => setSearchType(e.target.value as "all" | "title" | "product" | "seller")}
+							className="w-[120px] text-center flex-shrink-0  py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-sm"
+						>
+							<option value="all">전체</option>
+							<option value="title">라이브 제목</option>
+							<option value="product">상품명</option>
+							<option value="seller">판매자명</option>
+						</select>
+
+						{/* 검색바 */}
+						<div className="flex-1 min-w-0">
+							<SearchBar onSearch={setSearchQuery} />
+						</div>
+					</div>
+
+					{/* 옵션 영역 */}
+					<div className="flex items-center gap-2 flex-shrink-0 w-[120px]">
+						<div className="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg w-full">
+							<input
+								type="checkbox"
+								id="includeEnded"
+								checked={includeEnded}
+								onChange={(e) => setIncludeEnded(e.target.checked)}
+								className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+							/>
+							<label htmlFor="includeEnded" className="text-sm text-gray-700 whitespace-nowrap">
+								종료된 경매
+							</label>
+						</div>
+					</div>
+				</div>
+			</div>
 
 			<div className="flex flex-wrap gap-4 mt-8 border-b justify-center">
 				<button
@@ -240,22 +320,39 @@ export default function CategoryLiveView() {
 				))}
 			</div>
 
+			{/* 로딩 상태 */}
+			{loading && (
+				<div className="flex justify-center mt-6">
+					<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+				</div>
+			)}
+
 			<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
 				{visibleLives.length > 0 ? (
 					visibleLives.map((live) => <LiveCard key={live.id} live={live} />)
 				) : (
-					<p className="col-span-full text-center text-gray-400 mt-4">해당 카테고리의 검색 결과가 없습니다.</p>
+					<p className="col-span-full text-center text-gray-400 mt-4">
+						{loading ? "로딩 중..." : "해당 카테고리의 검색 결과가 없습니다."}
+					</p>
 				)}
 			</div>
 
-			{hasMore && (
+			{/* 페이지네이션 */}
+			{pagination.totalPages > 1 && (
 				<div className="flex justify-center mt-8">
-					<button
-						onClick={() => setVisibleCount((prev) => prev + 9)}
-						className="px-6 py-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition"
-					>
-						더보기
-					</button>
+					<Pagination
+						currentPage={pagination.currentPage}
+						totalPages={pagination.totalPages}
+						onPageChange={pagination.goToPage}
+						blockSize={10}
+						goToPrevBlock={pagination.goToPrevBlock}
+						goToNextBlock={pagination.goToNextBlock}
+						hasPrevBlock={pagination.hasPrevBlock}
+						hasNextBlock={pagination.hasNextBlock}
+						getVisiblePages={pagination.getVisiblePages}
+						disabled={loading}
+						className="mt-4"
+					/>
 				</div>
 			)}
 		</div>

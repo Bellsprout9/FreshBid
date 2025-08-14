@@ -36,12 +36,14 @@ public class UserControllerImpl implements UserController {
         String imageUrl = fileStorageService.getUrl(user.getProfileImage());
 
         UserInfoDto userInfo = UserInfoDto.builder()
+            .id(user.getId())
             .username(user.getUsername())
             .nickname(user.getNickname())
             .phoneNumber(user.getPhoneNumber())
             .profileImage(fileStorageService.convertImageUrlToBlob(imageUrl))
             .email(user.getEmail())
             .address(user.getAddress())
+            .introduction(user.getIntroduction())
             .build();
 
         CommonResponse<UserInfoDto> response = CommonResponse.<UserInfoDto>builder()

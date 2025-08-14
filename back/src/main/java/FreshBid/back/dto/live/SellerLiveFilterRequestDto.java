@@ -16,4 +16,6 @@ public class SellerLiveFilterRequestDto {
     private Integer pageSize;
 
     private Live.LiveStatus status;
+
+    private String title;
 }

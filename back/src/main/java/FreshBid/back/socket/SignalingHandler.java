@@ -102,7 +102,7 @@ public class SignalingHandler extends TextWebSocketHandler {
         Live live = liveRepository.findById(liveId).orElse(null);
         User user = getUserFromSession(session).getUser();
 
-        if (live == null) {
+        if (live == null || Boolean.TRUE.equals(live.getIsDeleted())) {
             // 검색된 라이브 없음
             JsonObject message = createResponse("startResponse", false, "Live Not Found");
             sendMessage(session, message);

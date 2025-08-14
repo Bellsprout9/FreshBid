@@ -131,10 +131,9 @@ const AuctionCreate = () => {
 		);
 	};
 
-	// 시작 가격 변경
-	const handleStartPriceChange = (productId: number, price: number) => {
-		if (price < 0) return;
 
+	// 상품 시작가 변경
+	const handleStartPriceChange = (productId: number, price: number) => {
 		setAuctionProducts((prevProducts) =>
 			prevProducts.map((product) => (product.productId === productId ? { ...product, startPrice: price } : product))
 		);
@@ -147,10 +146,6 @@ const AuctionCreate = () => {
 		// 선택된 상품만 필터링
 		const selectedProducts = auctionProducts.filter((product) => product.selected);
 
-		if (selectedProducts.length === 0) {
-			alert("경매에 포함할 상품을 최소 1개 이상 선택해주세요.");
-			return;
-		}
 
 		if (!startDate || !endDate) {
 			alert("경매 시작 시간과 종료 시간을 모두 입력해주세요.");
@@ -171,6 +166,11 @@ const AuctionCreate = () => {
 
 		if (endDateTime <= startDateTime) {
 			alert("경매 종료 시간은 시작 시간 이후로 설정해야 합니다.");
+			return;
+		}
+
+		if (selectedProducts.length === 0) {
+			alert("최소 1개 이상의 상품을 등록해 주세요.")
 			return;
 		}
 
@@ -195,7 +195,7 @@ const AuctionCreate = () => {
 				if (res.status === 201) {
 					window.alert("라이브 등록 성공!");
 					// 등록 성공 후 마이페이지로 리다이렉트
-					// navigate("/mypage");
+					navigate(-1);
 				} else {
 					window.alert("에러 발생");
 					console.log(res.headers);
@@ -290,7 +290,7 @@ const AuctionCreate = () => {
 									return (
 										<div key={product.id} className={`mb-4 ${auctionProduct.selected ? "ring-2 ring-blue-500" : ""}`}>
 											<div className="relative">
-												<div className="absolute top-4 left-4 z-10">
+												<div className="absolute top-4 right-4 z-10">
 													<input
 														type="checkbox"
 														id={`product-${product.id}`}
@@ -371,7 +371,6 @@ const AuctionCreate = () => {
 						<button
 							type="submit"
 							className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
-							disabled={products.length === 0}
 						>
 							라이브 생성하기
 						</button>

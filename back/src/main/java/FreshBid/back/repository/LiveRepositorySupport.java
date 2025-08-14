@@ -3,9 +3,12 @@ package FreshBid.back.repository;
 import static FreshBid.back.entity.QAuction.auction;
 import static FreshBid.back.entity.QLive.live;
 import static FreshBid.back.entity.QProduct.product;
+import static FreshBid.back.entity.QProductCategory.productCategory;
 import static FreshBid.back.entity.QUser.user;
 
-import FreshBid.back.dto.live.*;
+import FreshBid.back.dto.live.LiveBasicResponseDto;
+import FreshBid.back.dto.live.LiveSearchRequestDto;
+import FreshBid.back.dto.live.SellerLiveFilterRequestDto;
 import FreshBid.back.entity.Live;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.OrderSpecifier;
@@ -13,7 +16,6 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -39,10 +41,11 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
     // Join Fetch를 사용하여 Live와 연관된 Auction, Product를 한 번에 조회
     public Live findByIdWithAuctionsAndProducts(Long liveId) {
         return queryFactory.selectFrom(live)
-                .leftJoin(live.auctions, auction).fetchJoin()
-                .leftJoin(auction.product, product).fetchJoin()
-                .where(live.id.eq(liveId))
-                .fetchOne();
+            .leftJoin(live.auctions, auction).fetchJoin()
+            .leftJoin(auction.product, product).fetchJoin()
+            .where(live.id.eq(liveId))
+            .where(live.isDeleted.eq(false))
+            .fetchOne();
     }
 
     /**
@@ -56,28 +59,31 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         // 검색 쿼리 - distinct를 사용하여 중복 제거
         JPAQuery<Live> query = queryFactory
-                .selectFrom(live)
-                .distinct()
-                .leftJoin(live.auctions, auction)
-                .leftJoin(auction.product, product)
-                .leftJoin(product.user, user)
-                .where(whereClause)
-                .orderBy(orderSpecifier);
+            .selectFrom(live)
+            .distinct()
+            .leftJoin(live.auctions, auction).fetchJoin()
+            .leftJoin(auction.product, product).fetchJoin()
+            .leftJoin(product.user, user).fetchJoin()
+            .leftJoin(product.category, productCategory).fetchJoin()
+            .where(whereClause)
+            .where(live.isDeleted.eq(false))
+            .orderBy(orderSpecifier);
 
         // 페이징 적용하여 결과 조회
         List<Live> content = query
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
-                .fetch();
+            .offset(pageable.getOffset())
+            .limit(pageable.getPageSize())
+            .fetch();
 
         // 총 개수 조회 - count 쿼리를 별도로 실행
         JPAQuery<Long> countQuery = queryFactory
-                .select(live.countDistinct())
-                .from(live)
-                .leftJoin(live.auctions, auction)
-                .leftJoin(auction.product, product)
-                .leftJoin(product.user, user)
-                .where(whereClause);
+            .select(live.countDistinct())
+            .from(live)
+            .leftJoin(live.auctions, auction)
+            .leftJoin(auction.product, product)
+            .leftJoin(product.user, user)
+            .where(whereClause)
+            .where(live.isDeleted.eq(false));
 
         Long total = countQuery.fetchOne();
         if (total == null) {
@@ -95,36 +101,37 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
                         live.id,live.title,live.startDate,live.endDate, live.status
                         ))
                 .from(live)
-                .where(filterLiveStatus(filterRequest.getStatus())
+                .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .where(live.isDeleted.eq(false))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
                 .fetch();
 
         Long count = queryFactory
                 .select(live.countDistinct())
                 .from(live)
-                .where(filterLiveStatus(filterRequest.getStatus())
+                .where(filterLive(filterRequest)
                         .and(live.seller.id.eq(filterRequest.getSellerId())))
+                .where(live.isDeleted.eq(false))
                 .fetchOne();
 
         if(count == null) count = 0L;
         return new PageImpl<>(lives, pageable, count);
     }
 
-    private BooleanBuilder filterLiveStatus(Live.LiveStatus status) {
+    private BooleanBuilder filterLive(SellerLiveFilterRequestDto filterRequest) {
         BooleanBuilder builder = new BooleanBuilder();
-        if(status == null) return builder;
-        LocalDateTime now = LocalDateTime.now();
-
-        if(status == Live.LiveStatus.SCHEDULED) {
-            builder.and(live.startDate.after(now));
-        } else if(status == Live.LiveStatus.ENDED) {
-            builder.and(live.endDate.before(now));
-        } else {
-            builder.and(live.startDate.before(now))
-                    .and(live.endDate.after(now));
+        if(filterRequest.getStatus() != null) {
+            builder.and(live.status.eq(filterRequest.getStatus()));
+        }
+        //제목 필터 추가
+        if(filterRequest.getTitle() != null) {
+            builder.and(live.title.contains(filterRequest.getTitle()));
         }
         return builder;
     }
+
     /**
      * 검색 조건을 BooleanBuilder로 구성
      */
@@ -146,7 +153,7 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             BooleanBuilder catOrUpper = new BooleanBuilder();
             catOrUpper.or(product.category.id.eq(searchRequest.getCategoryId()));
             catOrUpper.or(product.category.superCategory.id.eq(searchRequest.getCategoryId()));
-            
+
             builder.and(catOrUpper);
         }
 
@@ -171,9 +178,23 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             builder.and(live.endDate.loe(searchRequest.getEndDateTo()));
         }
 
-        // 라이브 상태 필터
-        if (searchRequest.getStatus() != null) {
-            builder.and(live.status.eq(searchRequest.getStatus()));
+        // 라이브 상태 필터 (여러개 가능)
+        if (searchRequest.getStatuses() != null && !searchRequest.getStatuses().isEmpty()) {
+            builder.and(live.status.in(searchRequest.getStatuses()));
+        }
+
+        // 라이브 제목 검색 (개별)
+        if (StringUtils.hasText(searchRequest.getTitle())) {
+            builder.and(live.title.containsIgnoreCase(searchRequest.getTitle()));
+        }
+
+        // 통합 OR 검색 (제목, 상품명, 판매자명)
+        if (StringUtils.hasText(searchRequest.getSearchQuery())) {
+            BooleanBuilder orBuilder = new BooleanBuilder();
+            orBuilder.or(live.title.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(auction.product.name.containsIgnoreCase(searchRequest.getSearchQuery()));
+            orBuilder.or(live.seller.nickname.containsIgnoreCase(searchRequest.getSearchQuery()));
+            builder.and(orBuilder);
         }
 
         return builder;

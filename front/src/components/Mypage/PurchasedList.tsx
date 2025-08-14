@@ -184,54 +184,49 @@ const PurchasedList = () => {
           <p className="text-gray-500">구매 기록이 없습니다.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {orders.map((order) => (
             <div
               key={order.id}
-              className="flex flex-col shadow-sm p-4 sm:flex-row bg-white rounded-md py-4 px-4 gap-4 items-center justify-between border border-gray-200"
+              className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow"
             >
-              {/* 상품 이미지 플레이스홀더 */}
-              <div className="w-20 h-20 bg-gray-100 rounded-md flex items-center justify-center border border-gray-200">
-                <span className="text-gray-400 text-xs">이미지</span>
-              </div>
+                             <div className="flex gap-3 items-center">
+                 {/* 상품 이미지 플레이스홀더 */}
+                 <div className="w-20 h-20 bg-gray-100 rounded-md flex items-center justify-center border border-gray-200 flex-shrink-0">
+                   <span className="text-gray-400 text-xs">이미지</span>
+                 </div>
 
-              {/* 상품 정보 영역 */}
-              <div className="flex flex-col flex-grow gap-2">
-                <p className="text-lg font-semibold text-slate-800 truncate cursor-pointer" title={order.productName}>
-                  {order.productName}
-                </p>
-                {order.auctionTitle && (
-                  <p className="text-sm text-gray-600 truncate">경매: {order.auctionTitle}</p>
-                )}
-                <p className="text-xs text-gray-400 truncate">판매자: {order.sellerName}</p>
-
-                {/* 구매 정보 */}
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className={getStatusStyle(order.status)}>{getStatusText(order.status)}</span>
-                  <p className="text-xs text-gray-400">구매일: {formatDate(order.createdAt)}</p>
-                  <p className="text-xs text-gray-800 font-medium">금액: {order.price.toLocaleString()}원</p>
+                 {/* 상품 정보 */}
+                 <div className="flex-1">
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="text-base font-semibold text-slate-800 truncate leading-tight" title={order.productName}>
+                      {order.productName}
+                    </h3>
+                    <span className={getStatusStyle(order.status)}>{getStatusText(order.status)}</span>
+                  </div>
+                  
+                  {order.auctionTitle && (
+                    <p className="text-sm text-gray-600 truncate mb-1">경매: {order.auctionTitle}</p>
+                  )}
+                  
+                  <p className="text-sm text-gray-500 mb-1">판매자: {order.sellerName}</p>
+                  
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-gray-400">구매일: {formatDate(order.createdAt)}</p>
+                    <p className="text-lg font-bold text-green-600">{order.price.toLocaleString()}원</p>
+                  </div>
                 </div>
               </div>
 
-              {/* 액션 버튼들 */}
-              <div className="flex flex-col gap-2">
-                <button className="text-blue-500 text-sm hover:text-blue-700 transition-colors whitespace-nowrap">
-                  상세보기
+              {/* 리뷰 작성 버튼 (배송 완료된 경우만) */}
+              {order.status === "COMPLETED" && (
+                <button
+                  className="w-full mt-3 px-4 py-2 bg-green-500 text-white text-sm rounded hover:bg-green-600 transition-colors"
+                  onClick={() => handleReviewClick(order.sellerId, order.sellerName)}
+                >
+                  리뷰 작성
                 </button>
-                {order.status === "COMPLETED" && (
-                  <button
-                    className="text-green-500 text-sm hover:text-green-700 transition-colors whitespace-nowrap"
-                    onClick={() => handleReviewClick(order.sellerId, order.sellerName)}
-                  >
-                    리뷰작성
-                  </button>
-                )}
-                {order.status === "WAITING" && (
-                  <button className="text-red-500 text-sm hover:text-red-700 transition-colors whitespace-nowrap">
-                    결제하기
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           ))}
         </div>

@@ -87,6 +87,10 @@ interface WinningBidResultMessage {
   userId?: number;
 }
 
+interface LeaveParticipantMessage {
+  type: "leaveParticipant";
+}
+
 type WebSocketMessage =
   | OfferMessage
   | AnswerMessage
@@ -98,6 +102,7 @@ type WebSocketMessage =
   | FreshNessRequestMessage
   | FreshNessResultMessage
   | WinningBidResultMessage
+  | LeaveParticipantMessage
   | { type: string; [key: string]: unknown };
 
 export function useWebRTC(
@@ -110,6 +115,7 @@ export function useWebRTC(
       | FreshNessRequestMessage
       | FreshNessResultMessage
       | WinningBidResultMessage
+      | LeaveParticipantMessage
   ) => void
 ) {
   const answeredRef = useRef(false);
@@ -181,7 +187,7 @@ export function useWebRTC(
           // 간단한 카메라 요청
           const localStream = await navigator.mediaDevices.getUserMedia({
             video: true,
-            audio: false,
+            audio: (role === "host"), //호스트는 오디오가 들려야함
           });
           localStreamRef.current = localStream;
 
@@ -430,6 +436,14 @@ export function useWebRTC(
             onMessage?.(data as WinningBidResultMessage);
             break;
 
+          case "leaveParticipant":
+            console.log(
+              `🚪 [${role.toUpperCase()}] 라이브 종료 메시지 수신:`,
+              data
+            );
+            onMessage?.(data as LeaveParticipantMessage);
+            break;
+
           case "error":
             const errorMessage =
               (data as ErrorMessage).message || "Unknown error";
@@ -442,9 +456,11 @@ export function useWebRTC(
             if (
               errorMessage.includes("권한") ||
               errorMessage.includes("호스트") ||
-              errorMessage.includes("판매자")
+              errorMessage.includes("판매자") ||
+              errorMessage.includes("No host available")
             ) {
-              alert(`권한 오류: ${errorMessage}`);
+              alert("호스트가 라이브를 시작하기 전입니다!");
+              window.location.href = "/";
             } else if (errorMessage.includes("라이브")) {
               alert(`라이브 상태 오류: ${errorMessage}`);
             } else {

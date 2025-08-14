@@ -9,6 +9,9 @@ import lombok.Getter;
 @Schema(description = "마이페이지 응답 DTO")
 public class UserInfoDto {
 
+    @Schema(description = "사용자 아이디(pk)", example = "1")
+    private Long id;
+
     @Schema(description = "아이디", example = "ssafy")
     private String username;
 
@@ -26,4 +29,7 @@ public class UserInfoDto {
 
     @Schema(description = "주소", example = "서울 강남구 테헤란로 212")
     private String address;
+
+    @Schema(description = "소개글", example = "항상 맛있는 과일을 파는 싸피농장")
+    private String introduction;
 }

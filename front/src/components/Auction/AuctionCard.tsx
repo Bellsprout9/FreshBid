@@ -10,7 +10,12 @@ interface ProductCardProps {
 	grade?: string;
 	startPrice?: number;
 }
-
+const gradeBadgeStyles: Record<string, string> = {
+	특: "bg-yellow-500 text-white",
+	상: "bg-blue-500 text-white",
+	중: "bg-green-500 text-white",
+	하: "bg-gray-400 text-white",
+};
 const ProductCard: React.FC<ProductCardProps> = ({
 	name,
 	description,
@@ -26,7 +31,15 @@ const ProductCard: React.FC<ProductCardProps> = ({
 			<div style={contentStyle}>
 				<div style={titleContainerStyle}>
 					<h3 style={nameStyle}>{name}</h3>
-					{grade && <span style={gradeStyle}>{grade}</span>}
+					{grade && (
+						<span
+							className={`text-xs font-semibold px-2 py-1 rounded-full ${
+								gradeBadgeStyles[grade] || "bg-gray-300 text-gray-700"
+							}`}
+						>
+							{grade}
+						</span>
+					)}
 					<div style={locationContainerStyle}>
 						<img
 							src={imageUrl && imageUrl.trim() !== "" ? imageUrl : "/location.png"}
@@ -111,20 +124,6 @@ const infoStyle: React.CSSProperties = {
 const infoLabelStyle: React.CSSProperties = {
 	fontWeight: "600",
 	color: "#333",
-};
-
-const gradeStyle: React.CSSProperties = {
-	backgroundColor: "#4caf50",
-	color: "white",
-	padding: "2px 8px",
-	fontSize: "12px",
-	borderRadius: "12px",
-	fontWeight: "600",
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	minWidth: "20px",
-	height: "20px",
 };
 
 const priceStyle: React.CSSProperties = {

@@ -10,6 +10,7 @@ import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.ProductCategoryRepository;
 import FreshBid.back.repository.ProductRepository;
 import FreshBid.back.repository.ProductRepositorySupport;
+import FreshBid.back.service.FileStorageService;
 import FreshBid.back.service.ProductService;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Order;
@@ -34,7 +35,8 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final ProductRepositorySupport productRepositorySupport;
     private final ProductCategoryRepository categoryRepository;
-
+    private final FileStorageService fileStorageService;
+    private static final String MINIO_PREFIX = "product";
     @Override
     @Transactional
     public ProductResponseDto createProduct(ProductCreateRequestDto dto, User seller) {
@@ -61,7 +63,13 @@ public class ProductServiceImpl implements ProductService {
 
         ProductCategory category = categoryRepository.findById(dto.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 카테고리입니다: " + dto.getCategoryId()));
-        Product product = Product.of(dto, seller, category);
+
+        //상품 이미지 minio 저장
+        String imgFilePath = null;
+        if(dto.getReprImgSrc() != null) {
+            imgFilePath = fileStorageService.uploadImage(MINIO_PREFIX, dto.getReprImgSrc());
+        }
+        Product product = Product.of(dto, imgFilePath, seller, category);
         productRepository.save(product);
         log.info("상품 등록 완료 - 상품 ID: {}", product.getId());
         return ProductResponseDto.toDto(product);

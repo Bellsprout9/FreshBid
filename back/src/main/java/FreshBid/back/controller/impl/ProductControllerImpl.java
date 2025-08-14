@@ -27,7 +27,7 @@ public class ProductControllerImpl implements ProductController {
     @PostMapping("")
     public ResponseEntity<CommonResponse<ProductResponseDto>> createProduct(
             @AuthenticationPrincipal FreshBidUserDetails userDetails,
-            @RequestBody ProductCreateRequestDto createDto
+            @ModelAttribute ProductCreateRequestDto createDto
     ) {
         User currentUser = userDetails.getUser();
         ProductResponseDto result = productService.createProduct(createDto, currentUser);
