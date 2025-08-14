@@ -33,7 +33,7 @@ type LiveListItem = {
 	title: string;
 	startDate: string;
 	endDate: string;
-	liveStatus?: string;  // 백엔드에서 받는 status 필드 추가
+	liveStatus?: string; // 백엔드에서 받는 status 필드 추가
 	seller: {
 		sellerId: number;
 		nickname: string;
@@ -50,12 +50,42 @@ type ApiResponse<T> = {
 };
 
 const majorCategories = [
-	{ id: 1, name: "채소류", icon: "🥬", color: "bg-emerald-100 hover:bg-emerald-200 border-emerald-200" },
-	{ id: 2, name: "과일류", icon: "🍎", color: "bg-red-100 hover:bg-red-200 border-red-200" },
-	{ id: 3, name: "곡물류", icon: "🌾", color: "bg-amber-100 hover:bg-amber-200 border-amber-200" },
-	{ id: 4, name: "견과류", icon: "🥜", color: "bg-orange-100 hover:bg-orange-200 border-orange-200" },
-	{ id: 5, name: "버섯류", icon: "🍄", color: "bg-stone-100 hover:bg-stone-200 border-stone-200" },
-	{ id: 6, name: "해조류", icon: "🌊", color: "bg-blue-100 hover:bg-blue-200 border-blue-200" },
+	{
+		id: 1,
+		name: "채소류",
+		imgSrc: "/category-vegetable.png",
+		color: "bg-emerald-100 hover:bg-emerald-200 border-emerald-200",
+	},
+	{
+		id: 2,
+		name: "과일류",
+		imgSrc: "/category-fruit.png",
+		color: "bg-red-100 hover:bg-red-200 border-red-200",
+	},
+	{
+		id: 3,
+		name: "곡물류",
+		imgSrc: "/category-wheat.png",
+		color: "bg-amber-100 hover:bg-amber-200 border-amber-200",
+	},
+	{
+		id: 4,
+		name: "견과류",
+		imgSrc: "/category-nuts.png",
+		color: "bg-orange-100 hover:bg-orange-200 border-orange-200",
+	},
+	{
+		id: 5,
+		name: "버섯류",
+		imgSrc: "/category-mushroom.png",
+		color: "bg-stone-100 hover:bg-stone-200 border-stone-200",
+	},
+	{
+		id: 6,
+		name: "해조류",
+		imgSrc: "/category-seaweed.png",
+		color: "bg-blue-100 hover:bg-blue-200 border-blue-200",
+	},
 ];
 
 function getStatusByTime(startTime: string, endTime: string): AuctionStatus {
@@ -122,7 +152,7 @@ export default function Home() {
 		})
 		.filter((live) => {
 			// ENDED 상태인 라이브는 제외
-			if (live.liveStatus === 'ENDED') {
+			if (live.liveStatus === "ENDED") {
 				return false;
 			}
 
@@ -277,7 +307,7 @@ export default function Home() {
 						<p className="text-xl text-gray-600 font-light">거품은 내리고 상품은 올리고!</p>
 					</div>
 
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 relative">
+					<div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 relative text-center">
 						{[
 							{
 								icon: "🤝",
@@ -333,12 +363,10 @@ export default function Home() {
 								<div
 									key={category.id}
 									onClick={() => handleCategoryClick(category.id)}
-									className={`group text-center p-6 md:p-8 border-2 rounded-2xl cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-lg ${category.color}`}
+									className={`group flex flex-col items-center justify-center p-6 md:p-8 border-2 rounded-2xl cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-lg ${category.color}`}
 									style={{ animationDelay: `${index * 50}ms` }}
 								>
-									<div className="text-4xl md:text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">
-										{category.icon}
-									</div>
+									<img src={category.imgSrc} className="w-20 h-20 mb-2" alt="" />
 									<h3 className="font-semibold text-gray-900 text-sm md:text-base group-hover:text-gray-800">
 										{category.name}
 									</h3>
