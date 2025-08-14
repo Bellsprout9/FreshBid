@@ -80,17 +80,78 @@ public class PriceDataControllerImpl implements PriceDataController {
     }
 
     @Override
-    public ResponseEntity<CommonResponse<List<String>>> getAvailableGrades(Long categoryId) {
-        log.info("사용 가능한 등급 목록 조회 요청 - 카테고리ID: {}", categoryId);
+    public CommonResponse<List<String>> getAvailableGrades(Long categoryId) {
+        try {
+            List<String> grades = priceDataService.getAvailableGrades(categoryId);
+            return CommonResponse.<List<String>>builder()
+                    .success(true)
+                    .message("사용 가능한 등급 목록 조회에 성공했습니다.")
+                    .data(grades)
+                    .build();
+        } catch (Exception e) {
+            log.error("사용 가능한 등급 조회 중 오류 발생", e);
+            return CommonResponse.<List<String>>builder()
+                    .success(false)
+                    .message("사용 가능한 등급 조회에 실패했습니다.")
+                    .data(null)
+                    .build();
+        }
+    }
 
-        List<String> grades = priceDataService.getAvailableGrades(categoryId);
+    @Override
+    public CommonResponse<List<PriceDataRequestDto>> getAvailableCategoriesWithData() {
+        try {
+            List<PriceDataRequestDto> categories = priceDataService.getAvailableCategoriesWithData();
+            return CommonResponse.<List<PriceDataRequestDto>>builder()
+                    .success(true)
+                    .message("데이터가 있는 카테고리 목록 조회에 성공했습니다.")
+                    .data(categories)
+                    .build();
+        } catch (Exception e) {
+            log.error("데이터가 있는 카테고리 조회 중 오류 발생", e);
+            return CommonResponse.<List<PriceDataRequestDto>>builder()
+                    .success(false)
+                    .message("카테고리 조회에 실패했습니다.")
+                    .data(null)
+                    .build();
+        }
+    }
 
-        CommonResponse<List<String>> response = CommonResponse.<List<String>>builder()
-                .success(true)
-                .message("사용 가능한 등급 목록 조회에 성공했습니다.")
-                .data(grades)
-                .build();
+    @Override
+    public CommonResponse<List<PriceDataRequestDto>> getSuperCategoriesWithData() {
+        try {
+            List<PriceDataRequestDto> categories = priceDataService.getSuperCategoriesWithData();
+            return CommonResponse.<List<PriceDataRequestDto>>builder()
+                    .success(true)
+                    .message("데이터가 있는 상위 카테고리 목록 조회에 성공했습니다.")
+                    .data(categories)
+                    .build();
+        } catch (Exception e) {
+            log.error("데이터가 있는 상위 카테고리 조회 중 오류 발생", e);
+            return CommonResponse.<List<PriceDataRequestDto>>builder()
+                    .success(false)
+                    .message("상위 카테고리 조회에 실패했습니다.")
+                    .data(null)
+                    .build();
+        }
+    }
 
-        return ResponseEntity.ok(response);
+    @Override
+    public CommonResponse<List<PriceDataRequestDto>> getSubCategoriesWithData(Long superCategoryId) {
+        try {
+            List<PriceDataRequestDto> categories = priceDataService.getSubCategoriesWithData(superCategoryId);
+            return CommonResponse.<List<PriceDataRequestDto>>builder()
+                    .success(true)
+                    .message("데이터가 있는 하위 카테고리 목록 조회에 성공했습니다.")
+                    .data(categories)
+                    .build();
+        } catch (Exception e) {
+            log.error("데이터가 있는 하위 카테고리 조회 중 오류 발생", e);
+            return CommonResponse.<List<PriceDataRequestDto>>builder()
+                    .success(false)
+                    .message("하위 카테고리 조회에 실패했습니다.")
+                    .data(null)
+                    .build();
+        }
     }
 }
