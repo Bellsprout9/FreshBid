@@ -13,7 +13,7 @@ export default function SearchBar({ onSearch }: SearchBarProps) {
 	};
 
 	return (
-		<form onSubmit={handleSubmit} className="w-[50vw] min-w-[280px] max-w-md mx-auto">
+		<form onSubmit={handleSubmit} className="w-[45vw] min-w-[250px] max-w-md mx-auto">
 			<div className="flex items-center border border-gray-300 rounded-full px-4 py-2 shadow-sm">
 				<input
 					type="text"

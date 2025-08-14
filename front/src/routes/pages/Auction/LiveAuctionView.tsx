@@ -159,25 +159,30 @@ export default function LiveAuctionView() {
 
 	return (
 		<div className="p-6 md:p-8 max-w-6xl mx-auto">
-			<h1 className="text-2xl font-bold text-gray-800 text-center">실시간 경매 목록</h1>
-			<p className="text-gray-800 text-center">진행 중인 라이브 방송을 확인해보세요!</p>
+			<h1 className="text-2xl font-bold text-gray-800 text-center mt-5">실시간 경매 목록</h1>
+			<p className="text-gray-800 text-center my-2">진행 중인 라이브 방송을 확인해보세요!</p>
 
-			<div className="mt-6">
-				<div className="flex gap-4 items-center">
-					{/* 검색 기준 선택 */}
-					<select
-						value={searchType}
-						onChange={(e) => setSearchType(e.target.value as "all" | "title" | "product" | "seller")}
-						className="absolute w-20 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black-500 focus:border-transparent bg-white"
-					>
-						<option value="all">전체</option>
-						<option value="title">라이브 제목</option>
-						<option value="product">상품명</option>
-						<option value="seller">판매자명</option>
-					</select>
+			<div className="w-full max-w-4xl mx-auto ">
+				<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white p-4 rounded-lg  ">
+					{/* 검색 영역 */}
+					<div className="flex flex-1 gap-2 items-center min-w-0">
+						{/* 검색 기준 선택 */}
+						<select
+							value={searchType}
+							onChange={(e) => setSearchType(e.target.value as "all" | "title" | "product" | "seller")}
+							className="w-[120px] text-center flex-shrink-0  py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-sm"
+						>
+							<option value="all">전체</option>
+							<option value="title">라이브 제목</option>
+							<option value="product">상품명</option>
+							<option value="seller">판매자명</option>
+						</select>
 
-					<div className="flex-1">
-						<SearchBar onSearch={setSearchQuery} />
+						{/* 검색바 */}
+						<div className="flex-1 min-w-0">
+							<SearchBar onSearch={setSearchQuery} />
+						</div>
+						<div className="w-[120px] "></div>
 					</div>
 				</div>
 			</div>
