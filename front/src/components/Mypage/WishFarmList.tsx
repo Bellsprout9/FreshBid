@@ -1,6 +1,7 @@
 // components/Mypage/BookmarkedSellers.tsx
 
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import axiosInstance from "../../api/axiosInstance";
 
 interface Seller {
@@ -13,6 +14,7 @@ interface Seller {
 const BookmarkedSellers = () => {
 	const [bookmarkedSellers, setBookmarkedSellers] = useState<Seller[]>([]);
 	const [loading, setLoading] = useState(true);
+	const navigate = useNavigate();
 
 	// API에서 찜한 판매자 목록 가져오기
 	const fetchBookmarkedSellers = async () => {
@@ -98,7 +100,12 @@ const BookmarkedSellers = () => {
 							{/* 판매자 정보 */}
 							<div className="flex-1 min-w-0">
 								<div className="flex items-center space-x-2">
-									<div className="font-medium text-gray-900">{seller.name}</div>
+									<button
+										onClick={() => navigate(`/seller/detail/${seller.id}`)}
+										className="font-medium text-gray-900 hover:text-green-600 transition-colors cursor-pointer"
+									>
+										{seller.name}
+									</button>
 									<span className="px-2 py-1 text-xs bg-green-100 text-green-600 rounded-full">판매자</span>
 								</div>
 								<div className="text-sm text-gray-500 mt-1 line-clamp-2">{seller.introduction}</div>
