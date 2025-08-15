@@ -95,7 +95,7 @@ const BookmarkedSellers = () => {
 
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 				{bookmarkedSellers.map((seller) => (
-					<div
+					<div onClick={() => navigate(`/seller/detail/${seller.id}`)}
 						key={seller.id}
 						className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow flex items-center"
 					>
