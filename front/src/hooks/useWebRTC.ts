@@ -187,7 +187,7 @@ export function useWebRTC(
           // 간단한 카메라 요청
           const localStream = await navigator.mediaDevices.getUserMedia({
             video: true,
-            audio: (role === "host"), //호스트는 오디오가 들려야함
+            audio: true, //호스트는 오디오가 들려야함
           });
           localStreamRef.current = localStream;
 
@@ -203,6 +203,12 @@ export function useWebRTC(
             pc.addTrack(track, localStream);
             console.log("✅ 트랙 추가:", track.kind);
           });
+
+          if (role !== "host") {
+            localStream.getAudioTracks().forEach((track) => {
+              track.enabled = false; // 마이크 꺼짐
+            });
+          }
 
           pc.onicecandidate = (event) => {
             if (event.candidate) {
