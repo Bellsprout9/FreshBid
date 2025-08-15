@@ -33,11 +33,27 @@ public class AuthControllerImpl implements AuthController {
 
         log.info("회원가입 요청 - 요청 아이디 : {}", requestDto.getUsername());
 
-        authService.signup(requestDto);
+        Map<String, String> tokens = authService.signup(requestDto);
+        String accessToken = tokens.get("accessToken");
+        String refreshToken = tokens.get("refreshToken");
+
+        // AccessToken은 HTTP Header에 담아 전송.
+        HttpHeaders httpHeaders = new HttpHeaders();
+        httpHeaders.add(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
+
+        // ✅ RefreshToken은 HttpOnly 쿠키로 설정
+        ResponseCookie refreshCookie = ResponseCookie.from("RefreshToken", refreshToken)
+                .httpOnly(true)
+                .secure(false)
+                .path("/")
+                .maxAge(Duration.ofDays(7))
+                .sameSite("Strict")  // 또는 "Lax" (필요에 따라 선택)
+                .build();
+        httpHeaders.add(HttpHeaders.SET_COOKIE, refreshCookie.toString());
 
         CommonResponse<Void> response = CommonResponse.<Void>builder().success(true)
                 .message("회원가입에 성공했습니다.").data(null).build();
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK).headers(httpHeaders).body(response);
     }
 
     @PostMapping("/login")
