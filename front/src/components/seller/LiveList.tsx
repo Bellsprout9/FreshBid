@@ -24,7 +24,6 @@ type LiveListItem = {
 };
 
 type LiveStatus = "SCHEDULED" | "IN_PROGRESS" | "ENDED";
-type SearchType = "all" | "title" | "product" | "seller";
 
 // SearchBar 컴포넌트
 function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
