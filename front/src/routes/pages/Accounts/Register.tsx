@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthInput from "../../../components/AuthInput";
 import AuthRadioInput from "../../../components/AuthRadioInput";
-import { useUserStore } from "../../../stores/useUserStore";
 import axiosInstance from "../../../api/axiosInstance";
 import axios from "axios";
 
@@ -108,33 +107,9 @@ const Register = () => {
 			.then((res) => {
 				if (res.status === 200) {
 					setError("");
-
-					axiosInstance
-						.post<{ data: any; message?: string }>("auth/login", {
-							username: id,
-							password: password,
-						})
-						.then((response) => {
-							if (response.status === 200) {
-								console.log(response.data.data);
-								setError("");
-								useUserStore.getState().login(response.data.data);
-								navigate("/");
-							} else {
-								console.log(response);
-								setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
-							}
-						})
-						.catch((error) => {
-							if (axios.isAxiosError(error)) {
-								setError(error.response?.data?.message || "통신 에러 발생. 잠시 후 다시 시도해주세요");
-							} else if (error instanceof Error) {
-								setError(error.message || "통신 에러 발생. 잠시 후 다시 시도해주세요");
-							} else {
-								setError("통신 에러 발생. 잠시 후 다시 시도해주세요");
-							}
-							console.log(error);
-						});
+					// 회원가입 성공 시 JWT 토큰이 자동으로 Authorization 헤더에 포함되어 반환됨
+					// axiosInstance의 response interceptor가 자동으로 토큰을 감지하여 저장함
+					navigate("/");
 				} else {
 					setError(res.statusText || "통신 에러 발생. 잠시 후 다시 시도해주세요");
 				}
