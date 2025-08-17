@@ -90,10 +90,18 @@ export default function WishLiveCard({ live }: WishLiveProps) {
 	const start = dayjs(live.startDate);
 	const end = dayjs(live.endDate);
 
-	// 하이브리드 로직: 시간 기반 + 백엔드 ended 상태 고려
-	const liveStatus: AuctionStatus = now.isBefore(start)
+	// live.liveStatus가 있으면 서버 상태 사용, 없으면 시간 기준 계산 (fallback)
+	const liveStatus: AuctionStatus = live.liveStatus
+		? live.liveStatus.toLowerCase() === "scheduled"
+			? "scheduled"
+			: live.liveStatus.toLowerCase() === "in_progress"
+			? "active"
+			: live.liveStatus.toLowerCase() === "ended"
+			? "closed"
+			: "closed"
+		: now.isBefore(start)
 		? "scheduled"
-		: live.liveStatus?.toLowerCase() === "ended"
+		: now.isAfter(end)
 		? "closed"
 		: "active";
 
