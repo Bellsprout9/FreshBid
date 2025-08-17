@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import axiosInstance from "../../api/axiosInstance";
 import LiveCard from "../Auction/LiveCard";
 import { usePagination } from "../../hooks/usePagination";
@@ -102,7 +102,14 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 
 				const response = await axiosInstance(url);
 				console.log(response.data.data);
-				setLiveList(response.data.data.content);
+				
+				// 백엔드에서 받은 status 필드를 liveStatus로 매핑
+				const mappedLives = response.data.data.content.map((live: Record<string, unknown>) => ({
+					...live,
+					liveStatus: live.status as string // status를 liveStatus로 매핑
+				}));
+				
+				setLiveList(mappedLives);
 				setTotalCount(response.data.data.totalElements);
 			} catch (error) {
 				console.error(error);
@@ -110,6 +117,24 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 		};
 		fetchSellerLives();
 	}, [id, pagination.currentPage, searchQuery, includeEnded]);
+
+	// CategoryAuctionView와 동일한 정렬 및 필터링 로직
+	const sortedAndFilteredLives = useMemo(() => {
+		const now = new Date();
+		
+		// 1. 현재 시간 이후 종료되는 라이브만 필터링 (CategoryAuctionView와 동일)
+		const filtered = liveList.filter(live => {
+			const endDate = new Date(live.endDate);
+			return endDate > now;
+		});
+
+		// 2. endDate 기준 오름차순 정렬 (CategoryAuctionView와 동일)
+		return filtered.sort((a, b) => {
+			const endDateA = new Date(a.endDate);
+			const endDateB = new Date(b.endDate);
+			return endDateA.getTime() - endDateB.getTime(); // ASC (빨리 끝나는 순)
+		});
+	}, [liveList]);
 
 	return (
 		<>
@@ -155,9 +180,9 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 			)}
 
 			{/* 라이브 목록 */}
-			{liveList.length > 0 ? (
+			{sortedAndFilteredLives.length > 0 ? (
 				<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-center px-2 mt-5">
-					{liveList?.map((live) => (
+					{sortedAndFilteredLives?.map((live) => (
 						<LiveCard key={live.id} live={live} />
 					))}
 				</div>

@@ -92,6 +92,25 @@ const GestureGuideModal: React.FC<GestureGuideModalProps> = ({ isOpen, onClose }
           </button>
         </div>
 
+        {/* 제스처 이미지 */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          marginBottom: '24px'
+        }}>
+          <img 
+            src="/guideline/handsignal.png" 
+            alt="수신호 제스처 가이드" 
+            style={{
+              maxWidth: '100%',
+              height: 'auto',
+              borderRadius: '12px',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+              border: '2px solid #e5e7eb'
+            }}
+          />
+        </div>
+
         {/* 설명 */}
         <div style={{
           backgroundColor: '#f0fdf4',
