@@ -38,7 +38,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     @Override
-    public void signup(SignupRequestDto signupRequestDto) {
+    public Map<String, String> signup(SignupRequestDto signupRequestDto) {
         //아이디 또는 닉네임 중복 확인
         if (userRepositorySupport.findByUsername(signupRequestDto.getUsername()) != null) {
             throw new DuplicateUserException("사용중인 아이디입니다.");
@@ -53,6 +53,18 @@ public class AuthServiceImpl implements AuthService {
 
         //신규 유저 jparepository에 저장
         userRepository.save(newUser);
+        
+        //jwt 토큰 발행
+        String accessToken = jwtTokenProvider.generateAccessToken(newUser.getUsername());
+        //refreshToken Redis에 저장
+        String refreshToken = jwtTokenProvider.generateRefreshToken(newUser.getUsername());
+        authTokenRedisRepository.saveToken(newUser.getUsername(), refreshToken);
+
+        Map<String, String> tokens = new HashMap<String, String>();
+        tokens.put("accessToken", accessToken);
+        tokens.put("refreshToken", refreshToken);
+
+        return tokens;
     }
 
     @Transactional

@@ -34,4 +34,7 @@ public interface PriceDataService {
      * 카테고리별 사용 가능한 등급 목록 조회
      */
     List<String> getAvailableGrades(Long categoryId);
+    List<PriceDataRequestDto> getAvailableCategoriesWithData();
+    List<PriceDataRequestDto> getSuperCategoriesWithData();
+    List<PriceDataRequestDto> getSubCategoriesWithData(Long superCategoryId);
 }

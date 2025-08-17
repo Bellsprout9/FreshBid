@@ -24,7 +24,6 @@ type LiveListItem = {
 };
 
 type LiveStatus = "SCHEDULED" | "IN_PROGRESS" | "ENDED";
-type SearchType = "all" | "title" | "product" | "seller";
 
 // SearchBar 컴포넌트
 function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
@@ -74,7 +73,6 @@ type LiveListProps = {
 export default function LiveList({ id, isOwner }: LiveListProps) {
 	const [liveList, setLiveList] = useState<LiveListItem[]>([]);
 	const [totalCount, setTotalCount] = useState<number>(0);
-	const [searchType, setSearchType] = useState<SearchType>("all");
 	const [searchQuery, setSearchQuery] = useState<string>("");
 	const [includeEnded, setIncludeEnded] = useState<boolean>(false);
 
@@ -99,21 +97,7 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 				// 검색 쿼리 추가
 				if (searchQuery.trim()) {
 					const encodedQuery = encodeURIComponent(searchQuery.trim());
-					switch (searchType) {
-						case "title":
-							url += `&title=${encodedQuery}`;
-							break;
-						case "product":
-							url += `&product=${encodedQuery}`;
-							break;
-						case "seller":
-							url += `&seller=${encodedQuery}`;
-							break;
-						case "all":
-						default:
-							url += `&search=${encodedQuery}`;
-							break;
-					}
+					url += `&title=${encodedQuery}`;
 				}
 
 				const response = await axiosInstance(url);
@@ -132,7 +116,7 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 			}
 		};
 		fetchSellerLives();
-	}, [id, pagination.currentPage, searchType, searchQuery, includeEnded]);
+	}, [id, pagination.currentPage, searchQuery, includeEnded]);
 
 	// CategoryAuctionView와 동일한 정렬 및 필터링 로직
 	const sortedAndFilteredLives = useMemo(() => {
@@ -156,21 +140,9 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 		<>
 			{/* 상단 검색 영역 */}
 			<div className="w-full max-w-4xl mx-auto mb-6">
-				<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white p-4 rounded-lg ">
+				<div className="flex gap-3 items-center bg-white p-4 rounded-lg">
 					{/* 검색 영역 */}
 					<div className="flex flex-1 gap-2 items-center min-w-0">
-						{/* 검색 기준 선택 */}
-						<select
-							value={searchType}
-							onChange={(e) => setSearchType(e.target.value as SearchType)}
-							className="w-[120px] text-center flex-shrink-0 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white text-sm"
-						>
-							<option value="all">전체</option>
-							<option value="title">라이브 제목</option>
-							<option value="product">상품명</option>
-							<option value="seller">판매자명</option>
-						</select>
-
 						{/* 검색바 */}
 						<div className="flex-1 min-w-0">
 							<SearchBar onSearch={setSearchQuery} />

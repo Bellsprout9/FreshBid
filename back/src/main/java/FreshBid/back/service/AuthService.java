@@ -7,7 +7,7 @@ import java.util.Map;
 
 public interface AuthService {
 
-    public void signup(SignupRequestDto signupRequestDto);
+    public Map<String, String> signup(SignupRequestDto signupRequestDto);
 
     public Map<String, String> login(LoginRequestDto loginRequestDto);
 }

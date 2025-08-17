@@ -88,7 +88,6 @@ export default function WishLiveCard({ live }: WishLiveProps) {
 
 	const now = dayjs();
 	const start = dayjs(live.startDate);
-	const end = dayjs(live.endDate);
 
 	// live.liveStatus가 있으면 서버 상태 사용, 없으면 시간 기준 계산 (fallback)
 	const liveStatus: AuctionStatus = live.liveStatus
@@ -183,4 +182,3 @@ export default function WishLiveCard({ live }: WishLiveProps) {
 		</div>
 	);
 }
-

@@ -85,18 +85,6 @@ const WishBidList = () => {
 		}
 	};
 
-	// 찜 삭제 후 목록 새로고침
-	const handleRemoveFromWishlist = async (id: number) => {
-		try {
-			await axiosInstance.delete(`bookmark/live/${id}`);
-			setFavorites(favorites.filter((item) => item.id !== id));
-			alert("찜 목록에서 삭제되었습니다.");
-		} catch (err) {
-			console.error("찜 삭제 실패:", err);
-			alert("삭제에 실패했습니다.");
-		}
-	};
-
 	useEffect(() => {
 		fetchWishlist();
 	}, []);

@@ -113,6 +113,7 @@ public class ProductRepositorySupport extends QuerydslRepositorySupport {
                 .where(filterCategory(sellerId, category))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
+                .orderBy(product.createdAt.desc())
                 .fetch();
 
         List<ProductResponseDto> productsDto = products.stream()
