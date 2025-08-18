@@ -1,0 +1,8 @@
+BE 빌드/배포 문서
+- JDK : Java 17.0.16
+- WAS : Springboot 3.5.3 (tomcat 10.1.42)
+- IDE : IntelliJ 2025.1
+
+FE 빌드/배포 문서
+- VITE 7.0.5
+- react: 19.1.0
