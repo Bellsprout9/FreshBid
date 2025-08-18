@@ -13,6 +13,7 @@ interface CartItem {
 	origin?: string;
 	status: string;
 	regDate: string;
+	reprImgSrc: string | null;
 	auctionTitle?: string;
 }
 
@@ -66,6 +67,7 @@ const CartList = () => {
 				origin: order.product?.origin,
 				status: order.status,
 				regDate: order.createdAt,
+				reprImgSrc: order.product?.reprImgSrc,
 				auctionTitle: order.product?.name
 					? `${order.product.name} (경매 #${order.auctionId})`
 					: `경매 #${order.auctionId}`,
@@ -158,8 +160,8 @@ const CartList = () => {
 										<div className="flex flex-col sm:flex-row gap-4 md:gap-6">
 											{/* 상품 이미지 */}
 											<div className="w-full sm:w-28 h-28 bg-gray-100 rounded-lg flex items-center justify-center border border-gray-200 overflow-hidden">
-												{item.img ? (
-													<img src={item.img} alt={item.product} className="w-full h-full object-cover" />
+												{item.reprImgSrc ? (
+													<img src={`data:image/jpeg;base64,${item.reprImgSrc}`} className="w-full h-full object-cover" />
 												) : (
 													<div className="flex flex-col items-center text-gray-400">
 														<svg className="w-8 h-8 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
