@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
 import LiveCard from "../Auction/LiveCard";
 import { usePagination } from "../../hooks/usePagination";
@@ -96,13 +96,13 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 
 				const response = await axiosInstance(url);
 				// console.log(response.data.data);
-				
+
 				// 백엔드에서 받은 status 필드를 liveStatus로 매핑
 				const mappedLives = response.data.data.content.map((live: Record<string, unknown>) => ({
 					...live,
-					liveStatus: live.status as string // status를 liveStatus로 매핑
+					liveStatus: live.status as string, // status를 liveStatus로 매핑
 				}));
-				
+
 				setLiveList(mappedLives);
 				setTotalCount(response.data.data.totalElements);
 			} catch (error) {
@@ -115,7 +115,7 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 	// CategoryAuctionView와 동일한 정렬 및 필터링 로직
 	// const sortedAndFilteredLives = useMemo(() => {
 	// 	const now = new Date();
-		
+
 	// 	// 1. 현재 시간 이후 종료되는 라이브만 필터링 (CategoryAuctionView와 동일)
 	// 	const filtered = liveList.filter(live => {
 	// 		const endDate = new Date(live.endDate);
