@@ -90,6 +90,9 @@ const LiveParticipantView: React.FC = () => {
   // AI 제스처 입찰 성공 여부 추적
   const aiBidSuccessRef = useRef<boolean>(false);
   const aiBidAmountRef = useRef<number>(0); // AI 입찰 금액 저장
+  
+  // AI 제스처 입찰 재시도 관련 상태
+  const [pendingAIBid, setPendingAIBid] = useState<{amount: number, timestamp: number} | null>(null);
 
   const { localVideoRef, remoteVideoRef, sendMessage, disconnect } = useWebRTC(
     roomId,
@@ -104,6 +107,7 @@ const LiveParticipantView: React.FC = () => {
           console.log("✅ bidList 직접 사용:", msg.bidList);
           console.log("📈 currentHighestPrice:", msg.currentHighestPrice);
           console.log("🏷️ auctionId:", msg.auctionId);
+          console.log("📊 status:", msg.status);
 
           // 중복 입찰 필터링 (같은 사용자의 같은 금액 입찰은 하나만 유지)
           const uniqueBids = msg.bidList.filter(
@@ -124,6 +128,41 @@ const LiveParticipantView: React.FC = () => {
           );
           console.log("🔍 필터링된 입찰 목록:", uniqueBids);
           setBids(uniqueBids);
+
+          // bidStatusUpdate 수신 시 liveData의 경매 상태 업데이트
+          console.log("🔍 bidStatusUpdate 상태 업데이트 조건 체크:");
+          console.log("  - liveData 존재:", !!liveData);
+          console.log("  - msg.auctionId:", msg.auctionId);
+          console.log("  - msg.status:", msg.status);
+          console.log("  - 조건 만족:", !!(liveData && msg.auctionId && msg.status));
+          
+          if (liveData && msg.auctionId && msg.status) {
+            console.log("🔄 bidStatusUpdate로 인한 liveData 상태 동기화");
+            console.log("🔍 업데이트할 auctionId:", msg.auctionId);
+            console.log("🔍 새로운 status:", msg.status);
+            console.log("🔍 현재 liveData.auctions:", liveData.auctions);
+            
+            const updatedAuctions = liveData.auctions.map(auction => {
+              console.log(`🔍 경매 ${auction.id} vs ${msg.auctionId} 비교:`, auction.id === msg.auctionId);
+              if (auction.id === msg.auctionId) {
+                console.log(`🔄 경매 ${auction.id} 상태 변경: ${auction.status} → ${msg.status}`);
+                return { ...auction, status: msg.status };
+              }
+              return auction;
+            });
+            
+            setLiveData({ ...liveData, auctions: updatedAuctions });
+            console.log("✅ liveData 업데이트 완료:", updatedAuctions);
+          } else {
+            console.log("❌ bidStatusUpdate 상태 업데이트 조건 불만족");
+            console.log("  - liveData:", liveData);
+            console.log("  - msg.auctionId:", msg.auctionId);
+            console.log("  - msg.status:", msg.status);
+            
+                         // liveData가 null이거나 조건이 불만족되면 강제로 라이브 데이터를 새로고침
+             console.log("🔄 bidStatusUpdate로 인한 라이브 데이터 강제 새로고침");
+             refreshLiveDataSilently();
+          }
         } else {
           console.warn("⚠️ bidList가 없습니다:", msg);
         }
@@ -193,10 +232,14 @@ const LiveParticipantView: React.FC = () => {
   );
 
   const refreshLiveData = () => {
+    console.log("🔄 refreshLiveData() 호출됨");
     setLoading(true);
     axiosInstance
       .get<ApiResponse>(`/auction/live/${roomId}`)
       .then((response) => {
+        console.log("✅ refreshLiveData() API 응답 성공:", response.data.data);
+        console.log("🔍 응답의 auctions:", response.data.data.auctions);
+        console.log("🔍 IN_PROGRESS 상태인 경매:", response.data.data.auctions.find(a => a.status === "IN_PROGRESS"));
         setLiveData(response.data.data);
         setLoading(false);
       })
@@ -206,16 +249,33 @@ const LiveParticipantView: React.FC = () => {
       });
   };
 
+  // AI 제스처 입찰을 위한 조용한 새로고침 (UI에 영향 없음)
+  const refreshLiveDataSilently = () => {
+    console.log("🔄 refreshLiveDataSilently() 호출됨");
+    axiosInstance
+      .get<ApiResponse>(`/auction/live/${roomId}`)
+      .then((response) => {
+        console.log("✅ refreshLiveDataSilently() API 응답 성공:", response.data.data);
+        console.log("🔍 응답의 auctions:", response.data.data.auctions);
+        console.log("🔍 IN_PROGRESS 상태인 경매:", response.data.data.auctions.find(a => a.status === "IN_PROGRESS"));
+        setLiveData(response.data.data);
+      })
+      .catch((err) => {
+        console.error("❌ 조용한 라이브 정보 새로고침 실패:", err);
+      });
+  };
+
   useEffect(() => {
     setLoading(true);
     axiosInstance
       .get<ApiResponse>(`/auction/live/${roomId}`)
-      .then((response) => {
-        setLiveData(response.data.data);
-        setLoading(false);
-        // 라이브 정보 로드 완료 후 안내 모달 표시
-        setShowGuideModal(true);
-      })
+             .then((response) => {
+         setLiveData(response.data.data);
+         setLoading(false);
+         
+         // 라이브 정보 로드 완료 후 안내 모달 표시
+         setShowGuideModal(true);
+       })
       .catch((err) => {
         console.error("❌ 라이브 정보 불러오기 실패:", err);
         setError("라이브 정보를 불러오는데 실패했습니다.");
@@ -228,26 +288,25 @@ const LiveParticipantView: React.FC = () => {
     navigate("/live");
   };
 
-  const handleSubmitBid = (amount: number) => {
-    console.log("💰 입찰 전송: ", amount);
-    console.log("🔍 현재 경매 정보:", currentAuction);
-    console.log("🔍 현재 bids 상태:", bids);
-    console.log("🔍 현재 latestBidPrice:", latestBidPrice);
+     const handleSubmitBid = (amount: number) => {
+     console.log("💰 입찰 전송: ", amount);
+     console.log("🔍 현재 경매 정보:", currentAuction);
+     console.log("🔍 현재 bids 상태:", bids);
+     console.log("🔍 현재 latestBidPrice:", latestBidPrice);
 
-    if (!currentAuction) {
-      alert("경매 정보를 찾을 수 없습니다.");
-      return;
-    }
-    if (currentAuction.status !== "IN_PROGRESS") {
-      alert("진행 중인 경매가 아닙니다.");
-      return;
-    }
-    sendMessage({
-      type: "submitBid",
-      roomId,
-      auctionId: currentAuction.id,
-      bidPrice: amount,
-    });
+     // liveData에서 직접 IN_PROGRESS 상태인 경매를 찾기
+     const currentAuctionInProgress = liveData?.auctions.find(a => a.status === "IN_PROGRESS");
+     
+     if (!currentAuctionInProgress) {
+       alert("진행 중인 경매를 찾을 수 없습니다.");
+       return;
+     }
+                 sendMessage({
+               type: "submitBid",
+               roomId,
+               auctionId: currentAuctionInProgress.id,
+               bidPrice: amount,
+             });
   };
 
   const currentAuction =
@@ -383,11 +442,21 @@ const LiveParticipantView: React.FC = () => {
           );
 
           // 수동 입찰과 동일한 방식으로 전송 (모달 확인 절차)
-          if (currentAuction && currentAuction.status === "IN_PROGRESS") {
+          console.log("🔍 AI 제스처 입찰 조건 체크:");
+          console.log("  - currentAuction 존재:", !!currentAuction);
+          console.log("  - currentAuction:", currentAuction);
+          console.log("  - currentAuction?.status:", currentAuction?.status);
+          console.log("  - liveData?.auctions:", liveData?.auctions);
+          console.log("  - IN_PROGRESS 상태인 경매:", liveData?.auctions?.find(a => a.status === "IN_PROGRESS"));
+          
+                     // liveData에서 직접 IN_PROGRESS 상태인 경매를 찾기
+           const currentAuctionInProgress = liveData?.auctions.find(a => a.status === "IN_PROGRESS");
+           
+           if (currentAuctionInProgress) {
             console.log("💰 AI 제스처 입찰 전송 시작:", bidAmount);
-            console.log("🔍 currentAuction 확인:", currentAuction);
-            console.log("🔍 roomId 확인:", roomId);
-            console.log("🔍 currentAuction.id 확인:", currentAuction.id);
+                         console.log("🔍 currentAuctionInProgress 확인:", currentAuctionInProgress);
+             console.log("🔍 roomId 확인:", roomId);
+             console.log("🔍 currentAuctionInProgress.id 확인:", currentAuctionInProgress.id);
             aiBidSuccessRef.current = true; // AI 제스처 입찰 플래그
             aiBidAmountRef.current = bidAmount; // AI 입찰 금액 저장
             setAiBidAmount(bidAmount); // 모달 표시용
@@ -396,6 +465,19 @@ const LiveParticipantView: React.FC = () => {
             gestureStartTimeRef.current = 0; // 시작 시간 리셋
             setGestureStartTime(0);
             console.log(`✅ AI 제스처 입찰 모달 표시: ${bidAmount}원`);
+          } else {
+            console.log("❌ AI 제스처 입찰 조건 불만족:");
+            console.log("  - currentAuction 존재:", !!currentAuction);
+            console.log("  - currentAuction?.status:", currentAuction?.status);
+            console.log("  - 조건 만족 여부:", currentAuction && currentAuction.status === "IN_PROGRESS");
+            
+                         // AI 제스처 입찰 조건 불만족 시 강제로 라이브 데이터 새로고침
+             console.log("🔄 AI 제스처 입찰 조건 불만족으로 인한 라이브 데이터 강제 새로고침");
+             
+             // 재시도할 AI 입찰 정보를 저장
+             setPendingAIBid({ amount: bidAmount, timestamp: now });
+             
+             refreshLiveDataSilently();
           }
         }
       } else {
@@ -457,7 +539,32 @@ const LiveParticipantView: React.FC = () => {
       hands.close();
       camera.stop();
     };
-  }, [ready, infer, latestBidPrice, localVideoRef]);
+     }, [ready, infer, latestBidPrice, localVideoRef]);
+
+   // liveData가 업데이트될 때 pendingAIBid 체크
+   useEffect(() => {
+     if (pendingAIBid && liveData) {
+       console.log("🔄 liveData 업데이트 후 pendingAIBid 체크");
+       const currentAuctionInProgress = liveData.auctions.find(a => a.status === "IN_PROGRESS");
+       
+       if (currentAuctionInProgress) {
+         console.log("✅ liveData 업데이트 후 IN_PROGRESS 경매 발견:", currentAuctionInProgress);
+         console.log("💰 pendingAIBid 처리:", pendingAIBid.amount);
+         
+         aiBidSuccessRef.current = true;
+         aiBidAmountRef.current = pendingAIBid.amount;
+         setAiBidAmount(pendingAIBid.amount);
+         setShowAIBidModal(true);
+         setLastBidTime(pendingAIBid.timestamp);
+         gestureStartTimeRef.current = 0;
+         setGestureStartTime(0);
+         console.log(`✅ liveData 업데이트 후 AI 제스처 입찰 모달 표시: ${pendingAIBid.amount}원`);
+         
+         // pendingAIBid 리셋
+         setPendingAIBid(null);
+       }
+     }
+   }, [liveData, pendingAIBid]);
 
   const freshCheck = () => {
     if (!liveData) return;
