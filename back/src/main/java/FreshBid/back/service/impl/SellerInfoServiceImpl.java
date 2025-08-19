@@ -54,7 +54,12 @@ public class SellerInfoServiceImpl implements SellerInfoService {
             throw new NotFoundException("해당 판매자가 존재하지 않습니다.");
         }
 
-        return liveRepositorySupport.searchSellerLives(sellerLiveFilterRequestDto);
+        Page<LiveBasicResponseDto> lives = liveRepositorySupport.searchSellerLives(sellerLiveFilterRequestDto);
+        for(LiveBasicResponseDto dto: lives.getContent()) {
+            String base64Image = fileStorageService.convertImageUrlToBlob(fileStorageService.getUrl(dto.getReprImgSrc()));
+            dto.setReprImgSrc(base64Image);
+        }
+        return lives;
     }
 
     @Override

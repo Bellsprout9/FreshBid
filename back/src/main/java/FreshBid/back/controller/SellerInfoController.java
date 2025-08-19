@@ -49,7 +49,7 @@ public interface SellerInfoController {
     public ResponseEntity<?> getLives(@PathVariable("id") Long sellerId,
                                       @RequestParam(value = "pageNo", defaultValue = "0") Integer pageNo,
                                       @RequestParam(value = "title", required = false) String title,
-                                      @RequestParam(value = "status", required = false) Live.LiveStatus status);
+                                      @RequestParam(value = "isEnded", defaultValue = "false") Boolean isEnded);
 
     @Operation(summary = "판매자의 후기 조회", description = "판매자 후기들을 불러옵니다.")
     @ApiResponses({

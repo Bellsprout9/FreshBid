@@ -59,7 +59,6 @@ public class Live {
         Live live = new Live();
         
         live.title = liveCreateRequestDto.getTitle();
-        live.reprImgSrc = liveCreateRequestDto.getReprImgSrc();
         live.startDate = liveCreateRequestDto.getStartDate();
         live.endDate = liveCreateRequestDto.getEndDate();
         live.status = LiveStatus.SCHEDULED;

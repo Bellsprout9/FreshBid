@@ -13,7 +13,10 @@ import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.LiveRepository;
 import FreshBid.back.repository.LiveRepositorySupport;
 import FreshBid.back.service.AuctionService;
+import FreshBid.back.service.FileStorageService;
 import FreshBid.back.service.LiveService;
+
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +26,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,7 +38,8 @@ public class LiveServiceImpl implements LiveService {
     private final LiveRepository liveRepository;
     private final LiveRepositorySupport liveRepositorySupport;
     private final AuctionService auctionService;
-
+    private final FileStorageService fileStorageService;
+    private static final String MINIO_PREFIX = "live";
     @Override
     @Transactional
     public LiveResponseDto createLiveWithAuctions(LiveCreateRequestDto liveCreateRequestDto,
@@ -64,6 +69,11 @@ public class LiveServiceImpl implements LiveService {
         log.debug("Live 엔티티 생성 및 저장 시작");
         Live live = Live.of(liveCreateRequestDto);
         live.setSeller(seller);
+
+        //라이브 이미지 저장
+        String filePath = fileStorageService.uploadImage(MINIO_PREFIX, liveCreateRequestDto.getImgFile());
+        live.setReprImgSrc(filePath);
+
         liveRepository.save(live);
         log.info("Live 생성 완료 - Live ID: {}", live.getId());
 
@@ -104,6 +114,12 @@ public class LiveServiceImpl implements LiveService {
 
         // Live 엔티티를 LiveSearchResponseDto로 변환
         Page<LiveResponseDto> result = livePage.map(LiveResponseDto::from);
+
+        //blob 이미지 추가
+        for(LiveResponseDto dto: result.getContent()) {
+            String base64img = fileStorageService.convertImageUrlToBlob(fileStorageService.getUrl(dto.getReprImgSrc()));
+            dto.setReprImgSrc(base64img);
+        }
 
         log.info("Live 검색 완료 - 총 {}개 중 {}개 조회", livePage.getTotalElements(),
             livePage.getNumberOfElements());
@@ -191,5 +207,17 @@ public class LiveServiceImpl implements LiveService {
         }
 
         return live;
+    }
+
+    //endDate가 지난 live들 ENDED로 변경
+    @Scheduled(cron = "0 * * * * *") // 매 분 0초에 실행
+    @Transactional
+    public void checkEndedLives() {
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Live> expiredLives = liveRepositorySupport.findExpiredLives(now);
+        for(Live live: expiredLives) {
+            live.setStatus(Live.LiveStatus.ENDED);
+        }
     }
 }
