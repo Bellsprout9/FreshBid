@@ -216,7 +216,7 @@ const GestureTestView: React.FC = () => {
 				)}
 			</div>
 
-			<div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
+			<div style={{ flexWrap: "wrap" }}>
 				{/* 비디오 영역 */}
 				<div style={{ flex: "1", minWidth: "400px" }}>
 					<h3>카메라 화면</h3>
@@ -228,7 +228,6 @@ const GestureTestView: React.FC = () => {
 							muted
 							style={{
 								width: "100%",
-								maxWidth: "640px",
 								height: "480px",
 								border: "2px solid #3b82f6",
 								borderRadius: "8px",
@@ -243,7 +242,6 @@ const GestureTestView: React.FC = () => {
 								top: 0,
 								left: 0,
 								width: "100%",
-								maxWidth: "640px",
 								height: "480px",
 								pointerEvents: "none",
 								borderRadius: "8px",

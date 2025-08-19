@@ -19,6 +19,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/Error/NotFound";
 import SellerSearchPage from "./pages/Seller/SellerSearchPage";
 import GestureTestView from "./pages/test";
+import GestureCPUTestView from "./pages/CPUTest";
 
 const router = createBrowserRouter([
 	{
@@ -67,6 +68,10 @@ const router = createBrowserRouter([
 			{
 				path: "/livetest",
 				element: <GestureTestView />,
+			},
+			{
+				path: "/livecputest",
+				element: <GestureCPUTestView />,
 			},
 			// {
 			//   path: '/live/:id',
