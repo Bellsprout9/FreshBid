@@ -241,6 +241,14 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
 		loadSuperCategories();
 	}, []);
 
+	useEffect(() => {
+		// superCategories가 로드되고 아직 선택된 카테고리가 없을 때 첫 번째 카테고리 자동 선택
+		if (superCategories.length > 0 && !selectedSuperCategory) {
+			console.log("첫 번째 상위 카테고리 자동 선택:", superCategories[0].categoryName);
+			handleSuperCategorySelect(superCategories[0]);
+		}
+	}, [superCategories, selectedSuperCategory]);
+
 	return (
 		<div className="p-6 md:p-8 max-w-6xl mx-auto">
 			<h1 className="text-2xl font-bold text-gray-800 text-center mt-5">낙찰가 차트</h1>
@@ -248,7 +256,7 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
 
 			{/* 상위 카테고리 선택 */}
 			<div className="flex flex-wrap gap-4 mt-8 border-b justify-center">
-				<button
+				{/* <button
 					className={`pb-2 px-4 h-8 flex items-center justify-center border-b-2 text-sm font-semibold ${
 						selectedSuperCategory === null
 							? "border-orange-500 text-orange-500"
@@ -261,7 +269,7 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
 					}}
 				>
 					전체
-				</button>
+				</button> */}
 
 				{superCategories.map((cat) => (
 					<button
