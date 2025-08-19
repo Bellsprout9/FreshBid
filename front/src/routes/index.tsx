@@ -18,6 +18,7 @@ import LiveRoom from "./pages/Live/LiveRoom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/Error/NotFound";
 import SellerSearchPage from "./pages/Seller/SellerSearchPage";
+import GestureTestView from "./pages/test";
 
 const router = createBrowserRouter([
 	{
@@ -53,11 +54,19 @@ const router = createBrowserRouter([
 			},
 			{
 				path: "/mypage",
-				element: <ProtectedRoute><Mypage /></ProtectedRoute>,
+				element: (
+					<ProtectedRoute>
+						<Mypage />
+					</ProtectedRoute>
+				),
 			},
 			{
 				path: "/live/detail/:id",
 				element: <Detail />,
+			},
+			{
+				path: "/livetest",
+				element: <GestureTestView />,
 			},
 			// {
 			//   path: '/live/:id',
@@ -93,8 +102,8 @@ const router = createBrowserRouter([
 			},
 			{
 				path: "/seller/search",
-				element: <SellerSearchPage />
-			}
+				element: <SellerSearchPage />,
+			},
 		],
 	},
 ]);

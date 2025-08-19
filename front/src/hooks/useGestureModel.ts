@@ -17,17 +17,45 @@ export function useGestureModel(modelPath: string) {
 	const [ready, setReady] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const [fps, setFps] = useState(0); // 🔥 FPS 상태 추가
+
 	const sessionRef = useRef<any>(null);
 	const ortRef = useRef<any>(null);
 	const initializingRef = useRef(false);
 	const readyRef = useRef(false);
-
-	// 🔥 무한 호출 방지를 위한 플래그
 	const isInferringRef = useRef(false);
+
+	// 🔥 FPS 측정을 위한 ref들
+	const frameCountRef = useRef(0);
+	const lastTimeRef = useRef(Date.now());
+	const fpsUpdateIntervalRef = useRef<NodeJS.Timeout>();
 
 	useEffect(() => {
 		readyRef.current = ready;
 	}, [ready]);
+
+	// 🔥 FPS 업데이트 interval 설정
+	useEffect(() => {
+		fpsUpdateIntervalRef.current = setInterval(() => {
+			const now = Date.now();
+			const elapsed = (now - lastTimeRef.current) / 1000; // 초 단위
+
+			if (elapsed > 0) {
+				const currentFps = frameCountRef.current / elapsed;
+				setFps(Math.round(currentFps * 10) / 10); // 소수점 1자리까지
+
+				// 리셋
+				frameCountRef.current = 0;
+				lastTimeRef.current = now;
+			}
+		}, 1000); // 1초마다 FPS 업데이트
+
+		return () => {
+			if (fpsUpdateIntervalRef.current) {
+				clearInterval(fpsUpdateIntervalRef.current);
+			}
+		};
+	}, []);
 
 	useEffect(() => {
 		let isMounted = true;
@@ -82,22 +110,31 @@ export function useGestureModel(modelPath: string) {
 
 				try {
 					ort.env.wasm.simd = true;
-					ort.env.wasm.numThreads = 1;
+
+					// CPU 코어 수 감지해서 최적 스레드 수 설정
+					// const numCores = navigator.hardwareConcurrency || 4;
+					// ort.env.wasm.numThreads = Math.min(numCores, 4); // 최대 4개 스레드
+					ort.env.wasm.numThreads = 1; // 최대 4개 스레드
 					ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.16.3/dist/";
+					ort.env.wasm.proxy = false;
 				} catch (envError) {
 					console.warn("⚠️ 환경 설정 실패:", envError);
 				}
 
 				const sessionOptions = {
-					executionProviders: ["wasm"],
-					graphOptimizationLevel: "all",
+					executionProviders: ["cpu"],
+					// executionProviders: ["wasm"],
+					graphOptimizationLevel: "all", // 모든 최적화 활성화
+					enableCpuMemArena: false, // 메모리 사용량 최적화
+					enableMemPattern: false, // 메모리 패턴 최적화
+					executionMode: "parallel", // 병렬 실행 모드
 				};
 
 				const session = await ort.InferenceSession.create(modelPath, sessionOptions);
-
+				console.log("실제 사용된 실행 프로바이더:", session);
+				console.log("crossOriginIsolated:", crossOriginIsolated);
 				if (isMounted) {
 					sessionRef.current = session;
-
 					setReady(true);
 					readyRef.current = true;
 					setError(null);
@@ -149,6 +186,9 @@ export function useGestureModel(modelPath: string) {
 			isInferringRef.current = true;
 
 			try {
+				// 🔥 프레임 카운트 증가
+				frameCountRef.current += 1;
+
 				const { width, height, data } = imageData;
 				const total = width * height;
 				const inputTensor = new Float32Array(3 * total);
@@ -178,30 +218,38 @@ export function useGestureModel(modelPath: string) {
 		[loading]
 	);
 
+	// 🔥 FPS 리셋 함수 추가
+	const resetFps = useCallback(() => {
+		frameCountRef.current = 0;
+		lastTimeRef.current = Date.now();
+		setFps(0);
+	}, []);
+
 	return {
 		ready,
 		error,
 		loading,
+		fps, // 🔥 FPS 반환
 		infer,
+		resetFps, // 🔥 FPS 리셋 함수 반환
 		hasSession: !!sessionRef.current,
 		hasOrt: !!ortRef.current,
 	};
 }
 
+// postprocess와 getClassName 함수는 동일...
 function postprocess(data: Float32Array, dims: number[]): GestureResult[] {
 	const [, numFeatures, numBoxes] = dims;
 	const confThreshold = 0.1;
 	const numClasses = numFeatures - 4;
 	const detections: { classId: number; confidence: number; bbox: number[] }[] = [];
 
-	// 1) 모든 박스 수집
 	for (let i = 0; i < numBoxes; i++) {
 		const centerX = data[0 * numBoxes + i];
 		const centerY = data[1 * numBoxes + i];
 		const width = data[2 * numBoxes + i];
 		const height = data[3 * numBoxes + i];
 
-		// 클래스별 확률
 		const classProbs = Array.from({ length: numClasses }, (_, c) => data[(4 + c) * numBoxes + i]);
 		const maxProb = Math.max(...classProbs);
 		const classId = classProbs.indexOf(maxProb);
@@ -217,7 +265,6 @@ function postprocess(data: Float32Array, dims: number[]): GestureResult[] {
 
 	if (detections.length === 0) return [];
 
-	// 2) 클래스별 카운트
 	const countMap = detections.reduce<Record<number, number>>((acc, det) => {
 		acc[det.classId] = (acc[det.classId] || 0) + 1;
 		return acc;
@@ -227,7 +274,6 @@ function postprocess(data: Float32Array, dims: number[]): GestureResult[] {
 	const bestClass = Object.entries(countMap).reduce((a, b) => (b[1] > a[1] ? b : a), ["0", 0])[0];
 	const bestClassId = Number(bestClass);
 
-	// 4) 해당 클래스 중 최고 confidence 박스 하나만 반환
 	const bestDet = detections
 		.filter((det) => det.classId === bestClassId)
 		.reduce((prev, cur) => (cur.confidence > prev.confidence ? cur : prev));
