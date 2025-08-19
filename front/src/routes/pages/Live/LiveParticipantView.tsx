@@ -142,14 +142,16 @@ const LiveParticipantView: React.FC = () => {
             console.log("🔍 새로운 status:", msg.status);
             console.log("🔍 현재 liveData.auctions:", liveData.auctions);
             
-            const updatedAuctions = liveData.auctions.map(auction => {
-              console.log(`🔍 경매 ${auction.id} vs ${msg.auctionId} 비교:`, auction.id === msg.auctionId);
-              if (auction.id === msg.auctionId) {
-                console.log(`🔄 경매 ${auction.id} 상태 변경: ${auction.status} → ${msg.status}`);
-                return { ...auction, status: msg.status };
-              }
-              return auction;
-            });
+            const updatedAuctions = liveData.auctions.map((auction) => {
+							if (auction.id === msg.auctionId) {
+								console.log(`🔄 경매 ${auction.id} 상태 변경: ${auction.status} → ${msg.status}`);
+								return {
+									...auction,
+									status: msg.status || auction.status, // undefined인 경우 기존 값 유지
+								};
+							}
+							return auction;
+						});
             
             setLiveData({ ...liveData, auctions: updatedAuctions });
             console.log("✅ liveData 업데이트 완료:", updatedAuctions);
