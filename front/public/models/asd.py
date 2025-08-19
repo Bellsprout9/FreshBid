@@ -8,7 +8,7 @@ model = YOLO("./best.pt")
 model.export(
     format="onnx",
     imgsz=640,
-    dynamic=False,  # 동적 배치 사이즈 비활성화
+    dynamic=True,  # 동적 배치 사이즈 비활성화
     simplify=True,  # 모델 단순화
     opset=11,       # ONNX opset 버전 명시
 )
