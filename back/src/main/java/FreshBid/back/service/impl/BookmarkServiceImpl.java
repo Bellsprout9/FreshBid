@@ -7,6 +7,7 @@ import FreshBid.back.entity.*;
 import FreshBid.back.exception.NotFoundException;
 import FreshBid.back.repository.*;
 import FreshBid.back.service.BookmarkService;
+import FreshBid.back.service.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,8 @@ public class BookmarkServiceImpl implements BookmarkService {
     private final LiveRepository liveRepository;
 
     private final UserRepository userRepository;
+
+    private final FileStorageService fileStorageService;
     @Override
     @Transactional
     public void addLiveBookmark(Long liveId, User user) {
@@ -44,7 +47,14 @@ public class BookmarkServiceImpl implements BookmarkService {
     @Override
     @Transactional(readOnly = true)
     public List<LiveBasicResponseDto> getLiveBookmarks(Long userId) {
-        return liveBookmarkRepositorySupport.findByUserId(userId);
+        List<LiveBasicResponseDto> bookmarkedLives = liveBookmarkRepositorySupport.findByUserId(userId);
+
+        //라이브 이미지 매핑
+        for(LiveBasicResponseDto dto: bookmarkedLives) {
+            String url = fileStorageService.getUrl(dto.getReprImgSrc());
+            dto.setReprImgSrc(fileStorageService.convertImageUrlToBlob(url));
+        }
+        return bookmarkedLives;
     }
 
     @Override
