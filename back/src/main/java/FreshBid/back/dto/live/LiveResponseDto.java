@@ -47,6 +47,7 @@ public class LiveResponseDto {
         dto.id = live.getId();
         dto.seller = SellerResponseDto.from(live.getSeller());
         dto.title = live.getTitle();
+        dto.reprImgSrc = live.getReprImgSrc();
         dto.startDate = live.getStartDate();
         dto.endDate = live.getEndDate();
         dto.liveStatus = live.getStatus();

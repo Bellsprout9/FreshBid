@@ -41,6 +41,10 @@ const AuctionCreate = () => {
 	});
 	const [isLoading, setIsLoading] = useState(true);
 
+	// 업로드할 이미지 파일, 미리보기
+	const [imgFile, setImgFile] = useState<File | null>(null);
+	const [previewImage, setPreviewImage] = useState<string | null>(null);
+	const MAX_FILE_SIZE = 10 * 1024 * 1024;
 	// 판매자의 상품 목록 가져오기 (실제로는 API 호출)
 	useEffect(() => {
 		const fetchProducts = async () => {
@@ -139,6 +143,18 @@ const AuctionCreate = () => {
 		);
 	};
 
+	const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		if (file) {
+			if (file.size > MAX_FILE_SIZE) {
+				alert("파일 크기는 10MB를 초과할 수 없습니다.");
+				e.target.value = "";
+				return;
+			}
+			setImgFile(file);
+			setPreviewImage(URL.createObjectURL(file)); // 미리보기 URL
+		}
+	}
 	// 폼 제출
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -179,18 +195,23 @@ const AuctionCreate = () => {
 			title,
 			startDate,
 			endDate,
-			auctions: selectedProducts.map((product) => ({
+			auctionsJson: JSON.stringify(
+				selectedProducts.map(product => ({
 				productId: product.productId,
 				amount: product.amount,
-				startPrice: product.startPrice,
-			})),
+				startPrice: product.startPrice
+				}))
+			),
+			imgFile
 		};
 
 		console.log("경매 생성 데이터:", auctionData);
 
 		// TODO: 경매 생성 API 호출
 		axiosInstance
-			.post("/auction/live", auctionData)
+			.post("/auction/live", auctionData, {
+				headers: { "Content-Type": "multipart/form-data" },
+			})
 			.then((res) => {
 				if (res.status === 201) {
 					window.alert("라이브 등록 성공!");
@@ -231,7 +252,28 @@ const AuctionCreate = () => {
 							/>
 						</div>
 					</div>
-
+					{/*경매 이미지 업로드 (선택 사항) */}
+					<div className="bg-gray-50 p-6 rounded-lg">
+						<h2 className="text-xl font-medium mb-4">라이브 이미지 등록</h2>
+						<div>
+							<input
+								type="file"
+								accept="image/*"
+								id="img"
+								onChange={handleImageChange}
+								className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+							/>
+						</div>
+						<div className="mt-4">
+							{previewImage && (
+							<img
+								src={previewImage}
+								alt="미리보기"
+								className="w-full max-h-64 object-contain rounded-md"
+							/>
+							)}
+						</div>
+					</div>
 					{/* 경매 시간 설정 */}
 					<div className="bg-gray-50 p-6 rounded-lg">
 						<h2 className="text-xl font-medium mb-4">라이브 시간 설정</h2>

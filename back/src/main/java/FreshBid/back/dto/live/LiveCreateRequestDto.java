@@ -6,6 +6,7 @@ import jakarta.persistence.Column;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,13 +21,16 @@ public class LiveCreateRequestDto {
     private String title;
     
     @Schema(description = "Live 메인 사진", example = "https://~~")
-    private String reprImgSrc;
+    private MultipartFile imgFile;
     
     @Schema(description = "Live 시작 일시", example = "2024-12-01T10:00:00")
     private LocalDateTime startDate;
 
     @Schema(description = "Live 종료 일시", example = "2024-12-01T12:00:00")
     private LocalDateTime endDate;
+
+    @Schema(description = "경매 목록을 json으로 먼저 받음", example = "2024-12-01T12:00:00")
+    private String auctionsJson;
 
     @Schema(description = "Live에서 진행할 경매 목록")
     private List<AuctionRequestDto> auctions;

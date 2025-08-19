@@ -1,6 +1,7 @@
 package FreshBid.back.controller.impl;
 
 import FreshBid.back.controller.LiveController;
+import FreshBid.back.dto.auction.AuctionRequestDto;
 import FreshBid.back.dto.common.CommonResponse;
 import FreshBid.back.dto.live.LiveCreateRequestDto;
 import FreshBid.back.dto.live.LiveResponseDto;
@@ -9,20 +10,18 @@ import FreshBid.back.dto.live.LiveUpdateRequestDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
 import FreshBid.back.entity.User;
 import FreshBid.back.service.LiveService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * Live 및 경매 API 구현체
@@ -39,9 +38,14 @@ public class LiveControllerImpl implements LiveController {
     @PostMapping("")
     public ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(
         @AuthenticationPrincipal FreshBidUserDetails userDetails,
-        @RequestBody LiveCreateRequestDto liveCreateRequestDto) {
+        @ModelAttribute LiveCreateRequestDto liveCreateRequestDto) throws JsonProcessingException {
         log.info("Live 등록 요청 - 요청 데이터: {}", liveCreateRequestDto);
 
+        ObjectMapper objectMapper = new ObjectMapper();
+        List<AuctionRequestDto> auctions = objectMapper.readValue(
+                liveCreateRequestDto.getAuctionsJson(), new TypeReference<List<AuctionRequestDto>>() {}
+        );
+        liveCreateRequestDto.setAuctions(auctions);
         User currentUser = userDetails.getUser();
 
         LiveResponseDto liveResponseDto = liveService.createLiveWithAuctions(liveCreateRequestDto,

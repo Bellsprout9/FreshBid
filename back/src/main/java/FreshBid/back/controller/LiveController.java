@@ -6,6 +6,7 @@ import FreshBid.back.dto.live.LiveResponseDto;
 import FreshBid.back.dto.live.LiveSearchRequestDto;
 import FreshBid.back.dto.live.LiveUpdateRequestDto;
 import FreshBid.back.dto.user.FreshBidUserDetails;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -43,7 +44,7 @@ public interface LiveController {
     @PostMapping("")
     ResponseEntity<CommonResponse<LiveResponseDto>> registerLive(
             @AuthenticationPrincipal FreshBidUserDetails userDetails,
-            @RequestBody LiveCreateRequestDto liveCreateRequestDto);
+            @RequestBody LiveCreateRequestDto liveCreateRequestDto) throws JsonProcessingException;
 
     /**
      * Live 검색 및 페이징 조회

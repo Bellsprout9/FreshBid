@@ -16,6 +16,7 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -98,33 +99,34 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
 
         List<LiveBasicResponseDto> lives = queryFactory
                 .select(Projections.fields(LiveBasicResponseDto.class,
-                        live.id,live.title,live.startDate,live.endDate, live.status
+                        live.id, live.reprImgSrc, live.title,live.startDate,live.endDate, live.status
                         ))
                 .from(live)
-                .where(filterLive(filterRequest)
-                        .and(live.seller.id.eq(filterRequest.getSellerId())))
-                .where(live.isDeleted.eq(false))
+                .where(filterLive(filterRequest))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
+                .orderBy(live.startDate.desc())
                 .fetch();
 
         Long count = queryFactory
                 .select(live.countDistinct())
                 .from(live)
-                .where(filterLive(filterRequest)
-                        .and(live.seller.id.eq(filterRequest.getSellerId())))
-                .where(live.isDeleted.eq(false))
+                .where(filterLive(filterRequest))
                 .fetchOne();
 
-        if(count == null) count = 0L;
         return new PageImpl<>(lives, pageable, count);
     }
 
     private BooleanBuilder filterLive(SellerLiveFilterRequestDto filterRequest) {
         BooleanBuilder builder = new BooleanBuilder();
-        if(filterRequest.getStatus() != null) {
-            builder.and(live.status.eq(filterRequest.getStatus()));
-        }
+        builder.and(live.seller.id.eq(filterRequest.getSellerId()));
+        builder.and(live.isDeleted.eq(false));
+
+         if(!filterRequest.getIsEnded()) {
+             builder.and(live.status.eq(Live.LiveStatus.IN_PROGRESS)
+                     .or(live.status.eq(Live.LiveStatus.SCHEDULED)));
+         }
+
         //제목 필터 추가
         if(filterRequest.getTitle() != null) {
             builder.and(live.title.contains(filterRequest.getTitle()));
@@ -217,5 +219,11 @@ public class LiveRepositorySupport extends QuerydslRepositorySupport {
             default:
                 return isAsc ? live.endDate.asc() : live.endDate.desc();
         }
+    }
+
+    public List<Live> findExpiredLives(LocalDateTime today) {
+        return queryFactory.selectFrom(live)
+                .where(live.endDate.before(today))
+                .fetch();
     }
 }

@@ -75,7 +75,6 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 	const [totalCount, setTotalCount] = useState<number>(0);
 	const [searchQuery, setSearchQuery] = useState<string>("");
 	const [includeEnded, setIncludeEnded] = useState<boolean>(false);
-
 	const navigate = useNavigate();
 	const pagination = usePagination(totalCount, {
 		initialPage: 1,
@@ -87,12 +86,7 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 	useEffect(() => {
 		const fetchSellerLives = async () => {
 			try {
-				let url = `/seller-info/${id}/lives?pageNo=${pagination.currentPage - 1}`;
-
-				// 종료된 경매 제외 필터링
-				if (!includeEnded) {
-					url += `&status=SCHEDULED&status=IN_PROGRESS`;
-				}
+				let url = `/seller-info/${id}/lives?pageNo=${pagination.currentPage - 1}&isEnded=${includeEnded}`;
 
 				// 검색 쿼리 추가
 				if (searchQuery.trim()) {
@@ -101,7 +95,7 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 				}
 
 				const response = await axiosInstance(url);
-				console.log(response.data.data);
+				// console.log(response.data.data);
 				
 				// 백엔드에서 받은 status 필드를 liveStatus로 매핑
 				const mappedLives = response.data.data.content.map((live: Record<string, unknown>) => ({
@@ -119,22 +113,22 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 	}, [id, pagination.currentPage, searchQuery, includeEnded]);
 
 	// CategoryAuctionView와 동일한 정렬 및 필터링 로직
-	const sortedAndFilteredLives = useMemo(() => {
-		const now = new Date();
+	// const sortedAndFilteredLives = useMemo(() => {
+	// 	const now = new Date();
 		
-		// 1. 현재 시간 이후 종료되는 라이브만 필터링 (CategoryAuctionView와 동일)
-		const filtered = liveList.filter(live => {
-			const endDate = new Date(live.endDate);
-			return endDate > now;
-		});
+	// 	// 1. 현재 시간 이후 종료되는 라이브만 필터링 (CategoryAuctionView와 동일)
+	// 	const filtered = liveList.filter(live => {
+	// 		const endDate = new Date(live.endDate);
+	// 		return endDate > now;
+	// 	});
 
-		// 2. endDate 기준 오름차순 정렬 (CategoryAuctionView와 동일)
-		return filtered.sort((a, b) => {
-			const endDateA = new Date(a.endDate);
-			const endDateB = new Date(b.endDate);
-			return endDateA.getTime() - endDateB.getTime(); // ASC (빨리 끝나는 순)
-		});
-	}, [liveList]);
+	// 	// 2. endDate 기준 오름차순 정렬 (CategoryAuctionView와 동일)
+	// 	return filtered.sort((a, b) => {
+	// 		const endDateA = new Date(a.endDate);
+	// 		const endDateB = new Date(b.endDate);
+	// 		return endDateA.getTime() - endDateB.getTime(); // ASC (빨리 끝나는 순)
+	// 	});
+	// }, [liveList]);
 
 	return (
 		<>
@@ -180,9 +174,9 @@ export default function LiveList({ id, isOwner }: LiveListProps) {
 			)}
 
 			{/* 라이브 목록 */}
-			{sortedAndFilteredLives.length > 0 ? (
+			{liveList.length > 0 ? (
 				<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-center px-2 mt-5">
-					{sortedAndFilteredLives?.map((live) => (
+					{liveList?.map((live) => (
 						<LiveCard key={live.id} live={live} />
 					))}
 				</div>
