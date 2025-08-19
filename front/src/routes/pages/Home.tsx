@@ -194,9 +194,7 @@ export default function Home() {
 				<div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
 					<div className="animate-fade-in">
 						<h1 className="text-4xl md:text-6xl font-bold mb-6 text-white leading-tight">
-							특별한 상품을
-							<span className="text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500"> 발견</span>
-							하세요
+							특별한 상품을 발견하세요
 						</h1>
 						<p className="text-xl xl:text-2xl mb-8 text-green-100 font-light max-w-2xl mx-auto">
 							신뢰할 수 있는 온라인 경매 플랫폼에서 원하는 상품을 만나보세요
