@@ -20,6 +20,7 @@ import NotFound from "./pages/Error/NotFound";
 import SellerSearchPage from "./pages/Seller/SellerSearchPage";
 import GestureTestView from "./pages/test";
 import GestureCPUTestView from "./pages/CPUTest";
+import GestureBenchPage from "./pages/benchPage";
 
 const router = createBrowserRouter([
 	{
@@ -72,6 +73,10 @@ const router = createBrowserRouter([
 			{
 				path: "/livecputest",
 				element: <GestureCPUTestView />,
+			},
+			{
+				path: "/bench",
+				element: <GestureBenchPage />,
 			},
 			// {
 			//   path: '/live/:id',

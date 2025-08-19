@@ -109,6 +109,13 @@ export function useGestureModelCpu(modelPath: string) {
 
 				const session = await ort.InferenceSession.create(modelPath, sessionOptions);
 
+				console.log("crossOriginIsolated:", crossOriginIsolated);
+
+				console.log("SharedArrayBuffer:", typeof SharedArrayBuffer !== "undefined");
+
+				console.log("ort.env.wasm.numThreads:", ort.env.wasm.numThreads);
+
+				console.log("ort.env.wasm.simd:", ort.env.wasm.simd);
 				if (isMounted) {
 					sessionRef.current = session;
 					setReady(true);

@@ -112,9 +112,9 @@ export function useGestureModel(modelPath: string) {
 					ort.env.wasm.simd = true;
 
 					// CPU 코어 수 감지해서 최적 스레드 수 설정
-					// const numCores = navigator.hardwareConcurrency || 4;
-					// ort.env.wasm.numThreads = Math.min(numCores, 4); // 최대 4개 스레드
-					ort.env.wasm.numThreads = 1; // 최대 4개 스레드
+					const numCores = navigator.hardwareConcurrency || 4;
+					ort.env.wasm.numThreads = Math.min(numCores, 4); // 최대 4개 스레드
+					// ort.env.wasm.numThreads = 1; // 최대 4개 스레드
 					ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.16.3/dist/";
 					ort.env.wasm.proxy = false;
 				} catch (envError) {
@@ -122,8 +122,8 @@ export function useGestureModel(modelPath: string) {
 				}
 
 				const sessionOptions = {
-					executionProviders: ["cpu"],
-					// executionProviders: ["wasm"],
+					// executionProviders: ["cpu"],
+					executionProviders: ["wasm"],
 					graphOptimizationLevel: "all", // 모든 최적화 활성화
 					enableCpuMemArena: false, // 메모리 사용량 최적화
 					enableMemPattern: false, // 메모리 패턴 최적화
@@ -131,8 +131,13 @@ export function useGestureModel(modelPath: string) {
 				};
 
 				const session = await ort.InferenceSession.create(modelPath, sessionOptions);
-				console.log("실제 사용된 실행 프로바이더:", session);
 				console.log("crossOriginIsolated:", crossOriginIsolated);
+
+				console.log("SharedArrayBuffer:", typeof SharedArrayBuffer !== "undefined");
+
+				console.log("ort.env.wasm.numThreads:", ort.env.wasm.numThreads);
+
+				console.log("ort.env.wasm.simd:", ort.env.wasm.simd);
 				if (isMounted) {
 					sessionRef.current = session;
 					setReady(true);
