@@ -55,6 +55,7 @@ export interface BidStatusMessage {
   }[];
   currentHighestPrice: number;
   auctionId: number;
+  status?: string; // status 필드 추가
 }
 
 interface AuctionResultMessage {
@@ -378,6 +379,7 @@ export function useWebRTC(
                   bidList: parsedList,
                   currentHighestPrice: Number(data.currentHighestPrice),
                   auctionId: Number(data.auctionId),
+                  status: data.status, // status 필드 추가
                 });
               } catch (err) {
                 console.error(
