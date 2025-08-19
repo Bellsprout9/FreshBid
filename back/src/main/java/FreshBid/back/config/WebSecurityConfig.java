@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -48,11 +49,37 @@ public class WebSecurityConfig {
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, freshBidUserDetailsService, authTokenRedisRepository),
                         UsernamePasswordAuthenticationFilter.class)
                 .formLogin(AbstractHttpConfigurer::disable) // Spring Security 기본 로그인 비활성화.
-                .authorizeHttpRequests(
-                        authorize -> authorize.requestMatchers(NO_AUTH_URL).permitAll()
-                                .anyRequest().authenticated() //나머지 요청은 확인 필요
-                )
-                .httpBasic(AbstractHttpConfigurer::disable);// Spring Security 인증 메커니즘 비활성화.
+            .authorizeHttpRequests(auth -> auth
+                // 1. OPTIONS 메서드는 항상 허용 (CORS preflight 요청용)
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                // 2. 완전 공개 접근
+                .requestMatchers(SecurityUrlConfig.PUBLIC_URLS).permitAll()
+
+                // 3. 조회 전용 공개 (GET만)
+                .requestMatchers(HttpMethod.GET, SecurityUrlConfig.PUBLIC_READ_URLS).permitAll()
+
+                // 4. 판매자/관리자 전용 - 수정/삭제/생성
+                .requestMatchers(HttpMethod.POST, SecurityUrlConfig.SELLER_URLS)
+                .hasAnyRole("SELLER", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, SecurityUrlConfig.SELLER_URLS)
+                .hasAnyRole("SELLER", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, SecurityUrlConfig.SELLER_URLS)
+                .hasAnyRole("SELLER", "ADMIN")
+
+                // 5. 관리자 전용
+                .requestMatchers(HttpMethod.POST, SecurityUrlConfig.ADMIN_URLS).hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, SecurityUrlConfig.ADMIN_URLS).hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, SecurityUrlConfig.ADMIN_URLS).hasRole("ADMIN")
+
+                // 6. 인증 필요한 URLs
+                .requestMatchers(SecurityUrlConfig.AUTHENTICATED_URLS).authenticated()
+
+                // 7. 나머지 요청은 인증 필요
+                .anyRequest().authenticated()
+            )
+            .httpBasic(AbstractHttpConfigurer::disable);// Spring Security 인증 메커니즘 비활성화.
+
 
         return httpSecurity.build();
     }
