@@ -248,7 +248,7 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
 
 			{/* 상위 카테고리 선택 */}
 			<div className="flex flex-wrap gap-4 mt-8 border-b justify-center">
-				<button
+				{/* <button
 					className={`pb-2 px-4 h-8 flex items-center justify-center border-b-2 text-sm font-semibold ${
 						selectedSuperCategory === null
 							? "border-orange-500 text-orange-500"
@@ -261,7 +261,7 @@ const HierarchicalCategorySelector: React.FC<HierarchicalCategorySelectorProps> 
 					}}
 				>
 					전체
-				</button>
+				</button> */}
 
 				{superCategories.map((cat) => (
 					<button

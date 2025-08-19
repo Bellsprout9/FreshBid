@@ -201,7 +201,7 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
             <p className="font-medium mb-1">⚠️ 리뷰 작성 불가</p>
             <p>리뷰를 작성할 수 있는 완료된 주문이 없습니다.</p>
             <p className="text-xs mt-1">• 완료된 주문이 있는지 확인해주세요</p>
-            <p className="text-xs">• 현재 판매자 ID: {id}</p>
+            {/* <p className="text-xs">• 현재 판매자 ID: {id}</p> */}
           </div>
         ) : (
           <select
