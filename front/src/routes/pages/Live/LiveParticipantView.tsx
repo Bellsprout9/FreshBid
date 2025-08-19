@@ -146,7 +146,7 @@ const LiveParticipantView: React.FC = () => {
               console.log(`🔍 경매 ${auction.id} vs ${msg.auctionId} 비교:`, auction.id === msg.auctionId);
               if (auction.id === msg.auctionId) {
                 console.log(`🔄 경매 ${auction.id} 상태 변경: ${auction.status} → ${msg.status}`);
-                return { ...auction, status: msg.status };
+                return { ...auction, status: msg.status as string };
               }
               return auction;
             });

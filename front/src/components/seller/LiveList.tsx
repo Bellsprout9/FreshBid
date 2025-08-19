@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
 import LiveCard from "../Auction/LiveCard";
 import { usePagination } from "../../hooks/usePagination";

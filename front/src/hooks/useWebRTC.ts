@@ -55,7 +55,7 @@ export interface BidStatusMessage {
   }[];
   currentHighestPrice: number;
   auctionId: number;
-  status?: string; // status 필드 추가
+  status: string; // status 필드를 필수로 변경
 }
 
 interface AuctionResultMessage {
@@ -379,7 +379,7 @@ export function useWebRTC(
                   bidList: parsedList,
                   currentHighestPrice: Number(data.currentHighestPrice),
                   auctionId: Number(data.auctionId),
-                  status: data.status, // status 필드 추가
+                  status: data.status as string, // status 필드를 string으로 타입 캐스팅
                 });
               } catch (err) {
                 console.error(
