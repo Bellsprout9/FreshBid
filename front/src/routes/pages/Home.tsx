@@ -133,6 +133,19 @@ export default function Home() {
           endDateFrom: new Date().toISOString().replace("Z", "").split(".")[0], // 현재 시간 이후
           statuses: ["SCHEDULED", "IN_PROGRESS"], // ENDED 상태 제외
         },
+        paramsSerializer: function (params) {
+          return Object.keys(params)
+            .map((key) => {
+              const value = params[key];
+              if (Array.isArray(value)) {
+                return value
+                  .map((v) => `${key}=${encodeURIComponent(v)}`)
+                  .join("&");
+              }
+              return `${key}=${encodeURIComponent(value)}`;
+            })
+            .join("&");
+        },
       })
       .then((res) => {
         const normalized = res.data.data.content.map((live) => ({

@@ -24,6 +24,7 @@ public class SecurityUrlConfig {
         "/auction/qna/**",      // SellerQnaController (판매자 문의 API)
         "/categories/**",       // CategoryController (카테고리 관리 API)
         "/auction/**",          // TODO : GET /auction 전체 허용하므로, 추후 엔드포인트 분리 필요
+        "/price/**",
     };
 
     public static final String[] AUTHENTICATED_URLS = {
