@@ -26,6 +26,7 @@ public class LiveBookmarkRepositorySupport extends QuerydslRepositorySupport {
         List<LiveBasicResponseDto> lives = queryFactory
                 .select(Projections.fields(LiveBasicResponseDto.class,
                         liveBookmark.live.id,
+                        liveBookmark.live.reprImgSrc,
                         liveBookmark.live.title,
                         liveBookmark.live.startDate,
                         liveBookmark.live.endDate,
