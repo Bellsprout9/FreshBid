@@ -127,7 +127,7 @@ export default function Home() {
       .get<ApiResponse<LiveListItem>>("/auction/live", {
         params: {
           page: 0,
-          size: 30,
+          size: 4,
           sortBy: "endDate",
           sortDirection: "ASC",
           endDateFrom: new Date().toISOString().replace("Z", "").split(".")[0], // 현재 시간 이후
