@@ -58,6 +58,7 @@ public class OrderRepositorySupport extends QuerydslRepositorySupport {
             .join(order.auctionHistory, auctionHistory).fetchJoin() // Dto에서 사용
             .join(order.seller, user).fetchJoin()       // Service에서 조회 권한으로 인해 사용
             .where(order.customer.id.eq(customerId))
+            .orderBy(order.createdAt.desc())
             .fetch();
     }
 
@@ -68,6 +69,7 @@ public class OrderRepositorySupport extends QuerydslRepositorySupport {
             .join(order.auctionHistory, auctionHistory).fetchJoin() // Dto에서 사용
             .join(order.seller, user).fetchJoin()       // Service에서 조회 권한으로 인해 사용
             .where(order.seller.id.eq(sellerId))
+            .orderBy(order.createdAt.desc())
             .fetch();
     }
 
@@ -77,6 +79,7 @@ public class OrderRepositorySupport extends QuerydslRepositorySupport {
             .join(order.auction, auction).fetchJoin()       // Dto에서 사용
             .join(order.auctionHistory, auctionHistory).fetchJoin() // Dto에서 사용
             .join(order.seller, user).fetchJoin()       // Service에서 조회 권한으로 인해 사용
+            .orderBy(order.createdAt.desc())
             .fetch();
     }
     
@@ -101,7 +104,7 @@ public class OrderRepositorySupport extends QuerydslRepositorySupport {
             .where(
                 order.customer.id.eq(userId)
             )
-            .orderBy(auctionHistory.actionTime.desc())
+            .orderBy(order.createdAt.desc())
             .fetch();
     }
 
